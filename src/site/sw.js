@@ -419,9 +419,9 @@ function framePage(url) {
     '<nav class="bar-links" aria-label="About this demo">' +
     '<a href="https://haxtheweb.org/" target="_blank" rel="noopener">Install HAX</a>' +
     "</nav></header>" +
-    '<main class="stage"><iframe id="app" title="HAXcms" src="' +
+    '<section class="stage" aria-label="HAXcms editor"><iframe id="app" title="HAXcms" src="' +
     target +
-    '"></iframe></main><script src="' +
+    '"></iframe></section><script src="' +
     SCOPE +
     'frame.js"></script></body></html>';
   return new Response(html, {

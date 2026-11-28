@@ -256,6 +256,23 @@ hax-network-bar {
 /* Details: what this session is doing, and where to go next with HAX. It
    opens under the bar as part of it, in two columns that stack on phones. */
 /* in the page for screen readers and search, not shown */
+/* the first tab stop, off screen until it has focus */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 1000;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background-color: light-dark(#ffffff, #262626);
+  color: light-dark(#001e44, #ffffff);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+  outline: 2px solid currentColor;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
