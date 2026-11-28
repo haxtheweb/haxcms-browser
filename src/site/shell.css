@@ -257,7 +257,8 @@ hax-network-bar {
    opens under the bar as part of it, in two columns that stack on phones. */
 /* in the page for screen readers and search, not shown */
 /* the first tab stop, off screen until it has focus */
-.skip-link {
+/* outranks DDD's global body a:any-link colors */
+body > a.skip-link[href] {
   position: absolute;
   left: 8px;
   top: 8px;
@@ -268,7 +269,7 @@ hax-network-bar {
   color: light-dark(#001e44, #ffffff);
   transform: translateY(-200%);
 }
-.skip-link:focus {
+body > a.skip-link[href]:focus {
   transform: none;
   outline: 2px solid currentColor;
 }
