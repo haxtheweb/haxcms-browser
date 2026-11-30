@@ -86,6 +86,8 @@
         <path d="M7 10l5 5 5-5z" />
       </symbol>
     </svg>
+    <!-- first tab stop: past the network bar to the editor (WCAG 2.4.1) -->
+    <a class="skip-link" href="#app">Skip to the editor</a>
     <header class="bar" role="banner">
       <h1 class="visually-hidden">HAXcms in your browser</h1>
       <!-- the HAX network's mini bar (hax-network-bar compact): the network's
@@ -487,7 +489,7 @@
         <button type="button" id="toast-dismiss">Not now</button>
       </div>
     </section>
-    <main class="stage">
+    <section class="stage" aria-label="HAXcms editor">
       <noscript>
         <div class="message">
           <p>
@@ -506,7 +508,7 @@
       </noscript>
       <div class="message" id="message" hidden></div>
       <iframe id="app" title="HAXcms" hidden></iframe>
-    </main>
+    </section>
     <!-- the network bar comes from the same HAX build the editor uses; if it
       cannot load, its slotted controls still show and work -->
     <script
