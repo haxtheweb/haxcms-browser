@@ -88,6 +88,30 @@ after(async () => {
   }
 });
 
+test("the status light follows the DDD indicator contract", async () => {
+  const light = await host.$eval("#dot", (dot) => {
+    const badge = dot.querySelector(".ddd-indicator");
+    return {
+      state: dot.dataset.state,
+      hidden: badge ? badge.getAttribute("aria-hidden") : null,
+      shape: badge ? badge.dataset.shape : null,
+      tone: badge ? badge.dataset.tone : null,
+      color: getComputedStyle(dot).backgroundColor,
+    };
+  });
+  assert.equal(light.state, "ready");
+  if (light.shape) {
+    // a build with DDDIndicator.js: the running state is the online dot,
+    // decoration only (the words beside it say the state)
+    assert.equal(light.shape, "dot");
+    assert.equal(light.tone, "success");
+    assert.equal(light.hidden, "true");
+  } else {
+    // an older build: the plain dot in the contract's dark success fill
+    assert.equal(light.color, "rgb(153, 204, 0)");
+  }
+});
+
 test("the host page starts HAXcms and shows the dashboard, signed in", async () => {
   assert.equal(
     await host.$eval("#status", (el) => el.textContent),
@@ -712,13 +736,21 @@ test("a ?remix= link hands the dashboard its From a URL import", async () => {
     // read once and taken out of the address, so a reload starts fresh
     const address = new URL(page.url());
     assert.equal(address.search, "");
-    const opened = new URL(inner.url());
-    // query and fragment dropped: the site's own address only
-    assert.equal(
-      opened.searchParams.get("import-url"),
-      "https://lab.hax.cloud/course/",
+    // the dashboard reads import-url / import-type once and takes them out
+    // of its own address too, then opens its From a URL dialog filled in
+    await inner.waitForFunction(
+      () => !!document.querySelector("app-hax-import-url-dialog"),
+      { timeout: 30000 },
     );
-    assert.equal(opened.searchParams.get("import-type"), "haxcms");
+    const dialog = await inner.evaluate(() => {
+      const el = document.querySelector("app-hax-import-url-dialog");
+      return { url: el.url, importType: el.importType };
+    });
+    // query and fragment dropped: the site's own address only
+    assert.equal(dialog.url, "https://lab.hax.cloud/course/");
+    assert.equal(dialog.importType, "haxcms");
+    const opened = new URL(inner.url());
+    assert.equal(opened.searchParams.get("import-url"), null);
     // a remix is not a starter: no create step is asked for
     assert.equal(opened.searchParams.get("use-case"), null);
   } finally {
