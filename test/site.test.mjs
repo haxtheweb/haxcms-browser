@@ -999,6 +999,114 @@ test("Stop using the folder goes back to the browser's storage", async () => {
   assert.deepEqual(await listSites(frame), [SITE]);
 });
 
+test("a folder that already has sites gets this browser's sites beside them", async () => {
+  // the folder already has a site with the same name as the one here; its
+  // own copy carries a file this browser's copy does not have
+  await host.evaluate(async (site) => {
+    const root = await navigator.storage.getDirectory();
+    const from = await (
+      await root.getDirectoryHandle("haxcms-sites")
+    ).getDirectoryHandle(site);
+    const to = await (
+      await root.getDirectoryHandle("shared-sites", { create: true })
+    ).getDirectoryHandle(site, { create: true });
+    const copy = async (src, dest) => {
+      for await (const [name, entry] of src.entries()) {
+        if (entry.kind === "directory") {
+          await copy(
+            entry,
+            await dest.getDirectoryHandle(name, { create: true }),
+          );
+        } else {
+          const writable = await (
+            await dest.getFileHandle(name, { create: true })
+          ).createWritable();
+          await writable.write(await entry.getFile());
+          await writable.close();
+        }
+      }
+    };
+    await copy(from, to);
+  }, SITE);
+  const before = await listFolder(host, "haxcms-sites");
+  await pickFolder(host, "shared-sites", {
+    [SITE + "/folder-marker.txt"]: "the folder's own copy",
+  });
+  await host.waitForFunction(
+    () =>
+      /^Your sites are in the folder now/.test(
+        document.getElementById("note").textContent,
+      ),
+    { timeout: 60000 },
+  );
+  const copy = SITE + "-1";
+  assert.match(
+    await host.$eval("#note", (el) => el.textContent),
+    new RegExp('saved as "' + copy + '"'),
+  );
+  // HAXcms names the copy the way it names any duplicate, and it is a
+  // whole site under that name
+  const files = await listFolder(host, "shared-sites");
+  assert.ok(files.includes(copy + "/site.json"), files.slice(0, 8).join(", "));
+  assert.ok(files.some((file) => file.startsWith(copy + "/pages/")));
+  const name = await host.evaluate(async (copy) => {
+    const root = await navigator.storage.getDirectory();
+    const file = await (
+      await (
+        await root.getDirectoryHandle("shared-sites")
+      ).getDirectoryHandle(copy)
+    ).getFileHandle("site.json");
+    return JSON.parse(await (await file.getFile()).text()).metadata.site.name;
+  }, copy);
+  assert.equal(name, copy);
+  // the folder's own site is left as it was
+  assert.ok(files.includes(SITE + "/folder-marker.txt"));
+  // and this browser's storage is not changed by the move
+  assert.deepEqual(await listFolder(host, "haxcms-sites"), before);
+  assert.equal(
+    await host.$eval("#storage-label", (el) => el.textContent),
+    "shared-sites",
+  );
+  frame = await waitReady(host);
+  mount = new URL(frame.url()).pathname;
+  assert.deepEqual(await listSites(frame), [SITE, copy].sort());
+  // a change after the move is saved to the folder
+  const created = await frame.evaluate(async () => {
+    const s = globalThis.appSettings;
+    const response = await fetch("system/api/v1/sites", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + s.jwt,
+        "x-haxcms-user-token": s.userToken,
+      },
+      body: JSON.stringify({
+        site: { name: "after-move" },
+        build: { type: "own", structure: "course", items: null, files: null },
+        theme: { name: "clean-one", variables: {} },
+      }),
+    });
+    return response.status;
+  });
+  assert.equal(created, 200);
+  assert.ok(
+    (await listFolder(host, "shared-sites")).includes("after-move/site.json"),
+  );
+  // back to this browser's storage for the tests that follow
+  await openDetails(host);
+  await host.click("#browser-button");
+  await host.waitForFunction(
+    () =>
+      /^Saved in this browser/.test(
+        document.getElementById("note").textContent,
+      ),
+    { timeout: 60000 },
+  );
+  frame = await waitReady(host);
+  mount = new URL(frame.url()).pathname;
+  assert.deepEqual(await listSites(frame), [SITE]);
+});
+
 test("HAXcms comes back signed in every time it is restarted", async () => {
   // changing where sites are saved restarts HAXcms; the dashboard must not
   // meet the user with its login form afterwards (the second and later
@@ -1118,6 +1226,59 @@ test("HAXcms's own Download site gives a zip of the site", async () => {
   assert.equal(result.name, SITE + ".zip");
   assert.equal(result.signature, "PK");
   assert.ok(result.bytes > 1000, "zip has content: " + result.bytes);
+});
+
+test("Download site's link saves the zip when clicked, as the dashboard does", async () => {
+  // Chrome sends an <a download> to the network without asking the service
+  // worker, so the host page saves session downloads itself
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "haxcms-download-"));
+  const cdp = await browser.target().createCDPSession();
+  await cdp.send("Browser.setDownloadBehavior", {
+    behavior: "allow",
+    downloadPath: folder,
+    eventsEnabled: true,
+  });
+  const finished = new Promise((resolve) => {
+    cdp.on("Browser.downloadProgress", (event) => {
+      if (event.state !== "inProgress") {
+        resolve(event.state);
+      }
+    });
+  });
+  try {
+    await frame.evaluate(async (site) => {
+      const s = globalThis.appSettings;
+      const response = await fetch(
+        "system/api/v1/sites/" + site + "/download",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: "Bearer " + s.jwt,
+            "x-haxcms-user-token": s.userToken,
+          },
+          body: JSON.stringify({ site: { name: site } }),
+        },
+      );
+      const data = (await response.json()).data;
+      // what app-hax-site-details does with the answer
+      const link = document.createElement("a");
+      link.href = data.link;
+      link.setAttribute("download", data.name);
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }, SITE);
+    assert.equal(await finished, "completed");
+    const zip = fs.readFileSync(path.join(folder, SITE + ".zip"));
+    assert.equal(zip.subarray(0, 2).toString("latin1"), "PK");
+    assert.ok(zip.length > 1000, "zip has content: " + zip.length);
+  } finally {
+    await cdp.send("Browser.setDownloadBehavior", { behavior: "default" });
+    await cdp.detach();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 // ---- publishing (haxtheweb/issues#3341) --------------------------------
