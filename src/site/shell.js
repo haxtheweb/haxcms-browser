@@ -659,6 +659,16 @@
       );
       return;
     }
+    if (
+      contents === "sites" &&
+      running &&
+      (storage.kind === "browser" || storage.kind === "memory")
+    ) {
+      // the sites kept in this browser go into the folder beside the ones
+      // already there (haxtheweb/issues#3458)
+      await moveSitesInto(handle);
+      return;
+    }
     await rememberFolder(handle);
     remembered = handle;
     saveCloudChoice(null);
@@ -675,6 +685,91 @@
     }
     // the folder already holds sites: start HAXcms again from it
     await restart({ kind: "folder", handle, reason: "" });
+  }
+
+  // Moving the sites open here into a folder that already holds HAX sites
+  // (haxtheweb/issues#3458). A site whose name the folder already has is
+  // copied with HAXcms's own clone, which names it the way HAXcms names any
+  // duplicate (-1, -2, ...) and keeps its files working under the new name;
+  // the folder's own sites are left as they are. The storage the sites came
+  // from (this browser's) is never changed, so if anything fails HAXcms
+  // starts again from it.
+  async function moveSitesInto(handle) {
+    const previous = storage;
+    setStatus("Moving your sites into the folder…", "");
+    const { clashes } = await send("beginMerge", { handle });
+    const clones = [];
+    try {
+      for (const name of clashes) {
+        const answer = await signedInRequest({
+          method: "POST",
+          url: "/system/api/v1/sites/" + encodeURIComponent(name) + "/clone",
+          headers: Object.assign(
+            { "content-type": "application/json" },
+            await userTokens(),
+          ),
+          body: new TextEncoder().encode(JSON.stringify({ site: { name } }))
+            .buffer,
+        });
+        const made =
+          answer.json && answer.json.data && answer.json.data.name
+            ? String(answer.json.data.name)
+            : "";
+        if (answer.status !== 200 || !made) {
+          throw new Error(
+            'HAXcms could not copy "' + name + '" (' + answer.status + ")",
+          );
+        }
+        clones.push({ from: name, to: made });
+      }
+    } catch (error) {
+      await send("finishMerge", {
+        cancel: true,
+        clones: clones.map((clone) => clone.to),
+      }).catch(() => {});
+      setStatus(RUNNING, "ready");
+      notify(
+        "Your sites were not moved into the folder. " +
+          String((error && error.message) || error),
+      );
+      return;
+    }
+    try {
+      await send("finishMerge", {});
+    } catch (error) {
+      // this browser's storage is as it was: start again from it
+      await restart(previous);
+      notify(
+        "Your sites could not all be written into the folder, so HAXcms is " +
+          "still saving them in this browser. " +
+          String((error && error.message) || error),
+      );
+      return;
+    }
+    await rememberFolder(handle);
+    remembered = handle;
+    saveCloudChoice(null);
+    rememberedCloud = null;
+    storage = { kind: "folder", handle, reason: "" };
+    setStatus(RUNNING, "ready");
+    showStorage();
+    showDetails();
+    if (frame.getAttribute("src") && frame.contentWindow) {
+      // the dashboard lists the folder's sites too now
+      frame.contentWindow.location.reload();
+    }
+    notify(
+      clones.length
+        ? "Your sites are in the folder now. The folder already had a site " +
+            "with the same name as " +
+            clones
+              .map(
+                (clone) => '"' + clone.from + '" (saved as "' + clone.to + '")',
+              )
+              .join(", ") +
+            "."
+        : "Your sites are in the folder now.",
+    );
   }
 
   folderButton.addEventListener("click", () => {
