@@ -123,6 +123,23 @@ test("the host page starts HAXcms and shows the dashboard, signed in", async () 
     true,
     "the loading panel is hidden once HAXcms is running",
   );
+  // the Worker bundle and snapshot are asked for at their build's version,
+  // the address vercel.json lets browsers keep cached (haxtheweb/issues#3452)
+  const runtime = await host.evaluate(() => ({
+    version: document
+      .querySelector('meta[name="haxcms-runtime"]')
+      .getAttribute("content"),
+    fetched: performance
+      .getEntriesByType("resource")
+      .map((entry) => new URL(entry.name))
+      .filter((url) => /haxcms-(worker\.js|snapshot\.json)$/.test(url.pathname))
+      .map((url) => url.pathname.split("/").pop() + url.search),
+  }));
+  assert.match(runtime.version, /^[0-9a-f]{16}$/);
+  assert.deepEqual(runtime.fetched.sort(), [
+    "haxcms-snapshot.json?v=" + runtime.version,
+    "haxcms-worker.js?v=" + runtime.version,
+  ]);
   assert.ok(mount, "the HAXcms frame is mounted");
   assert.match(mount, /^\/haxcms-browser\/app\/[0-9a-f]{16}\/$/);
   await frame.waitForFunction(() => document.title === "HAX: Home", {

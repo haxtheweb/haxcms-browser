@@ -36,8 +36,8 @@
  *   refreshStorage {}               pick up files changed in the folder by
  *                                   another program
  *   signIn      {}                  sign in as the local user through the real
- *                                   login route, with the credentials
- *                                   haxcms-nodejs seeded on first boot;
+ *                                   login route, with the runtime
+ *                                   credentials made for this boot;
  *                                   resolves the login response (the host
  *                                   keeps its Set-Cookie for the session)
  *   readFile    { path }            read a file from the volume (base64)
@@ -94,6 +94,8 @@ const state = {
   app: null,
   storage: null,
   origin: new URL(DEFAULT_ORIGIN),
+  // the local user's sign-in for this boot (see boot)
+  credentials: null,
 };
 
 const READ_ONLY_METHODS = ["GET", "HEAD", "OPTIONS"];
@@ -275,6 +277,20 @@ const handlers = {
     // code; servers leave this off, here HAXcms serves only this tab's person
     process.env.HAXCMS_SITE_ZIP_IMPORT = "true";
     process.chdir(haxcmsRoot);
+    // One person, in their own tab: there is no password for them to know.
+    // HAXcms takes the local user from runtime credentials made fresh for
+    // this boot and never stored or shown, so no password is hashed at boot
+    // or checked against a hash at sign-in (haxtheweb/issues#3452). Only this
+    // Worker holds them, and only the page that made it can message it.
+    const secret = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(secret);
+    state.credentials = {
+      username: "admin",
+      password: Array.from(secret, (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join(""),
+    };
+    globalThis.HAXCMS_RUNTIME_CREDENTIALS = state.credentials;
     const appModule = require("haxcms-nodejs/app.js");
     if (!appModule.embeddedRuntime) {
       throw new Error(
@@ -391,25 +407,11 @@ const handlers = {
     return state.storage.refresh();
   },
   async signIn() {
-    const HAXCMS = requireBooted();
-    const passwordFile = path.join(
-      HAXCMS.configDirectory,
-      ".initial-admin-password",
-    );
-    if (!fs.existsSync(passwordFile)) {
-      throw new Error("no seeded local user to sign in as");
-    }
-    // "username: <name>" and "password: <value>" lines, then a comment
-    const seeded = {};
-    for (const line of fs.readFileSync(passwordFile, "utf8").split("\n")) {
-      const colon = line.indexOf(":");
-      if (colon > 0 && line.charAt(0) !== "#") {
-        seeded[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
-      }
-    }
+    requireBooted();
+    // the runtime credentials boot gave HAXcms
     const credentials = {
-      username: seeded.username || HAXCMS.getActiveUserName(),
-      password: seeded.password || "",
+      username: state.credentials.username,
+      password: state.credentials.password,
     };
     return handlers.request({
       method: "POST",

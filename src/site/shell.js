@@ -78,6 +78,16 @@
   let pendingReplay = replayer.take();
 
   const RUNNING = "HAXcms is running in your browser";
+  // The version of the Worker bundle and its snapshot this page was built
+  // with (scripts/build-site.mjs). Asking for them at ?v=<version> lets the
+  // browser keep them cached until a build changes them (haxtheweb/issues#3452).
+  const runtimeTag = document.querySelector('meta[name="haxcms-runtime"]');
+  const runtimeVersion = runtimeTag
+    ? String(runtimeTag.getAttribute("content") || "")
+    : "";
+  const runtimeQuery = /^[0-9a-f]{16}$/.test(runtimeVersion)
+    ? "?v=" + runtimeVersion
+    : "";
   const NOT_SAVED = "Not saved: your last change did not reach storage";
   const BROWSER_STORE = "haxcms-sites";
   const BROWSER_LOCK = "haxcms-browser:browser-storage";
@@ -738,7 +748,7 @@
   }
 
   function startWorker() {
-    worker = new Worker("./haxcms-worker.js");
+    worker = new Worker("./haxcms-worker.js" + runtimeQuery);
     worker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === "token-request") {
@@ -1181,8 +1191,8 @@
     return registration || navigator.serviceWorker.ready;
   }
 
-  async function loadJson(url) {
-    const response = await fetch(url, { cache: "no-cache" });
+  async function loadJson(url, cache) {
+    const response = await fetch(url, { cache: cache || "no-cache" });
     if (!response.ok) {
       throw new Error(url + " answered " + response.status);
     }
@@ -1382,7 +1392,10 @@
     const began = performance.now();
     storage = chosen;
     showLoading("Downloading HAXcms and starting it in this tab…");
-    startWorker();
+    // the first start made the Worker as the page loaded (see start)
+    if (!worker) {
+      startWorker();
+    }
     const booted = await send("boot", {
       snapshot,
       root: "/haxcms",
@@ -1488,6 +1501,11 @@
     }
     navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage);
     showLoading("Getting things ready…");
+    // Make the Worker now, so its script (the biggest file here) downloads
+    // and compiles while the service worker, the snapshot and the storage
+    // choice are settled; boot is sent to it once they are
+    // (haxtheweb/issues#3452). A message sent before its script runs waits.
+    startWorker();
     frame.addEventListener("load", () => {
       if (running) {
         hideLoading();
@@ -1499,7 +1517,9 @@
     });
     const loaded = await Promise.all([
       registerServiceWorker(),
-      loadJson("./haxcms-snapshot.json"),
+      runtimeQuery
+        ? loadJson("./haxcms-snapshot.json" + runtimeQuery, "default")
+        : loadJson("./haxcms-snapshot.json"),
       loadJson("./version.json").catch(() => ({})),
       // a replay starts with nothing saved, whatever was used last time
       pendingReplay
