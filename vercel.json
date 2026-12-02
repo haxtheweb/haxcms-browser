@@ -75,6 +75,22 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/public/(.*)",
+      "has": [
+        {
+          "type": "query",
+          "key": "v",
+          "value": "[0-9a-f]{16}"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     }
   ]
 }

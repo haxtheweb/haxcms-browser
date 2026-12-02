@@ -34,6 +34,8 @@ export function startPagesServer(folder, name, port = 0) {
   const prefix = name ? "/" + name + "/" : "/";
   const rootDir = fs.realpathSync(folder);
   const requests = [];
+  // the same, with the query (?v=...), for checks on versioned addresses
+  const addresses = [];
   let api = null;
   let down = false;
   const server = http.createServer((req, res) => {
@@ -43,6 +45,9 @@ export function startPagesServer(folder, name, port = 0) {
     }
     const pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
     requests.push(req.method + " " + pathname);
+    addresses.push(
+      req.method + " " + pathname + new URL(req.url, "http://x").search,
+    );
     if (api && pathname.startsWith("/api/")) {
       api(req, res);
       return;
@@ -85,6 +90,7 @@ export function startPagesServer(folder, name, port = 0) {
       resolve({
         url: `http://127.0.0.1:${server.address().port}${prefix}`,
         requests,
+        addresses,
         setApi: (handler) => {
           api = handler;
         },

@@ -87,6 +87,16 @@ const HOST_FILES = [
 ];
 // always from the web server, whatever this file is doing: the way out
 // (reset.html), and the lists an offline copy is checked against
+// The version of the front end in public/ (haxcms-nodejs's build), written
+// here by scripts/build-site.mjs: a digest of every file under public/, so it
+// changes when a release changes any of them, and only then. Front-end files
+// are fetched from the web server at ?v=<this>, an address the host keeps
+// cached for good (vercel.json), so a repeat visit loads them from the
+// browser's cache instead of checking each one with the server. A release
+// means a new sw.js, which the browser takes up, and so new addresses
+// (haxtheweb/issues#3452). Empty (as in the repository) means no version:
+// files are fetched at their plain address.
+const FRONTEND_VERSION = "";
 const RESET_PAGE = SCOPE + "reset.html";
 const ALWAYS_NETWORK = [SCOPE + "offline-manifest.json"];
 const ALWAYS_NETWORK_FOLDER = SCOPE + "offline-locales/";
@@ -157,7 +167,43 @@ async function staticFetch(address, request) {
   } catch (e) {
     saved = null;
   }
-  return saved || fetch(request || address);
+  if (saved) {
+    return saved;
+  }
+  if (versionedFrontEnd(address, request)) {
+    // Answered as a new Response, so the page sees the address it asked for:
+    // a module whose response kept the ?v= address would be a second copy
+    // of that module.
+    const response = await fetch(address + "?v=" + FRONTEND_VERSION);
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  }
+  return fetch(request || address);
+}
+
+// a plain GET for a whole file under public/, when this build has a version
+function versionedFrontEnd(address, request) {
+  if (!/^[0-9a-f]{16}$/.test(FRONTEND_VERSION)) {
+    return false;
+  }
+  if (address.indexOf(self.location.origin + STATIC) !== 0) {
+    return false;
+  }
+  if (address.indexOf("?") !== -1) {
+    return false;
+  }
+  if (request) {
+    if (request.method !== "GET" || request.headers.has("range")) {
+      return false;
+    }
+    if (request.cache !== "default") {
+      return false;
+    }
+  }
+  return true;
 }
 
 // the host page is one file whatever follows the "?" (./?share=...)
