@@ -1,7 +1,7 @@
 {
-  "name": "HAX",
-  "short_name": "HAX",
-  "description": "Make and manage HAX sites in your browser. Nothing to install on a server, and it works without a connection.",
+  "name": "Make",
+  "short_name": "Make",
+  "description": "Make, by HAX: make and manage HAX sites in your browser. Nothing to install on a server, and it works without a connection.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

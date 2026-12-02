@@ -1,6 +1,6 @@
 # haxcms-browser
 
-HAXcms running in the browser. [haxcms-nodejs](https://github.com/haxtheweb/haxcms-nodejs) is bundled to run in a Worker, the same way [create](https://github.com/haxtheweb/create) builds on it for the HAX CLI. People can try HAX, and build real sites, with nothing installed and nothing saved on a server we run.
+**Make**: HAXcms running in the browser, at **https://browser.hax.cloud** (make.hax.cloud redirects there). This repository keeps the name haxcms-browser; people know the product as Make. [haxcms-nodejs](https://github.com/haxtheweb/haxcms-nodejs) is bundled to run in a Worker, the same way [create](https://github.com/haxtheweb/create) builds on it for the HAX CLI. People can try HAX, and build real sites, with nothing installed and nothing saved on a server we run.
 
 Scope and plan: [haxtheweb/issues#3331](https://github.com/haxtheweb/issues/issues/3331)
 
@@ -15,7 +15,7 @@ You get the real HAX dashboard and editor. Make a site from a template, open it,
 - **A save only succeeds once it is written.** If the folder can't be written (moved, deleted, permission lost), the editor gets an error and the bar says "Not saved".
 - **Keep the first tab open.** "Go to Site" opens a new tab; that page is still served by the tab where HAXcms started. A second HAXcms tab runs without saving, so two tabs can't overwrite each other.
 - **Download site** in the dashboard gives you a zip of a site.
-- **Publish** (on browser.hax.cloud) puts a site on the web for free: Surge, GitHub Pages, GitLab Pages, Codeberg Pages, Netlify or Vercel. See [Publishing a site](#publishing-a-site).
+- **Publish** (on Make, browser.hax.cloud) puts a site on the web for free: Surge, GitHub Pages, GitLab Pages, Codeberg Pages, Netlify or Vercel. See [Publishing a site](#publishing-a-site).
 - **Sign in** with Google, Microsoft, GitHub, GitLab or Apple: new sites get you as their author, an About page with your name and picture, and on a blog a first post.
 - **Save to the cloud** keeps your sites in Google Drive, OneDrive, Dropbox, Box or a WebDAV server such as Nextcloud, so they aren't tied to one browser.
 
