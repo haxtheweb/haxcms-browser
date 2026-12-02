@@ -472,6 +472,12 @@ body > a.skip-link[href]:focus {
 .loading [hidden] {
   display: none;
 }
+/* without JavaScript nothing starts: only the noscript message shows */
+@media (scripting: none) {
+  .loading {
+    display: none;
+  }
+}
 .loading p {
   margin: 0;
   max-width: 36ch;
