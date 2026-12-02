@@ -37,7 +37,7 @@ body {
    The :not(svg):not(math) only adds weight: these resets outrank DDD's
    element rules (a type, two types, a:any-link) and still lose to every
    class rule below, which say what these parts look like. */
-:where(.bar, .bar-note, .details, .publish, .toast, .message)
+:where(.bar, .bar-note, .details, .publish, .toast, .message, .loading)
   :is(
     h1,
     h2,
@@ -83,7 +83,7 @@ body {
   transition: revert;
   user-select: revert;
 }
-:where(.bar, .bar-note, .details, .publish, .toast, .message)
+:where(.bar, .bar-note, .details, .publish, .toast, .message, .loading)
   a:any-link:not(svg):not(math) {
   font-weight: revert;
   line-break: revert;
@@ -427,9 +427,71 @@ body > a.skip-link[href]:focus {
   }
 }
 .stage {
+  position: relative;
   flex: 1 1 auto;
   display: flex;
   min-height: 0;
+}
+/* While HAXcms starts: a spinner and the current step over the stage, at
+   every width (on a phone the bar's status is the dot alone). */
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: Canvas;
+  color: CanvasText;
+}
+.loading[hidden],
+.loading [hidden] {
+  display: none;
+}
+.loading p {
+  margin: 0;
+  max-width: 36ch;
+}
+.loading-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+.loading-step {
+  font-size: 16px;
+  font-weight: 600;
+}
+.loading-help {
+  color: light-dark(#4a4a4a, #cfcfcf);
+}
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 5px solid light-dark(#0000001f, #ffffff2e);
+  border-top-color: light-dark(#001e44, var(--wait));
+  animation: loading-spin 1s linear infinite;
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* no spinning for those who ask for less motion: a still ring, and the
+   step text still changes */
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .loading-spinner {
+    border-color: GrayText;
+    border-top-color: CanvasText;
+  }
 }
 .stage iframe {
   flex: 1 1 auto;

@@ -48,6 +48,9 @@
   const storageIcon = document.getElementById("storage-icon");
   const frame = document.getElementById("app");
   const message = document.getElementById("message");
+  const loading = document.getElementById("loading");
+  const loadingStep = document.getElementById("loading-step");
+  const loadingSlow = document.getElementById("loading-slow");
   const detailsButton = document.getElementById("details-button");
   const details = document.getElementById("details");
   const detailsList = document.getElementById("details-list");
@@ -130,12 +133,34 @@
     dot.dataset.state = state || "";
   }
 
+  // The panel over the stage while HAXcms starts. On a phone the bar's
+  // status is the dot alone, so this is where the words are seen; each step
+  // also goes to #status, the live region.
+  let slowTimer = 0;
+  function showLoading(step) {
+    setStatus(step, "");
+    loadingStep.textContent = step;
+    loading.hidden = false;
+    if (!slowTimer) {
+      loadingSlow.hidden = true;
+      slowTimer = setTimeout(() => {
+        loadingSlow.hidden = false;
+      }, 20000);
+    }
+  }
+  function hideLoading() {
+    clearTimeout(slowTimer);
+    slowTimer = 0;
+    loading.hidden = true;
+  }
+
   function fail(title, error) {
     running = false;
     publisher.show(false);
     accounts.show(false);
     sharer.hide();
     setStatus("HAXcms could not start", "error");
+    hideLoading();
     frame.hidden = true;
     message.hidden = false;
     message.textContent = "";
@@ -1356,6 +1381,7 @@
   async function boot(chosen) {
     const began = performance.now();
     storage = chosen;
+    showLoading("Downloading HAXcms and starting it in this tab…");
     startWorker();
     const booted = await send("boot", {
       snapshot,
@@ -1374,6 +1400,7 @@
             : null,
     });
     // one local user, so sign in for them: HAXcms then opens signed in
+    showLoading("Signing you in…");
     const signedIn = await send("signIn", {});
     if (signedIn.status !== 200) {
       throw new Error(
@@ -1397,6 +1424,7 @@
     // a create link opens once, on the first start that can take it
     const link = pendingCreate;
     pendingCreate = null;
+    showLoading("Opening the HAX dashboard…");
     let address = await dashboardAddress(link);
     const replay = pendingReplay;
     pendingReplay = null;
@@ -1442,7 +1470,7 @@
     accounts.show(false);
     sharer.hide();
     saveProblem = false;
-    setStatus("Starting HAXcms in your browser…", "");
+    showLoading("Starting HAXcms in your browser…");
     await emptyFrame();
     stopWorker();
     cookies.clear();
@@ -1459,8 +1487,10 @@
       return;
     }
     navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage);
+    showLoading("Getting things ready…");
     frame.addEventListener("load", () => {
       if (running) {
+        hideLoading();
         setStatus(
           saveProblem ? NOT_SAVED : RUNNING,
           saveProblem ? "error" : "ready",

@@ -93,6 +93,12 @@ test("the host page starts HAXcms and shows the dashboard, signed in", async () 
     await host.$eval("#status", (el) => el.textContent),
     "HAXcms is running in your browser",
   );
+  // the loading panel over the stage goes once the dashboard has loaded
+  assert.equal(
+    await host.$eval("#loading", (el) => el.hidden),
+    true,
+    "the loading panel is hidden once HAXcms is running",
+  );
   assert.ok(mount, "the HAXcms frame is mounted");
   assert.match(mount, /^\/haxcms-browser\/app\/[0-9a-f]{16}\/$/);
   await frame.waitForFunction(() => document.title === "HAX: Home", {
