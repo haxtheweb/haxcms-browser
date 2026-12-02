@@ -27,6 +27,7 @@
  */
 import console from "node:console";
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -218,6 +219,35 @@ if (fs.existsSync(siteCheck)) {
 writeDiscoveryFiles(out, siteUrl());
 for (const file of ["haxcms-worker.js", "haxcms-snapshot.json"]) {
   fs.copyFileSync(path.join(dist, file), path.join(out, file));
+}
+// The Worker bundle and its snapshot are the biggest files the page loads,
+// and they only change together. index.html names this pair's version, the
+// page asks for ?v=<version>, and a host that sends caching headers
+// (vercel.json) keeps that address cached for good: a repeat visit loads
+// both from the browser's cache without asking the server. A new build is a
+// new address. Without the tag the page asks for them as before
+// (haxtheweb/issues#3452).
+{
+  const pair = crypto.createHash("sha256");
+  for (const file of ["haxcms-worker.js", "haxcms-snapshot.json"]) {
+    pair.update(fs.readFileSync(path.join(out, file)));
+  }
+  const indexPath = path.join(out, "index.html");
+  const html = fs.readFileSync(indexPath, "utf8");
+  const marker = '    <meta name="theme-color"';
+  if (html.indexOf(marker) === -1) {
+    throw new Error("index.html has no theme-color meta to put the version by");
+  }
+  fs.writeFileSync(
+    indexPath,
+    html.replace(
+      marker,
+      '    <meta name="haxcms-runtime" content="' +
+        pair.digest("hex").slice(0, 16) +
+        '" />\n' +
+        marker,
+    ),
+  );
 }
 if (link) {
   fs.symlinkSync(publicDir, path.join(out, "public"), "dir");
