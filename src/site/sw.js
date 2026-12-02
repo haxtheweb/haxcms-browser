@@ -406,7 +406,7 @@ function page(status, pageTitle, pageMessage) {
     message +
     '</p><p><a href="' +
     SCOPE +
-    '" target="_top">Open HAXcms in the browser</a></p></body></html>';
+    '" target="_top">Open Make</a></p></body></html>';
   return new Response(html, {
     status,
     headers: { "content-type": "text/html; charset=utf-8" },

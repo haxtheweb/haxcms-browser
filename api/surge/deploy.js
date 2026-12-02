@@ -50,7 +50,7 @@ module.exports = async function surgeDeploy(req, res) {
       refuse(
         res,
         413,
-        "This site is too large to publish through browser.hax.cloud. Download it and publish it with the HAX CLI instead.",
+        "This site is too large to publish through Make. Download it and publish it with the HAX CLI instead.",
       );
     } else {
       refuse(res, 400, "The site could not be read");

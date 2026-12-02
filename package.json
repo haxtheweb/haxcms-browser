@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "HAXcms in the browser: haxcms-nodejs bundled to run in a Worker, saving to a folder on your computer or to browser storage",
+  "description": "Make, HAXcms in the browser: haxcms-nodejs bundled to run in a Worker, saving to a folder on your computer or to browser storage",
   "author": "HAXTheWeb core team",
   "license": "Apache-2.0",
   "engines": {
