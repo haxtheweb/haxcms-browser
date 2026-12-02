@@ -136,6 +136,29 @@ test("the host page starts HAXcms and shows the dashboard, signed in", async () 
       .map((url) => url.pathname.split("/").pop() + url.search),
   }));
   assert.match(runtime.version, /^[0-9a-f]{16}$/);
+  // the dashboard's front-end files are fetched at the front end's version,
+  // which build-site.mjs wrote into sw.js (haxtheweb/issues#3452)
+  const frontEnd = fs
+    .readFileSync(path.join(out, "sw.js"), "utf8")
+    .match(/const FRONTEND_VERSION = "([0-9a-f]{16})";/);
+  assert.ok(frontEnd, "sw.js has the front end's version");
+  const builds = server.addresses.filter((entry) =>
+    entry.startsWith("GET /haxcms-browser/public/build/"),
+  );
+  const versioned = "?v=" + frontEnd[1];
+  const firstVersioned = builds.findIndex((entry) => entry.endsWith(versioned));
+  assert.ok(firstVersioned !== -1, "front-end files at the versioned address");
+  assert.ok(
+    builds.length - firstVersioned > 20,
+    "the dashboard loaded its front-end files through the service worker",
+  );
+  // the host page's own first modules load before the service worker takes
+  // over this page; from then on every one goes through it, versioned
+  assert.deepEqual(
+    builds.slice(firstVersioned).filter((entry) => !entry.endsWith(versioned)),
+    [],
+    "every front-end file after the service worker took over is versioned",
+  );
   assert.deepEqual(runtime.fetched.sort(), [
     "haxcms-snapshot.json?v=" + runtime.version,
     "haxcms-worker.js?v=" + runtime.version,

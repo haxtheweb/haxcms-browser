@@ -259,6 +259,41 @@ if (link) {
     (source) => source === path.join(publicDir, "index.html"),
   );
 }
+// The front end's version (FRONTEND_VERSION in sw.js): a digest of every
+// file under public/, by path and content. It changes when a release changes
+// any front-end file, and only then, so the cached ?v= addresses the service
+// worker asks for stay good across builds that leave the front end alone
+// (haxtheweb/issues#3452).
+{
+  const digest = crypto.createHash("sha256");
+  const visit = (dir, prefix) => {
+    for (const name of fs.readdirSync(dir).sort()) {
+      const full = path.join(dir, name);
+      const relative = prefix + name;
+      const stat = fs.statSync(full);
+      if (stat.isDirectory()) {
+        visit(full, relative + "/");
+      } else if (stat.isFile()) {
+        digest.update(relative + "\0" + stat.size + "\0");
+        digest.update(fs.readFileSync(full));
+      }
+    }
+  };
+  visit(path.join(out, "public"), "");
+  const swPath = path.join(out, "sw.js");
+  const sw = fs.readFileSync(swPath, "utf8");
+  const slot = 'const FRONTEND_VERSION = "";';
+  if (sw.indexOf(slot) === -1) {
+    throw new Error("sw.js has no FRONTEND_VERSION to fill in");
+  }
+  fs.writeFileSync(
+    swPath,
+    sw.replace(
+      slot,
+      'const FRONTEND_VERSION = "' + digest.digest("hex").slice(0, 16) + '";',
+    ),
+  );
+}
 fs.writeFileSync(
   path.join(out, "version.json"),
   JSON.stringify({
