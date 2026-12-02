@@ -123,6 +123,9 @@ hax-network-bar {
   gap: 8px;
   min-width: 0;
   font-weight: 600;
+  /* the status light's surface (see .dot below) */
+  color-scheme: dark;
+  --ddd-indicator-ring: var(--bar-bg);
 }
 .bar-status #status {
   overflow: hidden;
@@ -240,18 +243,35 @@ hax-network-bar {
     padding: 0 6px;
   }
 }
+/* the status light: the DDD indicator contract (indicator.js draws it from
+   the HAX build). The bar is Coaly gray in every scheme, so it takes the
+   dark fills, with a ring in the bar's colour. Until the build has the
+   indicator this plain dot stands in, in the same colours: info while
+   starting, success when running, error when something needs you. The
+   words beside it always say which. */
 .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--wait);
+  background: var(--ddd-theme-default-skyBlue, #009cde);
   flex: none;
 }
 .dot[data-state="ready"] {
-  background: var(--ok);
+  background: var(--ddd-theme-default-futureLime, #99cc00);
 }
 .dot[data-state="error"] {
-  background: var(--bad);
+  background: var(--ddd-theme-default-discoveryCoral, #f2665e);
+}
+.dot.has-indicator {
+  width: auto;
+  height: 16px;
+  border-radius: 0;
+  background: none;
+  display: inline-flex;
+}
+.dot.has-indicator .ddd-indicator {
+  position: static;
+  height: 16px;
 }
 /* Details: what this session is doing, and where to go next with HAX. It
    opens under the bar as part of it, in two columns that stack on phones. */

@@ -61,6 +61,7 @@ const HOST_FILES = [
   "index.html",
   "shell.js",
   "shell.css",
+  "indicator.js",
   "frame.js",
   "offline.js",
   "share.js",
