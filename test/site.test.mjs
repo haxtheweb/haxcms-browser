@@ -1284,7 +1284,7 @@ test("Download site's link saves the zip when clicked, as the dashboard does", a
 
 // ---- publishing (haxtheweb/issues#3341) --------------------------------
 
-test("without a publish broker, Publish offers a Waypoint, which needs none", async () => {
+test("without a publish broker, Publish offers a host you connect by address, which needs none", async () => {
   await host.bringToFront();
   await host.click("#publish-button");
   await host.waitForFunction(() => document.getElementById("publish").open, {
@@ -1298,6 +1298,11 @@ test("without a publish broker, Publish offers a Waypoint, which needs none", as
       document.querySelectorAll("#publish-host option"),
       (option) => option.value,
     ),
+    labels: Array.from(
+      document.querySelectorAll("#publish-host option"),
+      (option) => option.textContent,
+    ),
+    button: document.getElementById("publish-submit").textContent,
     waypoint: !document.getElementById("publish-waypoint").hidden,
     surge: !document.getElementById("publish-surge").hidden,
   }));
@@ -1308,6 +1313,9 @@ test("without a publish broker, Publish offers a Waypoint, which needs none", as
     fields: true,
     submit: true,
     hosts: ["waypoint"],
+    // people see what it is, never the developer's word for it
+    labels: ["A host you connect by address"],
+    button: "Launch",
     waypoint: true,
     surge: false,
   });
@@ -1530,9 +1538,10 @@ test("Publish packs the site and sends it through the broker to Surge", async ()
 
 // ---- signing in (haxtheweb/issues#3341) ------------------------------------
 
-// --- Waypoint ------------------------------------------------------------
+// --- A host that follows the Waypoint spec --------------------------------
+// "Waypoint" is the developer's word; people are shown the host's own name.
 
-async function chooseWaypoint(address, name, preview) {
+async function chooseWaypoint(address, name) {
   await host.bringToFront();
   await host.click("#publish-button");
   await host.waitForFunction(
@@ -1565,13 +1574,6 @@ async function chooseWaypoint(address, name, preview) {
       name,
     );
   }
-  await host.$eval(
-    "#publish-waypoint-preview",
-    (el, value) => {
-      el.checked = value;
-    },
-    !!preview,
-  );
 }
 
 async function waypointStatus(timeout = 60000) {
@@ -1586,42 +1588,48 @@ async function waypointStatus(timeout = 60000) {
     state: document.getElementById("publish-status").dataset.state,
     text: document.getElementById("publish-status").textContent,
     link: (document.querySelector("#publish-status a") || {}).href,
+    // everything a person can read in the dialog
+    shown: document.getElementById("publish").innerText,
     stored: JSON.stringify(Object.assign({}, globalThis.localStorage)),
   }));
 }
 
 // back to how the dialog opens, for the tests that follow
 async function leaveWaypoint() {
-  await host.$eval("#publish-waypoint-preview", (el) => {
-    el.checked = false;
-  });
   await host.evaluate(() => {
-    // the host last used is remembered per site; forget it so later tests
-    // open on the host they expect
+    // the host last used is remembered per site, and so is its name; forget
+    // both so later tests open on the host they expect
     globalThis.localStorage.removeItem("haxcms-browser:publish-hosts");
+    globalThis.localStorage.removeItem("haxcms-browser:publish-waypoint");
   });
   await host.click("#publish-cancel");
 }
 
-test("Publish to a Waypoint: what is typed is checked before any window opens", async () => {
+const DEVELOPER_WORDS = /Waypoint|\bbeam|\bbroadcast/i;
+
+test("Launch to a host by address: what is typed is checked before any window opens", async () => {
   await chooseWaypoint("", "");
   assert.deepEqual(
     await host.evaluate(() => ({
       waypoint: !document.getElementById("publish-waypoint").hidden,
       surge: !document.getElementById("publish-surge").hidden,
       account: !document.getElementById("publish-account-host").hidden,
+      button: document.getElementById("publish-submit").textContent,
     })),
-    { waypoint: true, surge: false, account: false },
+    { waypoint: true, surge: false, account: false, button: "Launch" },
   );
-  // a first publish suggests a name made from the site's name
-  await host.select("#publish-host", "waypoint");
+  // the developer's words are never shown
+  assert.doesNotMatch(
+    await host.$eval("#publish", (el) => el.innerText),
+    DEVELOPER_WORDS,
+  );
   const pagesBefore = (await browser.pages()).length;
   for (const [address, name, pattern] of [
-    ["", SITE, /address of the Waypoint/],
-    ["http://waypoint.example.edu", SITE, /address of the Waypoint/],
-    ["https://waypoint.example.edu", "Not A Name", /site name/],
-    ["https://waypoint.example.edu", "ab", /site name/],
-    ["https://waypoint.example.edu", "ends-with-", /site name/],
+    ["", SITE, /host's web address/],
+    ["http://sites.example.edu", SITE, /host's web address/],
+    ["https://sites.example.edu", "Not A Name", /site name/],
+    ["https://sites.example.edu", "ab", /site name/],
+    ["https://sites.example.edu", "ends-with-", /site name/],
   ]) {
     await host.$eval(
       "#publish-waypoint-address",
@@ -1646,30 +1654,21 @@ test("Publish to a Waypoint: what is typed is checked before any window opens", 
   await leaveWaypoint();
 });
 
-test("Publish to a Waypoint: allowed in its own window, the site is made there and goes live", async () => {
+test("Launch to a host by address: allowed in its own window, the name is set aside and the site goes live", async () => {
   const origin = new URL(server.url).origin;
   const waypoint = await startWaypoint(origin);
   const unpacked = fs.mkdtempSync(path.join(os.tmpdir(), "haxcms-waypoint-"));
   const pagesBefore = (await browser.pages()).length;
   try {
     await chooseWaypoint(waypoint.url, "my-course");
-    // the button says what it will do, in the Waypoint's two words
-    assert.equal(
-      await host.$eval("#publish-submit", (el) => el.textContent),
-      "Broadcast",
-    );
-    await host.click("#publish-waypoint-preview");
-    assert.equal(
-      await host.$eval("#publish-submit", (el) => el.textContent),
-      "Beam",
-    );
-    await host.click("#publish-waypoint-preview");
     await host.click("#publish-submit");
     const result = await waypointStatus();
     assert.equal(result.state, "ready", result.text);
     assert.equal(result.link, waypoint.url + "/sites/my-course/");
-    assert.match(result.text, /Broadcast\. Your site is live at /);
-    assert.match(result.text, /add your own domain/);
+    assert.match(result.text, /Launched\. Your site is live at /);
+    // the host is called by its own name, and never by the developer's word
+    assert.match(result.text, /My sites at Sample Campus Sites\./);
+    assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
 
     // the approval window: this origin's own page, from the web server (never
     // relayed to HAXcms), and gone again
@@ -1677,10 +1676,12 @@ test("Publish to a Waypoint: allowed in its own window, the site is made there a
       server.requests.includes("GET /haxcms-browser/waypoint-callback.html"),
     );
     assert.equal((await browser.pages()).length, pagesBefore);
-    // the Waypoint's page could not reach the page that opened the window
+    // the host's page could not reach the page that opened the window
     assert.deepEqual(waypoint.state.openers, ["none"]);
 
-    // the site did not exist there, so it was made, once
+    // asked once what this account can do, after sign-in
+    assert.equal(waypoint.state.checks, 1);
+    // the name was not taken there, so it was set aside, once
     assert.deepEqual(waypoint.state.created, ["my-course"]);
     // one upload: the packed site, straight to live
     assert.equal(waypoint.state.uploads.length, 1);
@@ -1699,7 +1700,7 @@ test("Publish to a Waypoint: allowed in its own window, the site is made there a
     assert.ok(fs.existsSync(path.join(unpacked, "site.json")));
     assert.ok(fs.existsSync(path.join(unpacked, "pages")));
 
-    // every call was this page talking to the Waypoint directly
+    // every call was this page talking to the host directly
     assert.ok(
       waypoint.state.requests
         .filter(
@@ -1710,13 +1711,25 @@ test("Publish to a Waypoint: allowed in its own window, the site is made there a
         .every((request) => request.origin === origin),
     );
 
-    // the address and name are remembered; the code and the pass never are
+    // the address, the host's name and the site name are remembered; the
+    // code and the pass never are
     assert.match(result.stored, /my-course/);
     assert.ok(result.stored.includes(waypoint.url));
+    assert.match(result.stored, /Sample Campus Sites/);
     assert.doesNotMatch(result.stored, /wpc_/);
     for (const pass of waypoint.state.passes) {
       assert.equal(result.stored.includes(pass), false);
     }
+    // next time the list names the host
+    await host.click("#publish-cancel");
+    await host.click("#publish-button");
+    await host.waitForFunction(
+      () =>
+        Array.from(document.querySelectorAll("#publish-host option")).some(
+          (option) => option.textContent === "Sample Campus Sites",
+        ),
+      { timeout: 15000 },
+    );
     await leaveWaypoint();
   } finally {
     waypoint.close();
@@ -1724,37 +1737,48 @@ test("Publish to a Waypoint: allowed in its own window, the site is made there a
   }
 });
 
-test("Publish to a Waypoint: a site the person already has is replaced, and preview first stays private", async () => {
+test("Launch to a host by address: a name the person already has is launched to again, not set aside twice", async () => {
   const origin = new URL(server.url).origin;
   const waypoint = await startWaypoint(origin, { sites: ["my-course"] });
   try {
-    await chooseWaypoint(waypoint.url, "my-course", true);
+    await chooseWaypoint(waypoint.url, "my-course");
     await host.click("#publish-submit");
     const result = await waypointStatus();
     assert.equal(result.state, "ready", result.text);
-    assert.match(result.text, /private preview address, not broadcast yet/);
-    assert.equal(
-      result.link,
-      waypoint.url + "/stage/my-course/__waypoint/preview?token=preview1",
-    );
-    // nothing new was made there, and the upload was not sent live
     assert.deepEqual(waypoint.state.created, []);
     assert.equal(waypoint.state.uploads.length, 1);
-    assert.equal(waypoint.state.uploads[0].live, false);
+    assert.equal(waypoint.state.uploads[0].live, true);
     await leaveWaypoint();
   } finally {
     waypoint.close();
   }
 });
 
-test("Publish to a Waypoint: a declined request, a full account, a failed build, a closed Waypoint and a too-big site", async () => {
+test("Launch to a host by address: nothing is sent when it is declined, down, closed, full, too big, or the build fails", async () => {
   const origin = new URL(server.url).origin;
   const cases = [
-    [{}, (w) => (w.state.decline = true), /declined on the Waypoint/, 0],
+    [{}, (w) => (w.state.decline = true), /declined at Sample Campus Sites/, 0],
+    // its health address says it is down: stop before anyone signs in
+    [{ down: true }, null, /Sample Campus Sites is not answering right now/, 0],
+    [
+      { closed: true },
+      null,
+      /Sample Campus Sites does not take sites sent from other websites/,
+      0,
+    ],
     [
       { sites: ["one", "two"] },
       null,
       /already has 2 sites, which is the limit/,
+      0,
+    ],
+    // over what anyone gets: stopped before the window opens for long
+    [{ maxBytes: 100 }, null, /over the .* Sample Campus Sites accepts\./, 0],
+    // over what this account gets, which the host says after sign-in
+    [
+      { accountBytes: 100 },
+      null,
+      /over the .* Sample Campus Sites accepts for your account/,
       0,
     ],
     [
@@ -1763,8 +1787,6 @@ test("Publish to a Waypoint: a declined request, a full account, a failed build,
       /links to "gone"/,
       1,
     ],
-    [{ closed: true }, null, /does not let people beam from other websites/, 0],
-    [{ maxBytes: 100 }, null, /over the .* this Waypoint accepts/, 0],
   ];
   for (const [options, before, pattern, uploads] of cases) {
     const waypoint = await startWaypoint(origin, options);
@@ -1777,6 +1799,7 @@ test("Publish to a Waypoint: a declined request, a full account, a failed build,
       const result = await waypointStatus();
       assert.equal(result.state, "error", result.text);
       assert.match(result.text, pattern);
+      assert.doesNotMatch(result.text, DEVELOPER_WORDS);
       assert.equal(waypoint.state.uploads.length, uploads);
       await leaveWaypoint();
     } finally {
@@ -1785,18 +1808,18 @@ test("Publish to a Waypoint: a declined request, a full account, a failed build,
   }
 });
 
-// Against a Waypoint running on this computer (scripts/local.sh up in the
+// Against a host running on this computer (scripts/local.sh up in the
 // waypoint repo): set WAYPOINT_URL, for example http://waypoint.localhost:8080.
-// The Waypoint must list this page's origin (http://127.0.0.1) and offer its
+// It must list this page's origin (http://127.0.0.1) and offer its
 // development sign-in.
 test(
-  "Publish to a real Waypoint on this computer: sign in, allow, and the site is served",
+  "Launch to a real host on this computer: sign in, allow, and the site is served",
   { skip: process.env.WAYPOINT_URL ? false : "set WAYPOINT_URL to run" },
   async () => {
     const address = process.env.WAYPOINT_URL;
     const name = "e2e-" + Date.now().toString(36);
     const email = "e2e-" + Date.now().toString(36) + "@example.org";
-    // the approval window is the real Waypoint: sign in, then press Allow
+    // the approval window is the real host: sign in, then press Allow
     const respond = async (target) => {
       if (target.type() !== "page") {
         return;
@@ -1846,17 +1869,18 @@ test(
         if (Date.now() > until) {
           const open = (await browser.pages()).map((page) => page.url());
           throw new Error(
-            "still publishing: " + now.text + " | windows: " + open.join(" , "),
+            "still launching: " + now.text + " | windows: " + open.join(" , "),
           );
         }
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
       const result = await waypointStatus();
       assert.equal(result.state, "ready", result.text);
-      assert.match(result.text, /Broadcast\. Your site is live at /);
+      assert.match(result.text, /Launched\. Your site is live at /);
+      assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
       const live = new URL(result.link);
       assert.ok(live.hostname.startsWith(name + "."), result.link);
-      // the Waypoint really serves it: the site's outline and its home page
+      // the host really serves it: the site's outline and its home page
       const outline = await fetch(new URL("site.json", live));
       assert.equal(outline.status, 200);
       const items = (await outline.json()).items;

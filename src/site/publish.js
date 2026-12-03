@@ -18,9 +18,10 @@
  * signs in through auth.js and publishes straight to them from the browser
  * (publish-hosts.js), with no size limit of ours.
  *
- * A Waypoint (a server that builds a static copy of a site and serves it at
- * a web address) is always offered: it answers this page directly and needs
- * no broker, so it works on every copy of the page (publish-waypoint.js).
+ * A host that follows the Waypoint spec is always offered: it answers this
+ * page directly and needs no broker, so it works on every copy of the page
+ * (publish-waypoint.js). "Waypoint" is the developer's word for a
+ * destination; the dialog shows the host's own name and never that word.
  *
  * shell.js creates this with HaxcmsPublish({ send, isRunning, auth }),
  * where send talks to the Worker and auth is HaxcmsAuth.
@@ -225,7 +226,6 @@
     const waypointPart = byId("publish-waypoint");
     const waypointAddress = byId("publish-waypoint-address");
     const waypointName = byId("publish-waypoint-name");
-    const waypointPreview = byId("publish-waypoint-preview");
     // the hosts this page can publish to now: [{ id, label, about, provider }]
     let hosts = [];
     // the host the person last picked in this dialog (not one it opened on)
@@ -277,27 +277,12 @@
       nameInput.disabled = value;
       waypointAddress.disabled = value;
       waypointName.disabled = value;
-      waypointPreview.disabled = value;
       showSubmit();
     }
 
-    // What the button does, in the words for where the site is going: a
-    // Waypoint server takes a beam (to its preview address) and a broadcast
-    // (live); every other place publishes in one step.
+    // "Launch" is the network's word for going live, wherever the site goes
     function showSubmit() {
-      const host = currentHost();
-      if (host && host.id === "waypoint") {
-        const beamOnly = waypointPreview.checked;
-        submit.textContent = busy
-          ? beamOnly
-            ? "Beaming…"
-            : "Broadcasting…"
-          : beamOnly
-            ? "Beam"
-            : "Broadcast";
-        return;
-      }
-      submit.textContent = busy ? "Publishing…" : "Publish";
+      submit.textContent = busy ? "Launching…" : "Launch";
     }
 
     function chooseSite() {
@@ -423,9 +408,12 @@
       if (waypointApi && !offline) {
         hosts.push({
           id: "waypoint",
-          label: "Waypoint server",
+          // the name of the host last launched to, once there is one
+          label:
+            String(waypointApi.remembered().name || "").slice(0, 60) ||
+            "A host you connect by address",
           about:
-            "Beam the site to a Waypoint server, which broadcasts a static copy at a web address. You can add your own domain there. You keep editing here.",
+            "Launch the site at a host you connect to by its web address, such as one your organization runs. It serves a static copy, and you can add your own domain there. You keep editing here.",
         });
       }
       const previousHost = chosenHost;
@@ -660,19 +648,19 @@
       }
     }
 
-    // publish to a Waypoint (publish-waypoint.js)
+    // launch at a host that follows the Waypoint spec (publish-waypoint.js)
     async function publishToWaypoint() {
       const site = sites.find((item) => item.name === siteSelect.value);
       const origin = waypointApi.cleanAddress(waypointAddress.value);
       const name = waypointApi.cleanName(waypointName.value);
       if (!site) {
-        setStatus("Pick a site to publish.", "error");
+        setStatus("Pick a site to launch.", "error");
         siteSelect.focus();
         return;
       }
       if (!origin) {
         setStatus(
-          "Enter the address of the Waypoint server, like https://waypoint.example.edu.",
+          "Enter the host's web address, like https://sites.example.edu.",
           "error",
         );
         waypointAddress.focus();
@@ -688,7 +676,7 @@
       }
       if (!waypointApi.supported()) {
         setStatus(
-          "This browser cannot beam to a Waypoint server from here. Use Download site, then beam the file by hand on the Waypoint.",
+          "This browser cannot launch to that host from here. Use Download site, then send the file on the host's own pages.",
           "error",
         );
         return;
@@ -697,7 +685,7 @@
       const opened = waypointApi.openWindow();
       if (!opened) {
         setStatus(
-          "The browser blocked the window the Waypoint needs. Allow pop-ups for this page and try again.",
+          "The browser blocked the window that host needs. Allow pop-ups for this page and try again.",
           "error",
         );
         return;
@@ -709,7 +697,6 @@
           site,
           origin,
           name,
-          preview: waypointPreview.checked,
           setStatus,
           popup: opened.popup,
           id: opened.id,
@@ -724,7 +711,9 @@
         }
         if (!address) {
           throw new Error(
-            "Done, but the Waypoint did not say where. Look at My sites on " +
+            "Launched, but " +
+              result.name +
+              " did not say where. Look at My sites on " +
               origin +
               ".",
           );
@@ -736,31 +725,19 @@
         link.href = address.href;
         link.target = "_blank";
         link.rel = "noopener";
-        link.textContent = result.preview
-          ? "Open the preview"
-          : address.origin + address.pathname;
+        link.textContent = address.origin + address.pathname;
         const manage = document.createElement("a");
         manage.href = origin + "/";
         manage.target = "_blank";
         manage.rel = "noopener";
         manage.textContent = "My sites";
-        if (result.preview) {
-          status.append(
-            "Beamed. It is at the private preview address, not broadcast yet: ",
-            link,
-            ". To broadcast it, send it again without Beam only ticked, or use ",
-            manage,
-            " on the Waypoint.",
-          );
-        } else {
-          status.append(
-            "Broadcast. Your site is live at ",
-            link,
-            ". To add your own domain or put back an earlier version, use ",
-            manage,
-            " on the Waypoint.",
-          );
-        }
+        status.append(
+          "Launched. Your site is live at ",
+          link,
+          ". To add your own domain or put back an earlier version, use ",
+          manage,
+          " at " + result.name + ".",
+        );
       } catch (error) {
         setStatus(String((error && error.message) || error), "error");
       } finally {
@@ -858,7 +835,6 @@
       chosenHost = hostSelect.value;
       chooseHost();
     });
-    waypointPreview.addEventListener("change", showSubmit);
     hostSignOut.addEventListener("click", () => {
       const host = currentHost();
       if (host && host.provider) {

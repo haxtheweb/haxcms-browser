@@ -1,9 +1,10 @@
-// A stand-in for a Waypoint, answering what the Publish dialog uses: what it
-// is (/.well-known/waypoint), the approval page, the one-time code for a pass
-// (with the PKCE proof checked), the person's account, making a site, the
-// upload, how a job is going, a preview link and a site's address. It answers
-// pages of one allowed origin only, the way a Waypoint answers the websites
-// its operator listed.
+// A stand-in for a host that follows the Waypoint spec, answering what the
+// Publish dialog uses: its definition (/.well-known/waypoint), whether it is
+// up, the approval page, the one-time code for a pass (with the PKCE proof
+// checked), what the account can do now, the person's account, setting a
+// name aside, the upload, how a job is going and a site's address. It
+// answers pages of one allowed origin only, the way a host answers the
+// websites its operator listed.
 //
 // The approval page answers by itself (a person would sign in and press
 // Allow or Decline): `decline` makes it come back with access_denied.
@@ -12,8 +13,14 @@ import http from "node:http";
 
 export function startWaypoint(allowedOrigin, options = {}) {
   const state = {
+    // what anyone gets, and what this account gets (the capabilities check)
     maxBytes: options.maxBytes || 50 * 1024 * 1024,
+    accountBytes: options.accountBytes || options.maxBytes || 50 * 1024 * 1024,
     limit: options.limit || 2,
+    // the host's own name, which is what people are shown
+    name: options.name || "Sample Campus Sites",
+    // answers its health address with an error
+    down: !!options.down,
     // names the person already has there
     sites: new Set(options.sites || []),
     decline: false,
@@ -49,31 +56,48 @@ export function startWaypoint(allowedOrigin, options = {}) {
       const startJob = (site, result, error) => {
         const id = crypto.randomBytes(6).toString("hex");
         state.jobs.set(id, { id, site, seen: 0, result, error });
-        return { id, site, status: "queued", progress: [] };
+        return { id, site, state: "queued", status: "queued", step: null };
       };
       if (url.pathname === "/.well-known/waypoint") {
         res.setHeader("access-control-allow-origin", "*");
         json(200, {
           waypoint: 1,
-          name: "waypoint.test",
-          kind: "publish",
-          hosting: "static",
-          beam: true,
-          broadcast: true,
-          access: "open",
-          limits: { archiveBytes: 200 * 1024 * 1024, pages: 5000 },
-          selfService: options.closed
-            ? null
-            : {
-                domain: "sites.test",
-                sitesPerAccount: state.limit,
-                archiveBytes: state.maxBytes,
-              },
+          identity: {
+            name: state.name,
+            machineName: "sites.test",
+            description: "Sites for a sample campus.",
+            icon: null,
+            owner: "Sample Campus",
+            author: null,
+            terms: null,
+            privacy: null,
+          },
+          capabilities: {
+            authenticate: !options.closed,
+            beam: false,
+            broadcast: true,
+            preview: true,
+            privateBroadcast: { available: false, methods: [] },
+            liveRuntime: { available: false, runtimes: [] },
+            addresses: ["requested-name", "own-domain"],
+            takeDown: "self-serve",
+          },
+          limits: {
+            tier: null,
+            siteBytes: state.maxBytes,
+            pages: 5000,
+            sites: state.limit,
+          },
+          dataLocation: "US",
+          visitorTracking: false,
+          cost: "free",
+          status: { health: origin + "/healthz", page: null },
           connect: options.closed
             ? null
             : {
                 authorize: origin + "/connect/authorize",
                 token: origin + "/connect/token",
+                capabilities: origin + "/api/v1/account/capabilities",
                 account: origin + "/api/v1/account",
                 sites: origin + "/api/v1/account/sites",
               },
@@ -81,10 +105,15 @@ export function startWaypoint(allowedOrigin, options = {}) {
             site: origin + "/api/v1/sites/{name}",
             beams: origin + "/api/v1/sites/{name}/beams",
             broadcast: origin + "/api/v1/sites/{name}/broadcast",
-            previewLink: origin + "/api/v1/sites/{name}/preview-link",
             jobs: origin + "/api/v1/jobs/{id}",
+            cancel: origin + "/api/v1/jobs/{id}/cancel",
           },
         });
+        return;
+      }
+      if (url.pathname === "/healthz") {
+        res.setHeader("access-control-allow-origin", "*");
+        json(state.down ? 503 : 200, { ok: !state.down });
         return;
       }
       if (url.pathname === "/connect/authorize") {
@@ -181,6 +210,23 @@ export function startWaypoint(allowedOrigin, options = {}) {
         return;
       }
       const siteUrl = (name) => origin + "/sites/" + name + "/";
+      if (
+        url.pathname === "/api/v1/account/capabilities" &&
+        req.method === "GET"
+      ) {
+        state.checks = (state.checks || 0) + 1;
+        json(200, {
+          tier: "standard",
+          limits: {
+            siteBytes: state.accountBytes,
+            pages: 5000,
+            sites: state.limit,
+            sitesUsed: state.sites.size,
+          },
+          capabilities: { broadcast: true, takeDown: "self-serve" },
+        });
+        return;
+      }
       if (url.pathname === "/api/v1/account" && req.method === "GET") {
         json(200, {
           account: {
@@ -223,15 +269,19 @@ export function startWaypoint(allowedOrigin, options = {}) {
           return;
         }
         found.seen += 1;
-        const running = found.seen < 2;
+        const working = found.seen < 2;
+        const stateNow = working ? "working" : found.error ? "failed" : "done";
         json(200, {
           job: {
             id: found.id,
+            kind: "upload",
             site: found.site,
-            status: running ? "running" : found.error ? "failed" : "done",
+            state: stateNow,
+            status: stateNow,
+            step: "Building",
             progress: ["Checking and sanitizing the upload", "Building"],
-            result: running ? null : found.result,
-            error: running ? null : found.error || null,
+            result: working ? null : found.result,
+            error: working ? null : found.error || null,
           },
         });
         return;
@@ -263,16 +313,6 @@ export function startWaypoint(allowedOrigin, options = {}) {
             { site: name, release: "26.11.0-u1234abcd", live, pending: !live },
             state.failBuild,
           ),
-        });
-        return;
-      }
-      if (site[2] === "/preview-link" && req.method === "POST") {
-        json(202, {
-          job: startJob(name, {
-            site: name,
-            link:
-              origin + "/stage/" + name + "/__waypoint/preview?token=preview1",
-          }),
         });
         return;
       }
