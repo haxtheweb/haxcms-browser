@@ -118,7 +118,7 @@ function generatorPage(siteUrl) {
       kit: {
         supplier: borrowed
           ? ${JSON.stringify(siteUrl)} + "kit-suppliers.json"
-          : location.origin + "/.well-known/kit-supplier",
+          : location.origin + "/.well-known/kit-supplier.json",
         id: "homepage",
       },
     }).then((r) => results.push(r));
@@ -176,7 +176,7 @@ before(async () => {
   // the generator: another origin (another port)
   const page = generatorPage(server.url);
   generatorServer = http.createServer((req, res) => {
-    if (req.url === "/.well-known/kit-supplier") {
+    if (req.url === "/.well-known/kit-supplier.json") {
       res.setHeader("content-type", "application/json");
       res.setHeader("access-control-allow-origin", "*");
       res.end(JSON.stringify(KIT_SUPPLIER));

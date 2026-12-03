@@ -21,7 +21,7 @@
  * be on the page's own origin:
  *
  *   await openInHax({ getSite, title, generator,
- *     kit: { supplier: location.origin + "/.well-known/kit-supplier", id: "homepage" } });
+ *     kit: { supplier: location.origin + "/.well-known/kit-supplier.json", id: "homepage" } });
  *
  * or the element's kit-supplier and kit-id attributes.
  *
