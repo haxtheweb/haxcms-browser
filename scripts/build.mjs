@@ -141,11 +141,11 @@ const haxcmsBrowserPlugin = {
     // without, as before:
     // - staticPages.js (haxtheweb/issues#3352): Publish packs the
     //   ghpages.html shell
-    // - notifications.js (haxtheweb/issues#3172): the browser's
-    //   notifications plugin has nothing to register with
-    const OPTIONAL = new Set(["staticPages.js", "notifications.js"]);
+    // - plugins/pluginSystem.js (haxtheweb/issues#3172): the plugin
+    //   platform; without it the shipped plugins are not handed over
+    const OPTIONAL = new Set(["staticPages.js", "plugins/pluginSystem.js"]);
     build.onResolve(
-      { filter: /^haxcms-nodejs\/lib\/[A-Za-z]+\.js$/ },
+      { filter: /^haxcms-nodejs\/lib\/([A-Za-z]+\/)?[A-Za-z]+\.js$/ },
       (args) => {
         const file = args.path.slice("haxcms-nodejs/lib/".length);
         if (OPTIONAL.has(file) && !fs.existsSync(path.join(SRC, "lib", file))) {
@@ -293,6 +293,28 @@ function snapshot() {
     if (fs.existsSync(path.join(whatsNew, name))) {
       add(path.join(whatsNew, name));
     }
+  }
+  // the plugins this build ships (src/runtime/plugins.cjs), without their
+  // code, which is bundled: the Worker copies them into the system contrib
+  // tier at boot
+  const shipped = path.join(root, "plugins");
+  const addPlugin = (abs) => {
+    const rel = path.relative(shipped, abs).split(path.sep);
+    if (["src", "tests", "node_modules"].includes(rel[1])) {
+      return;
+    }
+    if (fs.statSync(abs).isDirectory()) {
+      for (const name of fs.readdirSync(abs)) {
+        addPlugin(path.join(abs, name));
+      }
+      return;
+    }
+    out["/haxcms-browser/plugins/" + rel.join("/")] = fs
+      .readFileSync(abs)
+      .toString("base64");
+  };
+  for (const id of fs.existsSync(shipped) ? fs.readdirSync(shipped) : []) {
+    addPlugin(path.join(shipped, id));
   }
   for (const name of fs.readdirSync(path.join(SRC, "lib"))) {
     if (/\.(json|ya?ml)$/.test(name)) {

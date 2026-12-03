@@ -1,0 +1,16 @@
+{
+  "configure": [
+    {
+      "property": "features",
+      "title": "What this tab can do",
+      "description": "Written by haxcms-browser at boot: one true value per feature this browser has (folder: a folder can be picked). Each turns on the tips in data/<feature>.json.",
+      "inputMethod": "object"
+    },
+    {
+      "property": "tipsPath",
+      "title": "Where the tip pictures are",
+      "description": "Written by haxcms-browser at boot: the host page's tips/ folder, under whatever path the browser app is served from.",
+      "inputMethod": "textfield"
+    }
+  ]
+}

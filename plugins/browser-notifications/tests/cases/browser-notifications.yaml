@@ -1,0 +1,68 @@
+# Behavior cases. With a `run` block they are executable:
+# `node harness/run-cases.mjs <this folder>` in haxtheweb/haxcms-plugins.
+- id: browser-notifications-001
+  title: "the Page history tip is hidden: there is no git in the browser"
+  hook: announcements.after.read
+  given: "the tip pool has the Page history tip and one other tip"
+  when: "announcements.after.read fires in a tab that cannot pick a folder"
+  then: "only the other tip is left"
+  run:
+    target: browser
+    settings: { features: {}, tipsPath: /tips/ }
+    fire:
+      hook: announcements.after.read
+      subject:
+        types: []
+        releases:
+          [
+            {
+              uuid: r,
+              items:
+                [
+                  {
+                    uuid: 4c7d2a9e-8b61-4f0a-9d3e-2f5b6c1a7e84,
+                    label: Every page keeps its history,
+                  },
+                ],
+            },
+          ]
+        tips:
+          [
+            { uuid: keep, label: Kept },
+            {
+              uuid: 4c7d2a9e-8b61-4f0a-9d3e-2f5b6c1a7e84,
+              label: Every page keeps its history,
+            },
+          ]
+    expect:
+      subject:
+        types: []
+        releases: [{ uuid: r, items: [] }]
+        tips: [{ uuid: keep, label: Kept }]
+- id: browser-notifications-002
+  title: "where a folder can be picked, the Save to a folder tip is added with its picture"
+  hook: announcements.after.read
+  given: "settings.features.folder is true and the app is served under /haxcms-browser/"
+  when: "announcements.after.read fires"
+  then: "the folder tip is added, its picture at /haxcms-browser/tips/save-to-folder.webp"
+  run:
+    target: browser
+    settings: { features: { folder: true }, tipsPath: /haxcms-browser/tips/ }
+    fire:
+      hook: announcements.after.read
+      subject: { types: [], releases: [], tips: [] }
+    expect:
+      subject:
+        types: []
+        releases: []
+        tips:
+          - uuid: 2ce035c0-be67-49e5-8718-eb581dcf031d
+            slug: save-to-a-folder
+            kind: tip
+            type: 1d0d9f37-8a0d-4b35-98c5-5a2612df1370
+            label: Keep your sites in a folder on your computer
+            description: "Sites start out saved in this browser. Open This browser at the top of the page and choose Save to a folder: every save then goes to plain files in a folder you pick."
+            visual:
+              mode: screenshot
+              alt: "The panel under This browser in the top bar: where your sites are saved, with Save to a folder and Save to the cloud"
+              src: /haxcms-browser/tips/save-to-folder.webp
