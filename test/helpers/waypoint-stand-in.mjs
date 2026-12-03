@@ -53,10 +53,10 @@ export function startWaypoint(allowedOrigin, options = {}) {
         res.end(JSON.stringify(value));
       };
       // a job is queued, then running with a line of progress, then done
-      const startJob = (site, result, error) => {
+      const startJob = (kind, site, result, error) => {
         const id = crypto.randomBytes(6).toString("hex");
-        state.jobs.set(id, { id, site, seen: 0, result, error });
-        return { id, site, state: "queued", status: "queued", step: null };
+        state.jobs.set(id, { id, kind, site, seen: 0, result, error });
+        return { id, kind, site, state: "queued", step: null };
       };
       if (url.pathname === "/.well-known/waypoint") {
         res.setHeader("access-control-allow-origin", "*");
@@ -73,14 +73,17 @@ export function startWaypoint(allowedOrigin, options = {}) {
             privacy: null,
           },
           capabilities: {
-            authenticate: !options.closed,
-            beam: false,
-            broadcast: true,
-            preview: true,
-            privateBroadcast: { available: false, methods: [] },
-            liveRuntime: { available: false, runtimes: [] },
-            addresses: ["requested-name", "own-domain"],
-            takeDown: "self-serve",
+            authenticate: {
+              available: !options.closed,
+              methods: options.closed ? [] : ["oauth2-pkce"],
+            },
+            beam: { available: false },
+            broadcast: { available: true },
+            preview: { available: false },
+            privateBroadcast: { available: false },
+            liveRuntime: { available: false },
+            addresses: { modes: ["requested-name", "own-domain"] },
+            takeDown: { level: "self-serve" },
           },
           limits: {
             tier: null,
@@ -103,7 +106,6 @@ export function startWaypoint(allowedOrigin, options = {}) {
               },
           endpoints: {
             site: origin + "/api/v1/sites/{name}",
-            beams: origin + "/api/v1/sites/{name}/beams",
             broadcast: origin + "/api/v1/sites/{name}/broadcast",
             jobs: origin + "/api/v1/jobs/{id}",
             cancel: origin + "/api/v1/jobs/{id}/cancel",
@@ -247,6 +249,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
         if (state.sites.size >= state.limit) {
           json(202, {
             job: startJob(
+              "reserve",
               name,
               null,
               "Your account already has " +
@@ -257,7 +260,9 @@ export function startWaypoint(allowedOrigin, options = {}) {
           return;
         }
         state.sites.add(name);
-        json(202, { job: startJob(name, { name, url: siteUrl(name) }) });
+        json(202, {
+          job: startJob("reserve", name, { name, url: siteUrl(name) }),
+        });
         return;
       }
       const job = /^\/api\/v1\/jobs\/([a-f0-9]+)$/.exec(url.pathname);
@@ -274,10 +279,9 @@ export function startWaypoint(allowedOrigin, options = {}) {
         json(200, {
           job: {
             id: found.id,
-            kind: "upload",
+            kind: found.kind,
             site: found.site,
             state: stateNow,
-            status: stateNow,
             step: "Building",
             progress: ["Checking and sanitizing the upload", "Building"],
             result: working ? null : found.result,
@@ -294,23 +298,28 @@ export function startWaypoint(allowedOrigin, options = {}) {
         return;
       }
       const name = site[1];
-      if (site[2] === "/beams" && req.method === "POST") {
+      if (site[2] === "/broadcast" && req.method === "POST") {
         if (body.length > state.maxBytes) {
           json(413, { error: "The archive is larger than the limit" });
           return;
         }
-        const live = url.searchParams.get("live") === "1";
         state.uploads.push({
           name,
-          live,
+          live: true,
           type: req.headers["content-type"],
           key: req.headers["idempotency-key"],
           body,
         });
         json(202, {
           job: startJob(
+            "broadcast",
             name,
-            { site: name, release: "26.11.0-u1234abcd", live, pending: !live },
+            {
+              site: name,
+              release: "26.11.0-u1234abcd",
+              live: true,
+              url: siteUrl(name),
+            },
             state.failBuild,
           ),
         });

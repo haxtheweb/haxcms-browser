@@ -60,6 +60,35 @@ function siteZip() {
   });
 }
 
+// The generator's supplier definition (https://github.com/haxtheweb/kit-schema)
+const KIT_SUPPLIER = {
+  kitSupplier: 1,
+  identity: {
+    name: "Fixture generator",
+    machineName: "fixture.example",
+    owner: "Fixture Maker",
+    // not https: never shown
+    icon: "http://127.0.0.1/logo.svg",
+  },
+  capabilities: {
+    buildsInBrowser: { available: true },
+    customCode: { available: true },
+    plugins: { available: false },
+    choices: { available: true },
+  },
+  cost: "free",
+  kits: [
+    {
+      id: "homepage",
+      name: "1990s homepage",
+      description: "A <b>homepage</b> from the old web.",
+      kind: "hosted",
+      url: "https://fixture.example/",
+      includes: { theme: "custom", customCode: true, choices: true },
+    },
+  ],
+};
+
 // The generator page: an <open-in-hax> button, and a raw sender that keeps
 // to the protocol but lies about the size, to check the receiver's limits.
 function generatorPage(siteUrl) {
@@ -78,6 +107,22 @@ function generatorPage(siteUrl) {
   let release;
   globalThis.hold = () => new Promise((resolve) => (release = resolve));
   globalThis.release = () => release();
+  // what the Kit test sends: this origin's own supplier definition, or
+  // (borrowed) one on another origin, which HAX must ignore
+  globalThis.kitHandoff = (base64, borrowed) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    return openInHax({
+      title: "My 90s page",
+      generator: "Fixture generator",
+      getSite: async () => new Blob([bytes], { type: "application/zip" }),
+      kit: {
+        supplier: borrowed
+          ? ${JSON.stringify(siteUrl)} + "kit-suppliers.json"
+          : location.origin + "/.well-known/kit-supplier",
+        id: "homepage",
+      },
+    }).then((r) => results.push(r));
+  };
   globalThis.useSite = (base64, held) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     document.querySelector("open-in-hax").getSite = async () => {
@@ -131,6 +176,12 @@ before(async () => {
   // the generator: another origin (another port)
   const page = generatorPage(server.url);
   generatorServer = http.createServer((req, res) => {
+    if (req.url === "/.well-known/kit-supplier") {
+      res.setHeader("content-type", "application/json");
+      res.setHeader("access-control-allow-origin", "*");
+      res.end(JSON.stringify(KIT_SUPPLIER));
+      return;
+    }
     res.setHeader("content-type", "text/html; charset=utf-8");
     res.end(page);
   });
@@ -393,5 +444,73 @@ test("something that is not a site zip is refused after it arrives", async () =>
   } finally {
     await tab.close();
     await generator.close();
+  }
+});
+
+test("a site from a Kit shows its supplier, what the Kit does and whether it is certified", async () => {
+  const zip = siteZip().toString("base64");
+  // certify the fixture's origin for this run (the list is served from the
+  // built site; a linked file is replaced, never written through)
+  const listFile = path.join(out, "kit-suppliers.json");
+  fs.rmSync(listFile, { force: true });
+  fs.writeFileSync(
+    listFile,
+    JSON.stringify({
+      certifiedBy: "hax.cloud",
+      suppliers: [
+        {
+          machineName: "fixture.example",
+          origin: new URL(generatorUrl).origin,
+        },
+      ],
+    }),
+  );
+  for (const [borrowed, expected] of [
+    [false, "certified"],
+    [true, "ignored"],
+  ]) {
+    const { generator, tab } = await startHandoff(async (page) => {
+      await page.evaluate(
+        (b64, b) => {
+          globalThis.pending = globalThis.kitHandoff(b64, b);
+        },
+        zip,
+        borrowed,
+      );
+    });
+    try {
+      await consentShown(tab);
+      const kit = await tab.evaluate(() => {
+        const box = document.getElementById("handoff-kit");
+        return {
+          hidden: box.hidden,
+          text: box.innerText,
+          html: box.innerHTML,
+          images: box.querySelectorAll("img").length,
+        };
+      });
+      if (expected === "ignored") {
+        // a supplier on another origin can't lend its name
+        assert.equal(kit.hidden, true);
+      } else {
+        assert.equal(kit.hidden, false);
+        assert.match(kit.text, /1990s homepage Kit/);
+        assert.match(kit.text, /From Fixture generator, made by Fixture Maker/);
+        assert.match(kit.text, /Built in your browser/);
+        assert.match(kit.text, /Asked you questions/);
+        assert.match(kit.text, /Carries its own code/);
+        assert.match(kit.text, /Certified by hax\.cloud/);
+        assert.match(kit.text, /comes with its own code/);
+        // shown as text, never as markup, and no logo that isn't https
+        assert.match(kit.text, /A <b>homepage<\/b> from the old web\./);
+        assert.equal(kit.images, 0);
+      }
+      await tab.click("#handoff-decline");
+      const done = await result(generator);
+      assert.equal(done.error, "declined");
+    } finally {
+      await tab.close();
+      await generator.close();
+    }
   }
 });
