@@ -1,10 +1,11 @@
-// A stand-in for a host that follows the Waypoint spec, answering what the
-// Publish dialog uses: its definition (/.well-known/waypoint), whether it is
-// up, the approval page, the one-time code for a pass (with the PKCE proof
-// checked), what the account can do now, the person's account, setting a
-// name aside, the upload, how a job is going and a site's address. It
-// answers pages of one allowed origin only, the way a host answers the
-// websites its operator listed.
+// A stand-in for a native Waypoint (https://github.com/haxtheweb/waypoint-schema,
+// spec version 1), answering what the Publish dialog uses: its definition
+// (/.well-known/waypoint), whether it is up, the approval page, the one-time
+// code for a pass (with the PKCE proof checked), the capabilities check, the
+// person's account, setting a name aside, launching, how a job is going and
+// a site's address. It is launch-only, like the spec's sample-campus
+// example. It answers pages of one allowed origin only, the way a host
+// answers the websites its operator listed.
 //
 // The approval page answers by itself (a person would sign in and press
 // Allow or Decline): `decline` makes it come back with access_denied.
@@ -27,6 +28,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
     // makes the build fail with this reason
     failBuild: options.failBuild || "",
     requests: [],
+    responseTypes: [],
     codes: new Map(),
     passes: new Set(),
     created: [],
@@ -56,12 +58,13 @@ export function startWaypoint(allowedOrigin, options = {}) {
       const startJob = (kind, site, result, error) => {
         const id = crypto.randomBytes(6).toString("hex");
         state.jobs.set(id, { id, kind, site, seen: 0, result, error });
-        return { id, kind, site, state: "queued", step: null };
+        return { id, kind, site, state: "queued", step: null, progress: [] };
       };
       if (url.pathname === "/.well-known/waypoint") {
         res.setHeader("access-control-allow-origin", "*");
-        json(200, {
+        const definition = {
           waypoint: 1,
+          kind: "native",
           identity: {
             name: state.name,
             machineName: "sites.test",
@@ -69,13 +72,16 @@ export function startWaypoint(allowedOrigin, options = {}) {
             icon: null,
             owner: "Sample Campus",
             author: null,
+            url: origin + "/",
             terms: null,
             privacy: null,
+            plans: null,
           },
           capabilities: {
+            // a closed host only takes tokens its admins issue
             authenticate: {
-              available: !options.closed,
-              methods: options.closed ? [] : ["oauth2-pkce"],
+              available: true,
+              methods: options.closed ? ["token"] : ["oauth2-pkce", "token"],
             },
             beam: { available: false },
             broadcast: { available: true },
@@ -88,29 +94,31 @@ export function startWaypoint(allowedOrigin, options = {}) {
           limits: {
             tier: null,
             siteBytes: state.maxBytes,
+            fileBytes: null,
             pages: 5000,
             sites: state.limit,
           },
-          dataLocation: "US",
-          visitorTracking: false,
+          dataLocation: ["US"],
+          visitorTracking: { tracks: false },
           cost: "free",
           status: { health: origin + "/healthz", page: null },
-          connect: options.closed
-            ? null
-            : {
-                authorize: origin + "/connect/authorize",
-                token: origin + "/connect/token",
-                capabilities: origin + "/api/v1/account/capabilities",
-                account: origin + "/api/v1/account",
-                sites: origin + "/api/v1/account/sites",
-              },
           endpoints: {
             site: origin + "/api/v1/sites/{name}",
             broadcast: origin + "/api/v1/sites/{name}/broadcast",
             jobs: origin + "/api/v1/jobs/{id}",
             cancel: origin + "/api/v1/jobs/{id}/cancel",
           },
-        });
+        };
+        if (!options.closed) {
+          definition.connect = {
+            authorize: origin + "/connect/authorize",
+            token: origin + "/connect/token",
+            capabilities: origin + "/api/v1/account/capabilities",
+            account: origin + "/api/v1/account",
+            sites: origin + "/api/v1/account/sites",
+          };
+        }
+        json(200, definition);
         return;
       }
       if (url.pathname === "/healthz") {
@@ -119,6 +127,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
         return;
       }
       if (url.pathname === "/connect/authorize") {
+        state.responseTypes.push(url.searchParams.get("response_type"));
         const redirect = new URL(url.searchParams.get("redirect_uri"));
         if (redirect.origin !== allowedOrigin) {
           json(403, { error: "This website is not on the allowed list" });
@@ -218,25 +227,29 @@ export function startWaypoint(allowedOrigin, options = {}) {
       ) {
         state.checks = (state.checks || 0) + 1;
         json(200, {
-          tier: "standard",
+          tier: "Standard",
           limits: {
             siteBytes: state.accountBytes,
+            fileBytes: null,
             pages: 5000,
             sites: state.limit,
             sitesUsed: state.sites.size,
           },
-          capabilities: { broadcast: true, takeDown: "self-serve" },
+          capabilities: {
+            broadcast: { available: true },
+            takeDown: { level: "self-serve" },
+          },
         });
         return;
       }
       if (url.pathname === "/api/v1/account" && req.method === "GET") {
         json(200, {
           account: {
-            email: "person@example.org",
-            limit: state.limit,
-            domain: "sites.test",
+            displayName: "person@example.org",
+            namespace: null,
             sites: Array.from(state.sites, (name) => ({
               name,
+              status: "live",
               url: siteUrl(name),
             })),
           },
@@ -261,7 +274,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
         }
         state.sites.add(name);
         json(202, {
-          job: startJob("reserve", name, { name, url: siteUrl(name) }),
+          job: startJob("reserve", name, { site: name, url: siteUrl(name) }),
         });
         return;
       }
@@ -276,18 +289,19 @@ export function startWaypoint(allowedOrigin, options = {}) {
         found.seen += 1;
         const working = found.seen < 2;
         const stateNow = working ? "working" : found.error ? "failed" : "done";
-        json(200, {
-          job: {
-            id: found.id,
-            kind: found.kind,
-            site: found.site,
-            state: stateNow,
-            step: "Building",
-            progress: ["Checking and sanitizing the upload", "Building"],
-            result: working ? null : found.result,
-            error: working ? null : found.error || null,
-          },
-        });
+        const answer = {
+          id: found.id,
+          kind: found.kind,
+          site: found.site,
+          state: stateNow,
+          step: working ? "Building" : null,
+          progress: ["Checking and sanitizing the upload", "Building"],
+        };
+        if (!working) {
+          answer.result = found.error ? null : found.result;
+          answer.error = found.error || null;
+        }
+        json(200, { job: answer });
         return;
       }
       const site = /^\/api\/v1\/sites\/([a-z0-9-]+)(\/[a-z-]+)?$/.exec(
@@ -305,7 +319,6 @@ export function startWaypoint(allowedOrigin, options = {}) {
         }
         state.uploads.push({
           name,
-          live: true,
           type: req.headers["content-type"],
           key: req.headers["idempotency-key"],
           body,
@@ -316,9 +329,9 @@ export function startWaypoint(allowedOrigin, options = {}) {
             name,
             {
               site: name,
+              url: siteUrl(name),
               release: "26.11.0-u1234abcd",
               live: true,
-              url: siteUrl(name),
             },
             state.failBuild,
           ),

@@ -303,7 +303,18 @@
     }
     const info = summary(body, origin);
     const name = info.name;
-    if (!body.connect || !info.can.broadcast || !info.can.authenticate) {
+    // a native Waypoint this page can launch to broadcasts and signs people
+    // in with the spec's connect flow (oauth2-pkce)
+    const signIn = (body.capabilities && body.capabilities.authenticate) || {};
+    const pkce =
+      Array.isArray(signIn.methods) &&
+      signIn.methods.indexOf("oauth2-pkce") !== -1;
+    if (
+      !body.connect ||
+      !info.can.broadcast ||
+      !info.can.authenticate ||
+      !pkce
+    ) {
       throw new Error(
         name +
           " does not take sites sent from other websites. Use Download site, then ask whoever runs it to launch your site.",
@@ -680,39 +691,40 @@
     }
 
     // set the name aside first where the host asks for that and the person
-    // doesn't have it yet
-    if (waypoint.endpoints.sites && waypoint.endpoints.account) {
+    // doesn't have it yet; account and sites are both optional in the spec
+    let have = [];
+    if (waypoint.endpoints.account) {
       const mine = await answer(
         await fetch(waypoint.endpoints.account, {
           headers: { authorization },
         }),
         "Could not read your account at " + waypoint.name,
       );
-      const have =
+      have =
         mine.account && Array.isArray(mine.account.sites)
           ? mine.account.sites
           : [];
-      if (!have.some((item) => item && item.name === name)) {
-        setStatus(
-          "Setting aside " + name + " at " + waypoint.name + "…",
-          "busy",
-        );
-        const making = await answer(
-          await fetch(waypoint.endpoints.sites, {
-            method: "POST",
-            headers: { authorization, "content-type": "application/json" },
-            body: JSON.stringify({ name }),
-          }),
-          waypoint.name + " could not set aside that name",
-        );
-        await waitFor(
-          waypoint,
-          authorization,
-          making.job,
-          "Setting aside " + name + " at " + waypoint.name + "…",
-          setStatus,
-        );
-      }
+    }
+    if (
+      waypoint.endpoints.sites &&
+      !have.some((item) => item && item.name === name)
+    ) {
+      setStatus("Setting aside " + name + " at " + waypoint.name + "…", "busy");
+      const making = await answer(
+        await fetch(waypoint.endpoints.sites, {
+          method: "POST",
+          headers: { authorization, "content-type": "application/json" },
+          body: JSON.stringify({ name }),
+        }),
+        waypoint.name + " could not set aside that name",
+      );
+      await waitFor(
+        waypoint,
+        authorization,
+        making.job,
+        "Setting aside " + name + " at " + waypoint.name + "…",
+        setStatus,
+      );
     }
     remember(waypoint.source, site.name, name, waypoint.name);
 

@@ -1749,11 +1749,19 @@ test("Launch to a host by address: allowed in its own window, the name is set as
     assert.equal(waypoint.state.checks, 1);
     // the name was not taken there, so it was set aside, once
     assert.deepEqual(waypoint.state.created, ["my-course"]);
-    // one upload: the packed site, straight to live
+    // one upload: the packed site, to the spec's broadcast endpoint
+    assert.ok(
+      waypoint.state.requests.some(
+        (request) =>
+          request.method === "POST" &&
+          request.path === "/api/v1/sites/my-course/broadcast",
+      ),
+    );
+    // the approval was asked for the way the spec says
+    assert.deepEqual(waypoint.state.responseTypes, ["code"]);
     assert.equal(waypoint.state.uploads.length, 1);
     const upload = waypoint.state.uploads[0];
     assert.equal(upload.name, "my-course");
-    assert.equal(upload.live, true);
     assert.equal(upload.type, "application/gzip");
     assert.match(upload.key, /^[A-Za-z0-9_-]{16,100}$/);
     assert.ok(waypoint.state.polls >= 2);
@@ -1820,7 +1828,6 @@ test("Launch to a host by address: a name the person already has is launched to 
     assert.equal(result.state, "ready", result.text);
     assert.deepEqual(waypoint.state.created, []);
     assert.equal(waypoint.state.uploads.length, 1);
-    assert.equal(waypoint.state.uploads[0].live, true);
     await host.click("#publish-disconnect");
     await leaveWaypoint();
   } finally {

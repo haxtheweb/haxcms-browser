@@ -193,6 +193,8 @@ What is kept: the host's address, its name and the site name last used, in this 
 
 The operator of each host decides which websites may do this: this page's origin (for example `https://browser.hax.cloud`) has to be on that host's list, or its approval page says so. A host also sets how many sites a person may have; the bar says so when an account is full. A host connected by address is shown as not certified; the card links to how to run your own.
 
+Not done yet from the spec: building the list from signed trust lists (the built-in `waypoints.json` stands in), beam (storing a copy and pulling it back), and taking a site down from here.
+
 To try it against a host running on your own computer, set `WAYPOINT_URL` and run `test/site.test.mjs` (see the tests near "A host that follows the Waypoint spec").
 
 ## Sign-in and cloud storage
