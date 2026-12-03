@@ -48,6 +48,9 @@
   const storageIcon = document.getElementById("storage-icon");
   const frame = document.getElementById("app");
   const message = document.getElementById("message");
+  const loading = document.getElementById("loading");
+  const loadingStep = document.getElementById("loading-step");
+  const loadingSlow = document.getElementById("loading-slow");
   const detailsButton = document.getElementById("details-button");
   const details = document.getElementById("details");
   const detailsList = document.getElementById("details-list");
@@ -75,6 +78,16 @@
   let pendingReplay = replayer.take();
 
   const RUNNING = "HAXcms is running in your browser";
+  // The version of the Worker bundle and its snapshot this page was built
+  // with (scripts/build-site.mjs). Asking for them at ?v=<version> lets the
+  // browser keep them cached until a build changes them (haxtheweb/issues#3452).
+  const runtimeTag = document.querySelector('meta[name="haxcms-runtime"]');
+  const runtimeVersion = runtimeTag
+    ? String(runtimeTag.getAttribute("content") || "")
+    : "";
+  const runtimeQuery = /^[0-9a-f]{16}$/.test(runtimeVersion)
+    ? "?v=" + runtimeVersion
+    : "";
   const NOT_SAVED = "Not saved: your last change did not reach storage";
   const BROWSER_STORE = "haxcms-sites";
   const BROWSER_LOCK = "haxcms-browser:browser-storage";
@@ -130,12 +143,34 @@
     dot.dataset.state = state || "";
   }
 
+  // The panel over the stage while HAXcms starts. On a phone the bar's
+  // status is the dot alone, so this is where the words are seen; each step
+  // also goes to #status, the live region.
+  let slowTimer = 0;
+  function showLoading(step) {
+    setStatus(step, "");
+    loadingStep.textContent = step;
+    loading.hidden = false;
+    if (!slowTimer) {
+      loadingSlow.hidden = true;
+      slowTimer = setTimeout(() => {
+        loadingSlow.hidden = false;
+      }, 20000);
+    }
+  }
+  function hideLoading() {
+    clearTimeout(slowTimer);
+    slowTimer = 0;
+    loading.hidden = true;
+  }
+
   function fail(title, error) {
     running = false;
     publisher.show(false);
     accounts.show(false);
     sharer.hide();
     setStatus("HAXcms could not start", "error");
+    hideLoading();
     frame.hidden = true;
     message.hidden = false;
     message.textContent = "";
@@ -624,6 +659,16 @@
       );
       return;
     }
+    if (
+      contents === "sites" &&
+      running &&
+      (storage.kind === "browser" || storage.kind === "memory")
+    ) {
+      // the sites kept in this browser go into the folder beside the ones
+      // already there (haxtheweb/issues#3458)
+      await moveSitesInto(handle);
+      return;
+    }
     await rememberFolder(handle);
     remembered = handle;
     saveCloudChoice(null);
@@ -640,6 +685,91 @@
     }
     // the folder already holds sites: start HAXcms again from it
     await restart({ kind: "folder", handle, reason: "" });
+  }
+
+  // Moving the sites open here into a folder that already holds HAX sites
+  // (haxtheweb/issues#3458). A site whose name the folder already has is
+  // copied with HAXcms's own clone, which names it the way HAXcms names any
+  // duplicate (-1, -2, ...) and keeps its files working under the new name;
+  // the folder's own sites are left as they are. The storage the sites came
+  // from (this browser's) is never changed, so if anything fails HAXcms
+  // starts again from it.
+  async function moveSitesInto(handle) {
+    const previous = storage;
+    setStatus("Moving your sites into the folder…", "");
+    const { clashes } = await send("beginMerge", { handle });
+    const clones = [];
+    try {
+      for (const name of clashes) {
+        const answer = await signedInRequest({
+          method: "POST",
+          url: "/system/api/v1/sites/" + encodeURIComponent(name) + "/clone",
+          headers: Object.assign(
+            { "content-type": "application/json" },
+            await userTokens(),
+          ),
+          body: new TextEncoder().encode(JSON.stringify({ site: { name } }))
+            .buffer,
+        });
+        const made =
+          answer.json && answer.json.data && answer.json.data.name
+            ? String(answer.json.data.name)
+            : "";
+        if (answer.status !== 200 || !made) {
+          throw new Error(
+            'HAXcms could not copy "' + name + '" (' + answer.status + ")",
+          );
+        }
+        clones.push({ from: name, to: made });
+      }
+    } catch (error) {
+      await send("finishMerge", {
+        cancel: true,
+        clones: clones.map((clone) => clone.to),
+      }).catch(() => {});
+      setStatus(RUNNING, "ready");
+      notify(
+        "Your sites were not moved into the folder. " +
+          String((error && error.message) || error),
+      );
+      return;
+    }
+    try {
+      await send("finishMerge", {});
+    } catch (error) {
+      // this browser's storage is as it was: start again from it
+      await restart(previous);
+      notify(
+        "Your sites could not all be written into the folder, so HAXcms is " +
+          "still saving them in this browser. " +
+          String((error && error.message) || error),
+      );
+      return;
+    }
+    await rememberFolder(handle);
+    remembered = handle;
+    saveCloudChoice(null);
+    rememberedCloud = null;
+    storage = { kind: "folder", handle, reason: "" };
+    setStatus(RUNNING, "ready");
+    showStorage();
+    showDetails();
+    if (frame.getAttribute("src") && frame.contentWindow) {
+      // the dashboard lists the folder's sites too now
+      frame.contentWindow.location.reload();
+    }
+    notify(
+      clones.length
+        ? "Your sites are in the folder now. The folder already had a site " +
+            "with the same name as " +
+            clones
+              .map(
+                (clone) => '"' + clone.from + '" (saved as "' + clone.to + '")',
+              )
+              .join(", ") +
+            "."
+        : "Your sites are in the folder now.",
+    );
   }
 
   folderButton.addEventListener("click", () => {
@@ -713,7 +843,7 @@
   }
 
   function startWorker() {
-    worker = new Worker("./haxcms-worker.js");
+    worker = new Worker("./haxcms-worker.js" + runtimeQuery);
     worker.onmessage = (event) => {
       const data = event.data || {};
       if (data.type === "token-request") {
@@ -1156,8 +1286,8 @@
     return registration || navigator.serviceWorker.ready;
   }
 
-  async function loadJson(url) {
-    const response = await fetch(url, { cache: "no-cache" });
+  async function loadJson(url, cache) {
+    const response = await fetch(url, { cache: cache || "no-cache" });
     if (!response.ok) {
       throw new Error(url + " answered " + response.status);
     }
@@ -1356,7 +1486,11 @@
   async function boot(chosen) {
     const began = performance.now();
     storage = chosen;
-    startWorker();
+    showLoading("Downloading HAXcms and starting it in this tab…");
+    // the first start made the Worker as the page loaded (see start)
+    if (!worker) {
+      startWorker();
+    }
     const booted = await send("boot", {
       snapshot,
       root: "/haxcms",
@@ -1374,6 +1508,7 @@
             : null,
     });
     // one local user, so sign in for them: HAXcms then opens signed in
+    showLoading("Signing you in…");
     const signedIn = await send("signIn", {});
     if (signedIn.status !== 200) {
       throw new Error(
@@ -1397,6 +1532,7 @@
     // a create link opens once, on the first start that can take it
     const link = pendingCreate;
     pendingCreate = null;
+    showLoading("Opening the HAX dashboard…");
     let address = await dashboardAddress(link);
     const replay = pendingReplay;
     pendingReplay = null;
@@ -1442,7 +1578,7 @@
     accounts.show(false);
     sharer.hide();
     saveProblem = false;
-    setStatus("Starting HAXcms in your browser…", "");
+    showLoading("Starting HAXcms in your browser…");
     await emptyFrame();
     stopWorker();
     cookies.clear();
@@ -1459,8 +1595,15 @@
       return;
     }
     navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage);
+    showLoading("Getting things ready…");
+    // Make the Worker now, so its script (the biggest file here) downloads
+    // and compiles while the service worker, the snapshot and the storage
+    // choice are settled; boot is sent to it once they are
+    // (haxtheweb/issues#3452). A message sent before its script runs waits.
+    startWorker();
     frame.addEventListener("load", () => {
       if (running) {
+        hideLoading();
         setStatus(
           saveProblem ? NOT_SAVED : RUNNING,
           saveProblem ? "error" : "ready",
@@ -1469,7 +1612,9 @@
     });
     const loaded = await Promise.all([
       registerServiceWorker(),
-      loadJson("./haxcms-snapshot.json"),
+      runtimeQuery
+        ? loadJson("./haxcms-snapshot.json" + runtimeQuery, "default")
+        : loadJson("./haxcms-snapshot.json"),
       loadJson("./version.json").catch(() => ({})),
       // a replay starts with nothing saved, whatever was used last time
       pendingReplay

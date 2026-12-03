@@ -30,7 +30,7 @@ const CONFIG = {
   bases: ["origin/main", "origin/master"],
   prettier: {
     // Only these changed files go to Prettier (CI runs `prettier --check .`).
-    pattern: /\.(c|m)?js$|\.json$|\.md$|\.ya?ml$/,
+    pattern: /\.(c|m)?js$|\.json$|\.md$|\.ya?ml$|\.html$|\.css$/,
     allTargets: ["."],
     // When true, a changed file that was already unformatted on the base
     // branch is reported but does not fail the check, so touching a legacy

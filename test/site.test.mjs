@@ -89,11 +89,81 @@ after(async () => {
   }
 });
 
+test("the status light follows the DDD indicator contract", async () => {
+  const light = await host.$eval("#dot", (dot) => {
+    const badge = dot.querySelector(".ddd-indicator");
+    return {
+      state: dot.dataset.state,
+      hidden: badge ? badge.getAttribute("aria-hidden") : null,
+      shape: badge ? badge.dataset.shape : null,
+      tone: badge ? badge.dataset.tone : null,
+      color: getComputedStyle(dot).backgroundColor,
+    };
+  });
+  assert.equal(light.state, "ready");
+  if (light.shape) {
+    // a build with DDDIndicator.js: the running state is the online dot,
+    // decoration only (the words beside it say the state)
+    assert.equal(light.shape, "dot");
+    assert.equal(light.tone, "success");
+    assert.equal(light.hidden, "true");
+  } else {
+    // an older build: the plain dot in the contract's dark success fill
+    assert.equal(light.color, "rgb(153, 204, 0)");
+  }
+});
+
 test("the host page starts HAXcms and shows the dashboard, signed in", async () => {
   assert.equal(
     await host.$eval("#status", (el) => el.textContent),
     "HAXcms is running in your browser",
   );
+  // the loading panel over the stage goes once the dashboard has loaded
+  assert.equal(
+    await host.$eval("#loading", (el) => el.hidden),
+    true,
+    "the loading panel is hidden once HAXcms is running",
+  );
+  // the Worker bundle and snapshot are asked for at their build's version,
+  // the address vercel.json lets browsers keep cached (haxtheweb/issues#3452)
+  const runtime = await host.evaluate(() => ({
+    version: document
+      .querySelector('meta[name="haxcms-runtime"]')
+      .getAttribute("content"),
+    fetched: performance
+      .getEntriesByType("resource")
+      .map((entry) => new URL(entry.name))
+      .filter((url) => /haxcms-(worker\.js|snapshot\.json)$/.test(url.pathname))
+      .map((url) => url.pathname.split("/").pop() + url.search),
+  }));
+  assert.match(runtime.version, /^[0-9a-f]{16}$/);
+  // the dashboard's front-end files are fetched at the front end's version,
+  // which build-site.mjs wrote into sw.js (haxtheweb/issues#3452)
+  const frontEnd = fs
+    .readFileSync(path.join(out, "sw.js"), "utf8")
+    .match(/const FRONTEND_VERSION = "([0-9a-f]{16})";/);
+  assert.ok(frontEnd, "sw.js has the front end's version");
+  const builds = server.addresses.filter((entry) =>
+    entry.startsWith("GET /haxcms-browser/public/build/"),
+  );
+  const versioned = "?v=" + frontEnd[1];
+  const firstVersioned = builds.findIndex((entry) => entry.endsWith(versioned));
+  assert.ok(firstVersioned !== -1, "front-end files at the versioned address");
+  assert.ok(
+    builds.length - firstVersioned > 20,
+    "the dashboard loaded its front-end files through the service worker",
+  );
+  // the host page's own first modules load before the service worker takes
+  // over this page; from then on every one goes through it, versioned
+  assert.deepEqual(
+    builds.slice(firstVersioned).filter((entry) => !entry.endsWith(versioned)),
+    [],
+    "every front-end file after the service worker took over is versioned",
+  );
+  assert.deepEqual(runtime.fetched.sort(), [
+    "haxcms-snapshot.json?v=" + runtime.version,
+    "haxcms-worker.js?v=" + runtime.version,
+  ]);
   assert.ok(mount, "the HAXcms frame is mounted");
   assert.match(mount, /^\/haxcms-browser\/app\/[0-9a-f]{16}\/$/);
   await frame.waitForFunction(() => document.title === "HAX: Home", {
@@ -713,13 +783,21 @@ test("a ?remix= link hands the dashboard its From a URL import", async () => {
     // read once and taken out of the address, so a reload starts fresh
     const address = new URL(page.url());
     assert.equal(address.search, "");
-    const opened = new URL(inner.url());
-    // query and fragment dropped: the site's own address only
-    assert.equal(
-      opened.searchParams.get("import-url"),
-      "https://lab.hax.cloud/course/",
+    // the dashboard reads import-url / import-type once and takes them out
+    // of its own address too, then opens its From a URL dialog filled in
+    await inner.waitForFunction(
+      () => !!document.querySelector("app-hax-import-url-dialog"),
+      { timeout: 30000 },
     );
-    assert.equal(opened.searchParams.get("import-type"), "haxcms");
+    const dialog = await inner.evaluate(() => {
+      const el = document.querySelector("app-hax-import-url-dialog");
+      return { url: el.url, importType: el.importType };
+    });
+    // query and fragment dropped: the site's own address only
+    assert.equal(dialog.url, "https://lab.hax.cloud/course/");
+    assert.equal(dialog.importType, "haxcms");
+    const opened = new URL(inner.url());
+    assert.equal(opened.searchParams.get("import-url"), null);
     // a remix is not a starter: no create step is asked for
     assert.equal(opened.searchParams.get("use-case"), null);
   } finally {
@@ -922,6 +1000,114 @@ test("Stop using the folder goes back to the browser's storage", async () => {
   assert.deepEqual(await listSites(frame), [SITE]);
 });
 
+test("a folder that already has sites gets this browser's sites beside them", async () => {
+  // the folder already has a site with the same name as the one here; its
+  // own copy carries a file this browser's copy does not have
+  await host.evaluate(async (site) => {
+    const root = await navigator.storage.getDirectory();
+    const from = await (
+      await root.getDirectoryHandle("haxcms-sites")
+    ).getDirectoryHandle(site);
+    const to = await (
+      await root.getDirectoryHandle("shared-sites", { create: true })
+    ).getDirectoryHandle(site, { create: true });
+    const copy = async (src, dest) => {
+      for await (const [name, entry] of src.entries()) {
+        if (entry.kind === "directory") {
+          await copy(
+            entry,
+            await dest.getDirectoryHandle(name, { create: true }),
+          );
+        } else {
+          const writable = await (
+            await dest.getFileHandle(name, { create: true })
+          ).createWritable();
+          await writable.write(await entry.getFile());
+          await writable.close();
+        }
+      }
+    };
+    await copy(from, to);
+  }, SITE);
+  const before = await listFolder(host, "haxcms-sites");
+  await pickFolder(host, "shared-sites", {
+    [SITE + "/folder-marker.txt"]: "the folder's own copy",
+  });
+  await host.waitForFunction(
+    () =>
+      /^Your sites are in the folder now/.test(
+        document.getElementById("note").textContent,
+      ),
+    { timeout: 60000 },
+  );
+  const copy = SITE + "-1";
+  assert.match(
+    await host.$eval("#note", (el) => el.textContent),
+    new RegExp('saved as "' + copy + '"'),
+  );
+  // HAXcms names the copy the way it names any duplicate, and it is a
+  // whole site under that name
+  const files = await listFolder(host, "shared-sites");
+  assert.ok(files.includes(copy + "/site.json"), files.slice(0, 8).join(", "));
+  assert.ok(files.some((file) => file.startsWith(copy + "/pages/")));
+  const name = await host.evaluate(async (copy) => {
+    const root = await navigator.storage.getDirectory();
+    const file = await (
+      await (
+        await root.getDirectoryHandle("shared-sites")
+      ).getDirectoryHandle(copy)
+    ).getFileHandle("site.json");
+    return JSON.parse(await (await file.getFile()).text()).metadata.site.name;
+  }, copy);
+  assert.equal(name, copy);
+  // the folder's own site is left as it was
+  assert.ok(files.includes(SITE + "/folder-marker.txt"));
+  // and this browser's storage is not changed by the move
+  assert.deepEqual(await listFolder(host, "haxcms-sites"), before);
+  assert.equal(
+    await host.$eval("#storage-label", (el) => el.textContent),
+    "shared-sites",
+  );
+  frame = await waitReady(host);
+  mount = new URL(frame.url()).pathname;
+  assert.deepEqual(await listSites(frame), [SITE, copy].sort());
+  // a change after the move is saved to the folder
+  const created = await frame.evaluate(async () => {
+    const s = globalThis.appSettings;
+    const response = await fetch("system/api/v1/sites", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer " + s.jwt,
+        "x-haxcms-user-token": s.userToken,
+      },
+      body: JSON.stringify({
+        site: { name: "after-move" },
+        build: { type: "own", structure: "course", items: null, files: null },
+        theme: { name: "clean-one", variables: {} },
+      }),
+    });
+    return response.status;
+  });
+  assert.equal(created, 200);
+  assert.ok(
+    (await listFolder(host, "shared-sites")).includes("after-move/site.json"),
+  );
+  // back to this browser's storage for the tests that follow
+  await openDetails(host);
+  await host.click("#browser-button");
+  await host.waitForFunction(
+    () =>
+      /^Saved in this browser/.test(
+        document.getElementById("note").textContent,
+      ),
+    { timeout: 60000 },
+  );
+  frame = await waitReady(host);
+  mount = new URL(frame.url()).pathname;
+  assert.deepEqual(await listSites(frame), [SITE]);
+});
+
 test("HAXcms comes back signed in every time it is restarted", async () => {
   // changing where sites are saved restarts HAXcms; the dashboard must not
   // meet the user with its login form afterwards (the second and later
@@ -1041,6 +1227,59 @@ test("HAXcms's own Download site gives a zip of the site", async () => {
   assert.equal(result.name, SITE + ".zip");
   assert.equal(result.signature, "PK");
   assert.ok(result.bytes > 1000, "zip has content: " + result.bytes);
+});
+
+test("Download site's link saves the zip when clicked, as the dashboard does", async () => {
+  // Chrome sends an <a download> to the network without asking the service
+  // worker, so the host page saves session downloads itself
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "haxcms-download-"));
+  const cdp = await browser.target().createCDPSession();
+  await cdp.send("Browser.setDownloadBehavior", {
+    behavior: "allow",
+    downloadPath: folder,
+    eventsEnabled: true,
+  });
+  const finished = new Promise((resolve) => {
+    cdp.on("Browser.downloadProgress", (event) => {
+      if (event.state !== "inProgress") {
+        resolve(event.state);
+      }
+    });
+  });
+  try {
+    await frame.evaluate(async (site) => {
+      const s = globalThis.appSettings;
+      const response = await fetch(
+        "system/api/v1/sites/" + site + "/download",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: "Bearer " + s.jwt,
+            "x-haxcms-user-token": s.userToken,
+          },
+          body: JSON.stringify({ site: { name: site } }),
+        },
+      );
+      const data = (await response.json()).data;
+      // what app-hax-site-details does with the answer
+      const link = document.createElement("a");
+      link.href = data.link;
+      link.setAttribute("download", data.name);
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }, SITE);
+    assert.equal(await finished, "completed");
+    const zip = fs.readFileSync(path.join(folder, SITE + ".zip"));
+    assert.equal(zip.subarray(0, 2).toString("latin1"), "PK");
+    assert.ok(zip.length > 1000, "zip has content: " + zip.length);
+  } finally {
+    await cdp.send("Browser.setDownloadBehavior", { behavior: "default" });
+    await cdp.detach();
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 // ---- publishing (haxtheweb/issues#3341) --------------------------------

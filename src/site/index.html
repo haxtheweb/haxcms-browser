@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>HAXcms in your browser</title>
+    <title>Make: HAXcms in your browser</title>
     <meta
       name="description"
       content="Try HAXcms with nothing installed. It runs entirely in this browser tab."
@@ -58,7 +58,7 @@
     />
     <meta name="theme-color" content="#262626" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="HAX" />
+    <meta name="apple-mobile-web-app-title" content="Make" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="stylesheet" href="./shell.css" />
   </head>
@@ -86,6 +86,8 @@
         <path d="M7 10l5 5 5-5z" />
       </symbol>
     </svg>
+    <!-- first tab stop: past the network bar to the editor (WCAG 2.4.1) -->
+    <a class="skip-link" href="#app">Skip to the editor</a>
     <header class="bar" role="banner">
       <h1 class="visually-hidden">HAXcms in your browser</h1>
       <!-- the HAX network's mini bar (hax-network-bar compact): the network's
@@ -312,7 +314,7 @@
         </p>
         <p class="publish-none" id="publish-none" hidden>
           Publishing from the browser needs the publish service that runs on
-          browser.hax.cloud, and this copy doesn't have one. Use
+          Make (browser.hax.cloud), and this copy doesn't have one. Use
           <strong>Download site</strong> in the dashboard instead, then publish
           the folder with the HAX CLI (<code>hax site site:surge</code>).
         </p>
@@ -539,7 +541,7 @@
         <button type="button" id="toast-dismiss">Not now</button>
       </div>
     </section>
-    <main class="stage">
+    <section class="stage" aria-label="HAXcms editor">
       <noscript>
         <div class="message">
           <p>
@@ -556,9 +558,27 @@
           </p>
         </div>
       </noscript>
+      <!-- shown over the stage until the dashboard has loaded, so a phone
+        (where the bar's status is the dot alone) still says what is going
+        on; its step repeats #status, which is the live region -->
+      <div class="loading" id="loading">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <p class="loading-title">Starting Make</p>
+        <p class="loading-step" id="loading-step" aria-hidden="true">
+          Getting things ready…
+        </p>
+        <p class="loading-help">
+          Everything runs in this tab, so the first visit downloads the editor.
+          That can take a minute on a phone; later visits are faster.
+        </p>
+        <p class="loading-help" id="loading-slow" hidden>
+          Still working. A slow connection makes this take longer; you can keep
+          waiting.
+        </p>
+      </div>
       <div class="message" id="message" hidden></div>
       <iframe id="app" title="HAXcms" hidden></iframe>
-    </main>
+    </section>
     <!-- the network bar comes from the same HAX build the editor uses; if it
       cannot load, its slotted controls still show and work -->
     <script
@@ -575,6 +595,7 @@
     <script src="./handoff.js"></script>
     <script src="./replay.js"></script>
     <script src="./shell.js"></script>
+    <script type="module" src="./indicator.js"></script>
     <script src="./frame.js"></script>
   </body>
 </html>

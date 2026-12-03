@@ -37,7 +37,7 @@ body {
    The :not(svg):not(math) only adds weight: these resets outrank DDD's
    element rules (a type, two types, a:any-link) and still lose to every
    class rule below, which say what these parts look like. */
-:where(.bar, .bar-note, .details, .publish, .toast, .message)
+:where(.bar, .bar-note, .details, .publish, .toast, .message, .loading)
   :is(
     h1,
     h2,
@@ -83,7 +83,7 @@ body {
   transition: revert;
   user-select: revert;
 }
-:where(.bar, .bar-note, .details, .publish, .toast, .message)
+:where(.bar, .bar-note, .details, .publish, .toast, .message, .loading)
   a:any-link:not(svg):not(math) {
   font-weight: revert;
   line-break: revert;
@@ -123,6 +123,9 @@ hax-network-bar {
   gap: 8px;
   min-width: 0;
   font-weight: 600;
+  /* the status light's surface (see .dot below) */
+  color-scheme: dark;
+  --ddd-indicator-ring: var(--bar-bg);
 }
 .bar-status #status {
   overflow: hidden;
@@ -240,22 +243,57 @@ hax-network-bar {
     padding: 0 6px;
   }
 }
+/* the status light: the DDD indicator contract (indicator.js draws it from
+   the HAX build). The bar is Coaly gray in every scheme, so it takes the
+   dark fills, with a ring in the bar's colour. Until the build has the
+   indicator this plain dot stands in, in the same colours: info while
+   starting, success when running, error when something needs you. The
+   words beside it always say which. */
 .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--wait);
+  background: var(--ddd-theme-default-skyBlue, #009cde);
   flex: none;
 }
 .dot[data-state="ready"] {
-  background: var(--ok);
+  background: var(--ddd-theme-default-futureLime, #99cc00);
 }
 .dot[data-state="error"] {
-  background: var(--bad);
+  background: var(--ddd-theme-default-discoveryCoral, #f2665e);
+}
+.dot.has-indicator {
+  width: auto;
+  height: 16px;
+  border-radius: 0;
+  background: none;
+  display: inline-flex;
+}
+.dot.has-indicator .ddd-indicator {
+  position: static;
+  height: 16px;
 }
 /* Details: what this session is doing, and where to go next with HAX. It
    opens under the bar as part of it, in two columns that stack on phones. */
 /* in the page for screen readers and search, not shown */
+/* the first tab stop, off screen until it has focus */
+/* outranks DDD's global body a:any-link colors */
+body > a.skip-link[href] {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 1000;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background-color: light-dark(#ffffff, #262626);
+  color: light-dark(#001e44, #ffffff);
+  transform: translateY(-200%);
+}
+body > a.skip-link[href]:focus {
+  transform: none;
+  outline: 2px solid currentColor;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -409,9 +447,77 @@ hax-network-bar {
   }
 }
 .stage {
+  position: relative;
   flex: 1 1 auto;
   display: flex;
   min-height: 0;
+}
+/* While HAXcms starts: a spinner and the current step over the stage, at
+   every width (on a phone the bar's status is the dot alone). */
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: Canvas;
+  color: CanvasText;
+}
+.loading[hidden],
+.loading [hidden] {
+  display: none;
+}
+/* without JavaScript nothing starts: only the noscript message shows */
+@media (scripting: none) {
+  .loading {
+    display: none;
+  }
+}
+.loading p {
+  margin: 0;
+  max-width: 36ch;
+}
+.loading-title {
+  font-size: 20px;
+  font-weight: 700;
+}
+.loading-step {
+  font-size: 16px;
+  font-weight: 600;
+}
+.loading-help {
+  color: light-dark(#4a4a4a, #cfcfcf);
+}
+.loading-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 5px solid light-dark(#0000001f, #ffffff2e);
+  border-top-color: light-dark(#001e44, var(--wait));
+  animation: loading-spin 1s linear infinite;
+}
+@keyframes loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* no spinning for those who ask for less motion: a still ring, and the
+   step text still changes */
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .loading-spinner {
+    border-color: GrayText;
+    border-top-color: CanvasText;
+  }
 }
 .stage iframe {
   flex: 1 1 auto;

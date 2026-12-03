@@ -33,11 +33,30 @@
  *   useStorage  { handle | remote } start saving the sites folder to this
  *                                   (empty) folder or cloud storage;
  *                                   everything in memory is written to it
+ *   beginMerge  { handle }          start moving the sites here into a
+ *                                   folder that already holds sites
+ *                                   (haxtheweb/issues#3458): stops saving
+ *                                   to the current storage, which keeps
+ *                                   what it has, and keeps the folder's
+ *                                   site names taken here, so a site
+ *                                   cloned now (HAXcms's own clone route)
+ *                                   gets a name free in both places;
+ *                                   resolves { clashes: [names] }, the
+ *                                   sites both sides have
+ *   finishMerge { cancel, clones }  with cancel: drops the clones made,
+ *                                   frees the names and goes back to the
+ *                                   storage from before. Otherwise drops
+ *                                   this side's copies of the clashing
+ *                                   sites, loads the folder beside the
+ *                                   rest and writes what the folder does
+ *                                   not have into it; the folder's own
+ *                                   sites are never rewritten. Resolves
+ *                                   { loaded, written }
  *   refreshStorage {}               pick up files changed in the folder by
  *                                   another program
  *   signIn      {}                  sign in as the local user through the real
- *                                   login route, with the credentials
- *                                   haxcms-nodejs seeded on first boot;
+ *                                   login route, with the runtime
+ *                                   credentials made for this boot;
  *                                   resolves the login response (the host
  *                                   keeps its Set-Cookie for the session)
  *   readFile    { path }            read a file from the volume (base64)
@@ -94,9 +113,17 @@ const state = {
   app: null,
   storage: null,
   origin: new URL(DEFAULT_ORIGIN),
+  // the local user's sign-in for this boot (see boot)
+  credentials: null,
+  // a move into a folder that already holds sites (beginMerge)
+  merge: null,
 };
 
 const READ_ONLY_METHODS = ["GET", "HEAD", "OPTIONS"];
+// the only changes taken while sites move into a folder (beginMerge): the
+// local user's sign-in and the clones the move itself makes
+const MERGE_WRITES =
+  /^\/system\/api\/v1\/(session\/login|sites\/[^/]+\/clone)$/;
 
 // What the bundle replaced with stubs (scripts/build.mjs writes the list in
 // place of this string), plus any stub that has loaded since: the features
@@ -275,6 +302,20 @@ const handlers = {
     // code; servers leave this off, here HAXcms serves only this tab's person
     process.env.HAXCMS_SITE_ZIP_IMPORT = "true";
     process.chdir(haxcmsRoot);
+    // One person, in their own tab: there is no password for them to know.
+    // HAXcms takes the local user from runtime credentials made fresh for
+    // this boot and never stored or shown, so no password is hashed at boot
+    // or checked against a hash at sign-in (haxtheweb/issues#3452). Only this
+    // Worker holds them, and only the page that made it can message it.
+    const secret = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(secret);
+    state.credentials = {
+      username: "admin",
+      password: Array.from(secret, (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join(""),
+    };
+    globalThis.HAXCMS_RUNTIME_CREDENTIALS = state.credentials;
     const appModule = require("haxcms-nodejs/app.js");
     if (!appModule.embeddedRuntime) {
       throw new Error(
@@ -321,6 +362,40 @@ const handlers = {
     }
     if (payload && out["content-length"] === undefined) {
       out["content-length"] = String(payload.length);
+    }
+    if (
+      state.merge &&
+      READ_ONLY_METHODS.indexOf(String(method || "GET").toUpperCase()) === -1 &&
+      !MERGE_WRITES.test(target.split("?")[0])
+    ) {
+      // sites are being moved into a folder: there is no storage to save to
+      // until that ends, so a change is refused rather than kept only in
+      // memory
+      const refused = Buffer.from(
+        JSON.stringify({
+          status: 503,
+          data: {
+            message:
+              "Your sites are being moved into a folder. Try again in a moment.",
+            code: "BROWSER_STORAGE_BUSY",
+          },
+        }),
+      );
+      return {
+        saveFailed: null,
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store",
+        },
+        body: binary
+          ? refused.buffer.slice(
+              refused.byteOffset,
+              refused.byteOffset + refused.byteLength,
+            )
+          : refused.toString("base64"),
+      };
     }
     const response = await http.dispatch(state.app, {
       method,
@@ -383,6 +458,88 @@ const handlers = {
     state.storage = storage;
     return result;
   },
+  async beginMerge(choice) {
+    requireBooted();
+    if (state.merge) {
+      throw new Error("already moving sites into a folder");
+    }
+    const handle = await handleFor(choice);
+    if (!handle) {
+      throw new Error("no folder to move the sites into");
+    }
+    const root = sitesFolder();
+    fs.mkdirSync(root, { recursive: true });
+    const ours = new Set(
+      fs
+        .readdirSync(root)
+        .filter((name) => fs.lstatSync(path.join(root, name)).isDirectory()),
+    );
+    const clashes = [];
+    const placeholders = [];
+    for await (const [name, entry] of handle.entries()) {
+      if (entry.kind !== "directory" || name.charAt(0) === ".") {
+        continue;
+      }
+      if (ours.has(name)) {
+        clashes.push(name);
+      } else {
+        // an empty folder of the same name keeps it taken while sites are
+        // cloned (HAXCMS.getUniqueName looks at the volume)
+        fs.mkdirSync(path.join(root, name));
+        placeholders.push(name);
+      }
+    }
+    // nothing is written to the storage from before while this runs: it
+    // keeps the sites exactly as they were
+    state.merge = { previous: state.storage, handle, placeholders, clashes };
+    state.storage = null;
+    return { clashes: clashes.slice() };
+  },
+  async finishMerge({ cancel, clones }) {
+    requireBooted();
+    const merge = state.merge;
+    if (!merge) {
+      throw new Error("no move into a folder is under way");
+    }
+    state.merge = null;
+    const root = sitesFolder();
+    const remove = (name) => {
+      // only a single folder name under the sites folder
+      if (
+        typeof name === "string" &&
+        name !== "" &&
+        name.indexOf("/") === -1 &&
+        name !== "." &&
+        name !== ".."
+      ) {
+        fs.rmSync(path.join(root, name), { recursive: true, force: true });
+      }
+    };
+    for (const name of merge.placeholders) {
+      remove(name);
+    }
+    if (cancel) {
+      for (const name of Array.isArray(clones) ? clones : []) {
+        if (merge.clashes.indexOf(name) === -1) {
+          remove(name);
+        }
+      }
+      state.storage = merge.previous;
+      return { cancelled: true };
+    }
+    // the folder's copy of a clashing name is the one kept under that name;
+    // this side's copy was cloned under a new name before this
+    for (const name of merge.clashes) {
+      remove(name);
+    }
+    const storage = storageFor(merge.handle);
+    const loaded = await storage.load();
+    // what came from the folder is known to be there, so this writes only
+    // the sites the folder did not have
+    const written = await storage.flush();
+    state.storage = storage;
+    return { loaded, written };
+  },
   async refreshStorage() {
     requireBooted();
     if (!state.storage) {
@@ -391,25 +548,11 @@ const handlers = {
     return state.storage.refresh();
   },
   async signIn() {
-    const HAXCMS = requireBooted();
-    const passwordFile = path.join(
-      HAXCMS.configDirectory,
-      ".initial-admin-password",
-    );
-    if (!fs.existsSync(passwordFile)) {
-      throw new Error("no seeded local user to sign in as");
-    }
-    // "username: <name>" and "password: <value>" lines, then a comment
-    const seeded = {};
-    for (const line of fs.readFileSync(passwordFile, "utf8").split("\n")) {
-      const colon = line.indexOf(":");
-      if (colon > 0 && line.charAt(0) !== "#") {
-        seeded[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
-      }
-    }
+    requireBooted();
+    // the runtime credentials boot gave HAXcms
     const credentials = {
-      username: seeded.username || HAXCMS.getActiveUserName(),
-      password: seeded.password || "",
+      username: state.credentials.username,
+      password: state.credentials.password,
     };
     return handlers.request({
       method: "POST",
@@ -496,6 +639,10 @@ function handle(message) {
       return handlers.request(message);
     case "useStorage":
       return handlers.useStorage(message);
+    case "beginMerge":
+      return handlers.beginMerge(message);
+    case "finishMerge":
+      return handlers.finishMerge(message);
     case "refreshStorage":
       return handlers.refreshStorage(message);
     case "signIn":
