@@ -1,6 +1,6 @@
 /**
- * Launch a site at a host that follows the Waypoint spec
- * (haxtheweb/issues#3422).
+ * Launch a site at a host that follows the Waypoint spec, version 1
+ * (https://github.com/haxtheweb/waypoint-schema, SPEC.md).
  *
  * "Waypoint" is the developer's word for a destination a site can go to.
  * People never see it: the dialog shows the host's own name, which the host
@@ -191,26 +191,42 @@
       (typeof identity.name === "string" &&
         identity.name.trim().slice(0, 60)) ||
       new URL(origin).hostname;
+    // each capability is an object with `available` and its parameters
     const can = body.capabilities || {};
-    if (!body.connect || can.broadcast !== true || can.authenticate !== true) {
+    const available = (capability) =>
+      !!capability &&
+      typeof capability === "object" &&
+      capability.available === true;
+    const signIn = can.authenticate || {};
+    const takesSites =
+      available(can.broadcast) &&
+      available(signIn) &&
+      Array.isArray(signIn.methods) &&
+      signIn.methods.indexOf("oauth2-pkce") !== -1 &&
+      !!body.connect;
+    if (!takesSites) {
       throw new Error(
         name +
           " does not take sites sent from other websites. Use Download site, then ask whoever runs it to launch your site.",
       );
     }
     const found = {};
+    // what this page calls; `account` and `sites` are optional in the spec
     const wanted = [
-      [body.connect, "authorize"],
-      [body.connect, "token"],
-      [body.connect, "capabilities"],
-      [body.connect, "account"],
-      [body.connect, "sites"],
-      [body.endpoints, "site"],
-      [body.endpoints, "beams"],
-      [body.endpoints, "jobs"],
-      [body.status || {}, "health"],
+      [body.connect, "authorize", true],
+      [body.connect, "token", true],
+      [body.connect, "capabilities", true],
+      [body.connect, "account", false],
+      [body.connect, "sites", false],
+      [body.endpoints, "site", true],
+      [body.endpoints, "broadcast", true],
+      [body.endpoints, "jobs", true],
+      [body.status || {}, "health", true],
     ];
-    for (const [from, key] of wanted) {
+    for (const [from, key, required] of wanted) {
+      if (!required && (from[key] === undefined || from[key] === null)) {
+        continue;
+      }
       let url;
       try {
         url = new URL(
@@ -219,6 +235,7 @@
       } catch (e) {
         url = null;
       }
+      // one origin: a definition can't send the site or the sign-in elsewhere
       if (!url || url.origin !== origin) {
         throw new Error(name + " gave an answer this page cannot use.");
       }
@@ -345,11 +362,10 @@
   async function waitFor(waypoint, authorization, job, doing, setStatus) {
     const address = (id) =>
       waypoint.endpoints.jobs.replace("{id}", encodeURIComponent(id));
-    const stateOf = (item) =>
-      String((item && (item.state || item.status)) || "");
+    const stateOf = (item) => String((item && item.state) || "");
     const until = Date.now() + BUILD_MS;
     let current = job;
-    while (/^(queued|working|running)$/.test(stateOf(current))) {
+    while (/^(queued|working)$/.test(stateOf(current))) {
       if (Date.now() > until) {
         throw new Error(
           waypoint.name +
@@ -456,6 +472,7 @@
       ),
     );
     const authorize = new URL(waypoint.endpoints.authorize);
+    authorize.searchParams.set("response_type", "code");
     authorize.searchParams.set("redirect_uri", returnPage);
     authorize.searchParams.set("code_challenge", challenge);
     authorize.searchParams.set("code_challenge_method", "S256");
@@ -505,16 +522,22 @@
       throw tooBig(Number(limits.siteBytes), " for your account");
     }
 
-    // make the site there unless the person already has one of this name
-    const mine = await answer(
-      await fetch(waypoint.endpoints.account, { headers: { authorization } }),
-      "Could not read your account at " + waypoint.name,
-    );
-    const have =
-      mine.account && Array.isArray(mine.account.sites)
-        ? mine.account.sites
-        : [];
-    if (!have.some((item) => item && item.name === name)) {
+    // set the name aside there unless the person already has a site of it
+    let have = [];
+    if (waypoint.endpoints.account) {
+      const mine = await answer(
+        await fetch(waypoint.endpoints.account, { headers: { authorization } }),
+        "Could not read your account at " + waypoint.name,
+      );
+      have =
+        mine.account && Array.isArray(mine.account.sites)
+          ? mine.account.sites
+          : [];
+    }
+    if (
+      waypoint.endpoints.sites &&
+      !have.some((item) => item && item.name === name)
+    ) {
       setStatus("Setting aside " + name + " at " + waypoint.name + "…", "busy");
       const making = await answer(
         await fetch(waypoint.endpoints.sites, {
@@ -534,11 +557,10 @@
     }
     remember(origin, site.name, name, waypoint.name);
 
-    // a launch goes straight to live
+    // Launch: the site archive goes to the broadcast endpoint
     const target = new URL(
-      waypoint.endpoints.beams.replace("{name}", encodeURIComponent(name)),
+      waypoint.endpoints.broadcast.replace("{name}", encodeURIComponent(name)),
     );
-    target.searchParams.set("live", "1");
     setStatus(
       "Sending " +
         packed.files +
