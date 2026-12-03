@@ -35,7 +35,8 @@
     "build:site": "node scripts/build-site.mjs",
     "build:hosted": "node scripts/build-hosted.mjs",
     "boot-check": "node scripts/boot-check.mjs",
-    "serve": "node scripts/serve-site.mjs"
+    "serve": "node scripts/serve-site.mjs",
+    "capture:tips": "node scripts/capture-tips.mjs"
   },
   "files": [
     "dist/haxcms-worker.js",

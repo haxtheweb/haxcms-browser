@@ -5,7 +5,7 @@
  * { id, ok, result } or { id, ok: false, error } out. Messages are handled
  * one at a time, in order.
  *
- *   boot        { snapshot, root, basePath, origin, storage }
+ *   boot        { snapshot, root, basePath, origin, storage, features }
  *                                   load the data snapshot into the volume and
  *                                   start haxcms-nodejs (the full Express app,
  *                                   embedded) with root as its HAXcms root.
@@ -23,7 +23,10 @@
  *                                   storage (remote.cjs), signed in with
  *                                   tokens the page sends on request (see
  *                                   "token-request" below); without either
- *                                   sites only live in memory
+ *                                   sites only live in memory.
+ *                                   features is what this tab can do
+ *                                   ({ folder: true } where a folder can be
+ *                                   picked), for the tips it shows
  *   request     { method, url, headers, body, binary }
  *                                   send one HTTP request through the app;
  *                                   resolves { status, statusText, headers,
@@ -104,6 +107,7 @@ const path = require("path");
 const http = require("http");
 const { DirectoryStorage } = require("./storage.cjs");
 const publish = require("./publish.cjs");
+const { registerBrowserNotifications } = require("./notifications.cjs");
 const { createRemoteRoot } = require("./remote.cjs");
 
 const DEFAULT_ORIGIN = "http://localhost";
@@ -277,7 +281,7 @@ async function renderedPages(HAXCMS, name) {
 }
 
 const handlers = {
-  async boot({ snapshot, root, basePath, origin, storage }) {
+  async boot({ snapshot, root, basePath, origin, storage, features }) {
     if (state.HAXCMS) {
       throw new Error("already booted");
     }
@@ -329,6 +333,12 @@ const handlers = {
     }
     state.app = appModule.app;
     state.HAXCMS = HAXCMS;
+    // what the bell says here: no Page history (no git), and tips for what
+    // only this tab can do (src/runtime/notifications.cjs)
+    registerBrowserNotifications(
+      require("haxcms-nodejs/lib/notifications.js"),
+      { basePath: HAXCMS.basePath, features: features || {} },
+    );
     let loaded = null;
     const handle = await handleFor(storage);
     if (handle) {
