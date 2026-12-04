@@ -201,7 +201,7 @@
   }
 
   // where a definition is read from: a host's address means its
-  // /.well-known/waypoint; anything with a path is the definition's own
+  // /.well-known/waypoint.json; anything with a path is the definition's own
   // address (a bridge, such as this deployment's own for Surge)
   function definitionAddress(source) {
     let url;
@@ -217,7 +217,7 @@
       return null;
     }
     if (url.pathname === "/" && !url.search) {
-      return url.origin + "/.well-known/waypoint";
+      return url.origin + "/.well-known/waypoint.json";
     }
     return url.origin + url.pathname;
   }

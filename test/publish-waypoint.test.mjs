@@ -84,11 +84,11 @@ test("a definition is read from a host's address or from its own address", () =>
   const at = waypoint.definitionAddress;
   assert.equal(
     at("https://sites.example.edu"),
-    "https://sites.example.edu/.well-known/waypoint",
+    "https://sites.example.edu/.well-known/waypoint.json",
   );
   assert.equal(
     at("https://sites.example.edu/"),
-    "https://sites.example.edu/.well-known/waypoint",
+    "https://sites.example.edu/.well-known/waypoint.json",
   );
   // a bridge serves its definition at an address of its own
   assert.equal(
