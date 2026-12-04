@@ -132,7 +132,7 @@
       entry.names[site] = name;
       sources[source] = entry;
       all.sources = sources;
-      if (/\/\.well-known\/waypoint$/.test(source)) {
+      if (/\/\.well-known\/waypoint\.json$/.test(source)) {
         all.address = new URL(source).origin;
         all.name = entry.name;
       }
