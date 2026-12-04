@@ -14,7 +14,7 @@
  * page.
  *
  * What this page asks the host, in order:
- * 1. its definition (/.well-known/waypoint): who it is, what it can do, where
+ * 1. its definition (/.well-known/waypoint.json): who it is, what it can do, where
  *    to call, and whether it is up (its health address);
  * 2. the person's approval, on the host's own page (authorization code +
  *    PKCE, no client secret), in a window that starts on
@@ -160,13 +160,13 @@
     return body;
   }
 
-  // The host's Waypoint definition (its /.well-known/waypoint): who it is,
+  // The host's Waypoint definition (its /.well-known/waypoint.json): who it is,
   // what it can do and where to call. Every address it names must be on the
   // host itself: the pass and the site are never sent anywhere else.
   async function describe(origin) {
     let response;
     try {
-      response = await fetch(origin + "/.well-known/waypoint", {
+      response = await fetch(origin + "/.well-known/waypoint.json", {
         cache: "no-store",
       });
     } catch (e) {

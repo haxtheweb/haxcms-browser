@@ -1,6 +1,6 @@
 // A stand-in for a native Waypoint (https://github.com/haxtheweb/waypoint-schema,
 // spec version 1), answering what the Publish dialog uses: its definition
-// (/.well-known/waypoint), whether it is up, the approval page, the one-time
+// (/.well-known/waypoint.json), whether it is up, the approval page, the one-time
 // code for a pass (with the PKCE proof checked), the capabilities check, the
 // person's account, setting a name aside, launching, how a job is going and
 // a site's address. It is launch-only, like the spec's sample-campus
@@ -60,7 +60,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
         state.jobs.set(id, { id, kind, site, seen: 0, result, error });
         return { id, kind, site, state: "queued", step: null, progress: [] };
       };
-      if (url.pathname === "/.well-known/waypoint") {
+      if (url.pathname === "/.well-known/waypoint.json") {
         res.setHeader("access-control-allow-origin", "*");
         const definition = {
           waypoint: 1,
