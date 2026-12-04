@@ -161,16 +161,20 @@ test(
     );
 
     // on a server it is inactive and changes nothing
-    let [entry] = pluginSystem.registry();
+    let [entry] = await pluginSystem.registry(null, { root: haxcmsRoot });
     assert.equal(entry.status, "inactive");
-    assert.match(entry.reason, /runs on browser only/);
+    // the engine says why in unmet: not made for the hosted server, it lists browser
+    assert.match(
+      (entry.unmet || []).map((u) => u.message).join(" "),
+      /lists browser/,
+    );
     let pool = await notifications.tipPool({ HAXCMS, now: new Date() });
     assert.ok(pool.items.some((t) => t.uuid === PAGE_HISTORY));
 
     // in the browser it is active
     process.env.HAXCMS_TARGET = "browser";
     pluginSystem.rescan();
-    [entry] = pluginSystem.registry();
+    [entry] = await pluginSystem.registry(null, { root: haxcmsRoot });
     assert.equal(entry.status, "active", entry.reason);
     assert.deepEqual(entry.limited, []);
     pool = await notifications.tipPool({ HAXCMS, now: new Date() });

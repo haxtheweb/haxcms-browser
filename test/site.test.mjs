@@ -259,8 +259,9 @@ test("the shipped plugin loads in the Worker and changes the tip pool", async ()
   if (!plugins) {
     return;
   }
-  assert.equal(plugins.target, "browser");
-  const entry = plugins.items.find((p) => p.id === "browser-notifications");
+  // the registry is the list of entries (the plugin engine's GET /system/api/v1/plugins)
+  const items = Array.isArray(plugins) ? plugins : plugins.items;
+  const entry = items.find((p) => p.id === "browser-notifications");
   assert.ok(entry, "browser-notifications is installed");
   assert.equal(entry.status, "active", entry.reason);
   assert.equal(entry.enabled, true);

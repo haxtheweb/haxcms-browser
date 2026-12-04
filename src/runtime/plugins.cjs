@@ -95,7 +95,12 @@ function installShippedPlugins(opts) {
   }
   // the browser's deployment config: its own plugins are on and stay on
   // (JSON is YAML, so this is a valid plugins.yaml)
-  const registry = path.join(opts.configDir, "plugins", "plugins.yaml");
+  // where haxcms-nodejs's plugin engine reads it (<root>/_config/plugins/plugins.yaml); an older loader
+  // without registryFile read it under HAXcms's config folder
+  const registry =
+    typeof ps.registryFile === "function"
+      ? ps.registryFile(opts.root)
+      : path.join(opts.configDir, "plugins", "plugins.yaml");
   fs.mkdirSync(path.dirname(registry), { recursive: true });
   fs.writeFileSync(
     registry,
