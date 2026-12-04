@@ -1496,6 +1496,8 @@
       root: "/haxcms",
       basePath: mount,
       origin: globalThis.location.origin,
+      // what this tab can do that HAXcms elsewhere can't, for its tips
+      features: { folder: canPickFolder },
       // The browser's own storage goes by name and the Worker opens it:
       // WebKit cannot send a directory handle to a Worker. Only a folder
       // the person picked (Chromium only) is sent as a handle.

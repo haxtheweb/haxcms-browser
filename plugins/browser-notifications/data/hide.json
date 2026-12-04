@@ -1,0 +1,9 @@
+{
+  "hide": [
+    {
+      "uuid": "4c7d2a9e-8b61-4f0a-9d3e-2f5b6c1a7e84",
+      "slug": "page-revisions",
+      "why": "There is no git in the browser, so pages keep no history and there is no Page history to open."
+    }
+  ]
+}
