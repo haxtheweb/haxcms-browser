@@ -1,35 +1,31 @@
 /**
- * Launch a site at a host that follows the Waypoint spec, version 1
- * (https://github.com/haxtheweb/waypoint-schema, SPEC.md).
+ * Native Waypoints: places that answer the Waypoint spec's API
+ * (https://github.com/haxtheweb/waypoint-schema, haxtheweb/issues#3422).
  *
  * "Waypoint" is the developer's word for a destination a site can go to.
- * People never see it: the dialog shows the host's own name, which the host
- * gives in its Waypoint definition, and "Launch" for going live.
+ * People never see it: the dialog shows the place's own name, which it gives
+ * in its definition, and "Launch" for going live. Two kinds are native here:
+ * a host connected by its web address, and Surge through this deployment's
+ * own bridge (api/waypoints/surge.js), whose definition has its own address.
  *
- * This kind of Waypoint is a server that builds a static copy of a site and
- * serves it at a web address. You keep editing here; launching again to the
- * same name replaces what is there, and the host keeps earlier versions to go
- * back to. It needs no publish broker: the host answers this page directly
- * when its operator has listed this origin, so it works on every copy of the
- * page.
+ * What this page asks a place, in order:
+ * 1. its definition: who it is, what it can do, where to call, and whether
+ *    it is up (its health address);
+ * 2. on Connect, the person's approval on the place's own page
+ *    (authorization code + PKCE, no client secret), in a window that starts
+ *    on waypoint-callback.html and comes back to it; the two pages talk over
+ *    a BroadcastChannel, which only reaches pages of this origin;
+ * 3. on Launch, what this account can do now (the capabilities check), then
+ *    the site, to its broadcast address.
  *
- * What this page asks the host, in order:
- * 1. its definition (/.well-known/waypoint): who it is, what it can do, where
- *    to call, and whether it is up (its health address);
- * 2. the person's approval, on the host's own page (authorization code +
- *    PKCE, no client secret), in a window that starts on
- *    waypoint-callback.html and comes back to it; the two pages talk over a
- *    BroadcastChannel, which only reaches pages of this origin;
- * 3. what this account can do now (the capabilities check): its tier and
- *    limits, which the packed site is checked against before it is sent.
- *
- * Nobody types a secret. The pass the host hands back lasts fifteen minutes,
- * only works from this origin, and is held in one function call: never stored
- * or logged. Every address used must be on the host the person named. Only
- * its address, its name and the site name last used are remembered in this
+ * Nobody types a secret into this page. The pass a place hands back is kept
+ * in this tab's memory only (passes, below): never stored or logged, gone
+ * when it expires, when the person disconnects or when the tab closes. Every
+ * address used must be on the definition's own origin. Only the place's
+ * address, its name and the site names last used are remembered in this
  * browser.
  *
- * publish.js calls HaxcmsPublishWaypoint.publish(ctx).
+ * publish.js calls connect(), launch() and the helpers in api.
  */
 (function (root) {
   "use strict";
@@ -80,7 +76,23 @@
     const name = String(value || "")
       .trim()
       .toLowerCase();
-    return /^[a-z][a-z0-9-]{1,38}[a-z0-9]$/.test(name) ? name : null;
+    if (/^[a-z][a-z0-9-]{1,38}[a-z0-9]$/.test(name)) {
+      return name;
+    }
+    // or a whole domain the person pointed at the host themselves: labels
+    // checked one by one (no nested pattern), a letters-only last label
+    if (name.length < 4 || name.length > 253) {
+      return null;
+    }
+    const labels = name.split(".");
+    if (labels.length < 2 || !/^[a-z]{2,63}$/.test(labels[labels.length - 1])) {
+      return null;
+    }
+    return labels.every((label) =>
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label),
+    )
+      ? name
+      : null;
   }
 
   function suggestName(name) {
@@ -102,19 +114,41 @@
     }
   }
 
-  // the address, what the host calls itself and the site name: never a code
-  // or a pass
-  function remember(address, site, name, hostName) {
+  // per Waypoint (by definition address): what it calls itself and the
+  // site name last used for each site; for a host connected by its address,
+  // that address too. Never a code or a pass.
+  function remember(source, site, name, hostName) {
     try {
       const all = remembered();
-      all.address = address;
-      all.name = String(hostName || "").slice(0, 60);
-      all.names = all.names && typeof all.names === "object" ? all.names : {};
-      all.names[site] = name;
+      const sources =
+        all.sources && typeof all.sources === "object" ? all.sources : {};
+      const entry =
+        sources[source] && typeof sources[source] === "object"
+          ? sources[source]
+          : {};
+      entry.name = String(hostName || "").slice(0, 60);
+      entry.names =
+        entry.names && typeof entry.names === "object" ? entry.names : {};
+      entry.names[site] = name;
+      sources[source] = entry;
+      all.sources = sources;
+      if (/\/\.well-known\/waypoint\.json$/.test(source)) {
+        all.address = new URL(source).origin;
+        all.name = entry.name;
+      }
       root.localStorage.setItem(STORE_KEY, JSON.stringify(all));
     } catch (e) {
       // storage is a convenience
     }
+  }
+
+  // the site name last used for this site at this Waypoint, or ""
+  function rememberedName(source, site) {
+    const all = remembered();
+    const entry = all.sources && all.sources[source];
+    return entry && entry.names && typeof entry.names[site] === "string"
+      ? entry.names[site]
+      : "";
   }
 
   function base64url(bytes) {
@@ -160,15 +194,97 @@
     return body;
   }
 
-  // The host's Waypoint definition (its /.well-known/waypoint): who it is,
-  // what it can do and where to call. Every address it names must be on the
-  // host itself: the pass and the site are never sent anywhere else.
-  async function describe(origin) {
+  // true for a capability the spec's way ({ available: true }) or the
+  // early boolean way
+  function flag(value) {
+    return value === true || (!!value && value.available === true);
+  }
+
+  // where a definition is read from: a host's address means its
+  // /.well-known/waypoint.json; anything with a path is the definition's own
+  // address (a bridge, such as this deployment's own for Surge)
+  function definitionAddress(source) {
+    let url;
+    try {
+      url = new URL(
+        String(source),
+        root.location ? root.location.href : undefined,
+      );
+    } catch (e) {
+      return null;
+    }
+    if (url.username || url.password || !/^https?:$/.test(url.protocol)) {
+      return null;
+    }
+    if (url.pathname === "/" && !url.search) {
+      return url.origin + "/.well-known/waypoint.json";
+    }
+    return url.origin + url.pathname;
+  }
+
+  // what a card shows about a Waypoint: plain text, https links only
+  function summary(body, origin) {
+    const identity = (body && body.identity) || {};
+    const can = (body && body.capabilities) || {};
+    const text = (value, max) =>
+      typeof value === "string" ? value.trim().slice(0, max) : "";
+    const link = (value) => {
+      try {
+        const url = new URL(String(value));
+        return url.protocol === "https:" ? url.href : "";
+      } catch (e) {
+        return "";
+      }
+    };
+    const list = (value) =>
+      Array.isArray(value) ? value.map(String).slice(0, 8) : [];
+    return {
+      name: text(identity.name, 60) || (origin ? new URL(origin).hostname : ""),
+      machineName: text(identity.machineName, 253),
+      description: text(identity.description, 280),
+      owner: text(identity.owner, 120),
+      icon: link(identity.icon),
+      terms: link(identity.terms),
+      privacy: link(identity.privacy),
+      plans: link(identity.plans),
+      bridge:
+        body && body.bridge && typeof body.bridge === "object"
+          ? text(body.bridge.operator, 120)
+          : "",
+      kind: body && body.kind === "adapter" ? "adapter" : "native",
+      can: {
+        authenticate: flag(can.authenticate),
+        beam: flag(can.beam),
+        beamVersioned: !!(can.beam && can.beam.versioned),
+        broadcast: flag(can.broadcast),
+        preview: flag(can.preview),
+        privateBroadcast: flag(can.privateBroadcast),
+        liveRuntime: flag(can.liveRuntime),
+        runtimes: list(can.liveRuntime && can.liveRuntime.runtimes),
+      },
+      addresses: list(can.addresses && can.addresses.modes),
+      takeDown:
+        can.takeDown && typeof can.takeDown === "object"
+          ? text(can.takeDown.level, 20)
+          : text(can.takeDown, 20),
+      dataLocation: list(body && body.dataLocation),
+      tracks: !!(body && body.visitorTracking && body.visitorTracking.tracks),
+      cost: text(body && body.cost, 30),
+    };
+  }
+
+  // A Waypoint's definition: who it is, what it can do and where to call.
+  // Every address it names must be on the definition's own origin: the pass
+  // and the site are never sent anywhere else.
+  async function describe(source) {
+    const address = definitionAddress(source);
+    if (!address) {
+      throw new Error("That is not a web address HAX can use.");
+    }
+    const origin = new URL(address).origin;
     let response;
     try {
-      response = await fetch(origin + "/.well-known/waypoint", {
-        cache: "no-store",
-      });
+      response = await fetch(address, { cache: "no-store" });
     } catch (e) {
       throw new Error(
         "Could not reach " + origin + ". Check the address and try again.",
@@ -185,33 +301,26 @@
     if (!body || body.waypoint !== 1 || !body.endpoints) {
       throw new Error(origin + " is not a host HAX can launch to.");
     }
-    const identity = body.identity || {};
-    // what people are shown: the host's own name, as plain text
-    const name =
-      (typeof identity.name === "string" &&
-        identity.name.trim().slice(0, 60)) ||
-      new URL(origin).hostname;
-    // each capability is an object with `available` and its parameters
-    const can = body.capabilities || {};
-    const available = (capability) =>
-      !!capability &&
-      typeof capability === "object" &&
-      capability.available === true;
-    const signIn = can.authenticate || {};
-    const takesSites =
-      available(can.broadcast) &&
-      available(signIn) &&
+    const info = summary(body, origin);
+    const name = info.name;
+    // a native Waypoint this page can launch to broadcasts and signs people
+    // in with the spec's connect flow (oauth2-pkce)
+    const signIn = (body.capabilities && body.capabilities.authenticate) || {};
+    const pkce =
       Array.isArray(signIn.methods) &&
-      signIn.methods.indexOf("oauth2-pkce") !== -1 &&
-      !!body.connect;
-    if (!takesSites) {
+      signIn.methods.indexOf("oauth2-pkce") !== -1;
+    if (
+      !body.connect ||
+      !info.can.broadcast ||
+      !info.can.authenticate ||
+      !pkce
+    ) {
       throw new Error(
         name +
           " does not take sites sent from other websites. Use Download site, then ask whoever runs it to launch your site.",
       );
     }
     const found = {};
-    // what this page calls; `account` and `sites` are optional in the spec
     const wanted = [
       [body.connect, "authorize", true],
       [body.connect, "token", true],
@@ -230,12 +339,14 @@
       let url;
       try {
         url = new URL(
-          String(from[key]).replace("{name}", "name").replace("{id}", "id"),
+          String(from[key])
+            .replace("{name}", "name")
+            .replace("{id}", "id")
+            .replace("{beam}", "beam"),
         );
       } catch (e) {
         url = null;
       }
-      // one origin: a definition can't send the site or the sign-in elsewhere
       if (!url || url.origin !== origin) {
         throw new Error(name + " gave an answer this page cannot use.");
       }
@@ -243,6 +354,9 @@
     }
     return {
       name,
+      source: address,
+      origin,
+      info,
       endpoints: found,
       // what anyone gets without signing in; the account's own limits come
       // from the capabilities check
@@ -365,7 +479,7 @@
     const stateOf = (item) => String((item && item.state) || "");
     const until = Date.now() + BUILD_MS;
     let current = job;
-    while (/^(queued|working)$/.test(stateOf(current))) {
+    while (/^(queued|working|running)$/.test(stateOf(current))) {
       if (Date.now() > until) {
         throw new Error(
           waypoint.name +
@@ -428,39 +542,51 @@
     );
   }
 
+  // Passes for this tab only: { [definition address]: { token, until } }.
+  // Kept in this page's memory, never in storage, and dropped when they
+  // expire, when the person disconnects or when the tab closes.
+  const passes = {};
+
+  function connected(source) {
+    const address = definitionAddress(source);
+    const pass = address ? passes[address] : null;
+    if (pass && pass.until > Date.now()) {
+      return true;
+    }
+    if (address) {
+      delete passes[address];
+    }
+    return false;
+  }
+
+  function disconnect(source) {
+    const address = definitionAddress(source);
+    if (address) {
+      delete passes[address];
+    }
+  }
+
   /**
-   * Launch one site to the person's account on a host that follows the
-   * Waypoint spec.
-   * ctx: { send, site: { name }, origin, name, setStatus, popup, id } where
-   * popup and id come from openWindow(). Resolves with
-   * { link, origin, name }: the site's address and what the host calls itself.
+   * Connect to a Waypoint: the person signs in and allows HAX at its own
+   * approval page, and the pass that comes back is kept for this tab.
+   * ctx: { source, setStatus, popup, id } where popup and id come from
+   * openWindow(), called in the click. Resolves with the definition
+   * (describe()).
    */
-  async function publish(ctx) {
-    const { send, site, origin, name, setStatus, popup, id } = ctx;
+  async function connect(ctx) {
+    const { source, setStatus, popup, id } = ctx;
     const returnPage = new URL(
       RETURN_PAGE,
       root.location.origin + root.location.pathname,
     ).href;
-    setStatus("Asking " + origin + " what it accepts…", "busy");
-    const waypoint = await describe(origin);
+    setStatus(
+      "Asking " +
+        new URL(definitionAddress(source) || root.location.href).host +
+        " what it accepts…",
+      "busy",
+    );
+    const waypoint = await describe(source);
     await checkHealth(waypoint);
-    setStatus("Packing " + site.name + "…", "busy");
-    const packed = await send("packSite", { name: site.name });
-    const tooBig = (limit, whose) =>
-      new Error(
-        "This site is " +
-          formatBytes(packed.body.byteLength) +
-          " packed, over the " +
-          formatBytes(limit) +
-          " " +
-          waypoint.name +
-          " accepts" +
-          whose +
-          ".",
-      );
-    if (waypoint.maxBytes && packed.body.byteLength > waypoint.maxBytes) {
-      throw tooBig(waypoint.maxBytes, "");
-    }
     const state = randomText(24);
     const verifier = randomText(48);
     const challenge = base64url(
@@ -485,9 +611,7 @@
       setStatus,
       waypoint.name,
     );
-
-    setStatus("Allowed. Getting ready to launch…", "busy");
-    // the pass lives in this function only: fifteen minutes, never stored
+    setStatus("Allowed. Connecting to " + waypoint.name + "…", "busy");
     const granted = await answer(
       await fetch(waypoint.endpoints.token, {
         method: "POST",
@@ -504,16 +628,60 @@
     if (typeof granted.access_token !== "string") {
       throw new Error(waypoint.name + " did not accept the approval.");
     }
-    const authorization = "Bearer " + granted.access_token;
+    const seconds = Number(granted.expires_in) || 900;
+    passes[waypoint.source] = {
+      token: granted.access_token,
+      // a minute early, so a launch never starts on a pass about to end
+      until: Date.now() + Math.max(60, seconds - 60) * 1000,
+    };
+    return waypoint;
+  }
 
+  /**
+   * Launch one site to a Waypoint this tab is connected to.
+   * ctx: { send, site: { name }, source, name, setStatus }. Resolves with
+   * { link, name }: the site's address and what the host calls itself.
+   */
+  async function launch(ctx) {
+    const { send, site, source, name, setStatus } = ctx;
+    const waypoint = await describe(source);
+    if (!connected(waypoint.source)) {
+      throw new Error("Connect to " + waypoint.name + " first.");
+    }
+    const authorization = "Bearer " + passes[waypoint.source].token;
+    await checkHealth(waypoint);
+    setStatus("Packing " + site.name + "…", "busy");
+    const packed = await send("packSite", { name: site.name });
+    const tooBig = (limit, whose) =>
+      new Error(
+        "This site is " +
+          formatBytes(packed.body.byteLength) +
+          " packed, over the " +
+          formatBytes(limit) +
+          " " +
+          waypoint.name +
+          " accepts" +
+          whose +
+          ".",
+      );
+    if (waypoint.maxBytes && packed.body.byteLength > waypoint.maxBytes) {
+      throw tooBig(waypoint.maxBytes, "");
+    }
     // what this account can do now: its own limits, which may differ from
     // what anyone gets
-    const now = await answer(
-      await fetch(waypoint.endpoints.capabilities, {
-        headers: { authorization },
-      }),
-      "Could not ask " + waypoint.name + " what your account can do",
-    );
+    let now;
+    try {
+      now = await answer(
+        await fetch(waypoint.endpoints.capabilities, {
+          headers: { authorization },
+        }),
+        "Could not ask " + waypoint.name + " what your account can do",
+      );
+    } catch (error) {
+      // a pass the host no longer takes: connect again
+      disconnect(waypoint.source);
+      throw error;
+    }
     const limits = (now && now.limits) || {};
     if (
       Number(limits.siteBytes) &&
@@ -522,11 +690,14 @@
       throw tooBig(Number(limits.siteBytes), " for your account");
     }
 
-    // set the name aside there unless the person already has a site of it
+    // set the name aside first where the host asks for that and the person
+    // doesn't have it yet; account and sites are both optional in the spec
     let have = [];
     if (waypoint.endpoints.account) {
       const mine = await answer(
-        await fetch(waypoint.endpoints.account, { headers: { authorization } }),
+        await fetch(waypoint.endpoints.account, {
+          headers: { authorization },
+        }),
         "Could not read your account at " + waypoint.name,
       );
       have =
@@ -555,12 +726,8 @@
         setStatus,
       );
     }
-    remember(origin, site.name, name, waypoint.name);
+    remember(waypoint.source, site.name, name, waypoint.name);
 
-    // Launch: the site archive goes to the broadcast endpoint
-    const target = new URL(
-      waypoint.endpoints.broadcast.replace("{name}", encodeURIComponent(name)),
-    );
     setStatus(
       "Sending " +
         packed.files +
@@ -572,37 +739,58 @@
       "busy",
     );
     const sent = await answer(
-      await fetch(target.href, {
-        method: "POST",
-        headers: {
-          authorization,
-          "content-type": "application/gzip",
-          "idempotency-key": randomText(24),
+      await fetch(
+        waypoint.endpoints.broadcast.replace(
+          "{name}",
+          encodeURIComponent(name),
+        ),
+        {
+          method: "POST",
+          headers: {
+            authorization,
+            "content-type": "application/gzip",
+            "idempotency-key": randomText(24),
+          },
+          body: packed.body,
         },
-        body: packed.body,
-      }),
+      ),
       waypoint.name + " did not accept the site",
     );
     // the host checks the site, cleans the pages and builds it
-    await waitFor(
+    const result = await waitFor(
       waypoint,
       authorization,
       sent.job,
       waypoint.name + " is checking and building the site…",
       setStatus,
     );
-    const live = await answer(
-      await fetch(
-        waypoint.endpoints.site.replace("{name}", encodeURIComponent(name)),
-        { headers: { authorization } },
-      ),
-      "Could not ask " + waypoint.name + " for the site's address",
-    );
-    return {
-      link: String((live.site && live.site.url) || ""),
-      origin,
-      name: waypoint.name,
-    };
+    let link = result && typeof result.url === "string" ? result.url : "";
+    if (!link) {
+      const live = await answer(
+        await fetch(
+          waypoint.endpoints.site.replace("{name}", encodeURIComponent(name)),
+          { headers: { authorization } },
+        ),
+        "Could not ask " + waypoint.name + " for the site's address",
+      );
+      link = String((live.site && live.site.url) || "");
+    }
+    return { link, name: waypoint.name, origin: waypoint.origin };
+  }
+
+  // connect if needed, then launch: the old one-step call
+  async function publish(ctx) {
+    const source = ctx.source || ctx.origin;
+    if (!connected(source)) {
+      await connect(Object.assign({}, ctx, { source }));
+    } else if (ctx.popup) {
+      try {
+        ctx.popup.close();
+      } catch (e) {
+        // already gone
+      }
+    }
+    return launch(Object.assign({}, ctx, { source }));
   }
 
   const api = {
@@ -610,8 +798,16 @@
     cleanName,
     suggestName,
     remembered,
+    rememberedName,
     supported,
     openWindow,
+    definitionAddress,
+    summary,
+    describe,
+    connected,
+    disconnect,
+    connect,
+    launch,
     publish,
   };
 

@@ -45,7 +45,10 @@ before(async () => {
     "/api/surge/deploy": require("../api/surge/deploy.js"),
   };
   brokerServer = http.createServer((req, res) => {
-    const route = routes[new URL(req.url, "http://x").pathname];
+    const pathname = new URL(req.url, "http://x").pathname;
+    const route = pathname.startsWith("/api/waypoints/surge")
+      ? require("../api/waypoints/surge.js")
+      : routes[pathname];
     if (!route) {
       res.statusCode = 404;
       res.end();
@@ -325,3 +328,333 @@ test("request limits hold digests, not addresses or emails", () => {
   // a route with no limit is always allowed
   assert.equal(limit.withinLimit(req, res, "status"), true);
 });
+
+// ---- Surge as a Waypoint, through this deployment's bridge -----------------
+
+const SECRET = "s".repeat(40);
+const crypto = require("node:crypto");
+
+function withSecret(run) {
+  return async () => {
+    const before = process.env.HAX_OAUTH_STATE_SECRET;
+    process.env.HAX_OAUTH_STATE_SECRET = SECRET;
+    try {
+      await run();
+    } finally {
+      if (before === undefined) {
+        delete process.env.HAX_OAUTH_STATE_SECRET;
+      } else {
+        process.env.HAX_OAUTH_STATE_SECRET = before;
+      }
+    }
+  };
+}
+
+const bridge = (route) =>
+  broker + "/api/waypoints/surge" + (route ? "/" + route : "");
+
+// a full approval: the form posted with Allow, the code exchanged with the
+// PKCE verifier; resolves the pass
+async function connectSurge() {
+  reset((req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ email: "me@example.com", token: "tok123456789" }));
+  });
+  const verifier = "v".repeat(48);
+  const challenge = crypto
+    .createHash("sha256")
+    .update(verifier)
+    .digest("base64url");
+  const redirect = broker + "/waypoint-callback.html";
+  const allowed = await fetch(bridge("connect/authorize"), {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      origin: broker,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      redirect_uri: redirect,
+      state: "state-0123456789",
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+      email: "me@example.com",
+      password: "pw",
+      decision: "allow",
+    }).toString(),
+  });
+  assert.equal(allowed.status, 303);
+  const back = new URL(allowed.headers.get("location"));
+  assert.equal(back.origin + back.pathname, redirect);
+  assert.equal(back.searchParams.get("state"), "state-0123456789");
+  const code = back.searchParams.get("code");
+  const token = await fetch(bridge("connect/token"), {
+    method: "POST",
+    headers: { origin: broker, "content-type": "application/json" },
+    body: JSON.stringify({
+      grant_type: "authorization_code",
+      code,
+      code_verifier: verifier,
+      redirect_uri: redirect,
+    }),
+  });
+  assert.equal(token.status, 200);
+  const body = await token.json();
+  return { pass: body.access_token, code, verifier, redirect, body };
+}
+
+test("the Surge bridge is off without the sealing secret", async () => {
+  delete process.env.HAX_OAUTH_STATE_SECRET;
+  const response = await fetch(bridge(""));
+  assert.equal(response.status, 404);
+});
+
+test(
+  "the Surge bridge describes itself to the Waypoint spec, every address on this deployment",
+  withSecret(async () => {
+    const response = await fetch(bridge(""));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), "*");
+    const definition = await response.json();
+    assert.equal(definition.waypoint, 1);
+    assert.equal(definition.kind, "native");
+    assert.equal(definition.identity.owner, "Surge");
+    assert.equal(definition.bridge.operator, "HAXTheWeb");
+    assert.equal(definition.capabilities.broadcast.available, true);
+    assert.equal(definition.capabilities.beam.available, false);
+    for (const group of [
+      definition.connect,
+      definition.endpoints,
+      definition.status,
+    ]) {
+      for (const value of Object.values(group)) {
+        if (value) {
+          assert.equal(
+            new URL(value.replace(/[{}]/g, "")).origin,
+            broker,
+            value,
+          );
+        }
+      }
+    }
+    const health = await fetch(definition.status.health);
+    assert.deepEqual(await health.json(), { ok: true });
+  }),
+);
+
+test(
+  "the approval page only returns to this deployment, and escapes what it was given",
+  withSecret(async () => {
+    const challenge = "c".repeat(43);
+    const refused = await fetch(
+      bridge("connect/authorize") +
+        "?" +
+        new URLSearchParams({
+          redirect_uri: "https://evil.example/cb",
+          state: "state-0123456789",
+          code_challenge: challenge,
+          code_challenge_method: "S256",
+        }),
+    );
+    assert.equal(refused.status, 400);
+    const shown = await fetch(
+      bridge("connect/authorize") +
+        "?" +
+        new URLSearchParams({
+          redirect_uri: broker + '/waypoint-callback.html?x="><script>',
+          state: "state-0123456789",
+          code_challenge: challenge,
+          code_challenge_method: "S256",
+        }),
+    );
+    assert.equal(shown.status, 200);
+    assert.match(
+      shown.headers.get("content-security-policy"),
+      /default-src 'none'/,
+    );
+    const html = await shown.text();
+    assert.doesNotMatch(html, /"><script>/);
+    assert.match(html, /&quot;&gt;&lt;script&gt;/);
+    assert.match(html, /name="password"/);
+    // a form post from another website is refused
+    const crossSite = await fetch(bridge("connect/authorize"), {
+      method: "POST",
+      headers: {
+        origin: "https://evil.example",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "decision=allow",
+    });
+    assert.equal(crossSite.status, 403);
+  }),
+);
+
+test(
+  "declining goes back with access_denied and calls nobody",
+  withSecret(async () => {
+    reset(() => assert.fail("Surge must not be called"));
+    const declined = await fetch(bridge("connect/authorize"), {
+      method: "POST",
+      redirect: "manual",
+      headers: {
+        origin: broker,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        redirect_uri: broker + "/waypoint-callback.html",
+        state: "state-0123456789",
+        code_challenge: "c".repeat(43),
+        code_challenge_method: "S256",
+        decision: "decline",
+      }).toString(),
+    });
+    assert.equal(declined.status, 303);
+    const back = new URL(declined.headers.get("location"));
+    assert.equal(back.searchParams.get("error"), "access_denied");
+    assert.equal(surge.requests.length, 0);
+  }),
+);
+
+test(
+  "a code only becomes a pass with its verifier and redirect, and neither shows the Surge token",
+  withSecret(async () => {
+    const { pass, code, verifier, redirect, body } = await connectSurge();
+    assert.equal(body.token_type, "Bearer");
+    assert.ok(body.expires_in > 0);
+    assert.equal(surge.requests[0].url, "/token");
+    assert.equal(
+      surge.requests[0].headers.authorization,
+      "Basic " + Buffer.from("me@example.com:pw").toString("base64"),
+    );
+    for (const sealed of [pass, code]) {
+      assert.equal(sealed.includes("tok123456789"), false);
+      assert.equal(
+        Buffer.from(sealed, "base64url")
+          .toString("latin1")
+          .includes("tok123456789"),
+        false,
+      );
+    }
+    for (const [change, value] of [
+      ["code_verifier", "w".repeat(48)],
+      ["redirect_uri", broker + "/elsewhere.html"],
+      ["code", pass],
+    ]) {
+      const wrong = await fetch(bridge("connect/token"), {
+        method: "POST",
+        headers: { origin: broker, "content-type": "application/json" },
+        body: JSON.stringify(
+          Object.assign(
+            {
+              grant_type: "authorization_code",
+              code,
+              code_verifier: verifier,
+              redirect_uri: redirect,
+            },
+            { [change]: value },
+          ),
+        ),
+      });
+      assert.equal(wrong.status, 400, change);
+    }
+  }),
+);
+
+test(
+  "a launch sends the tarball to Surge with the sealed token, and its job can be read back",
+  withSecret(async () => {
+    const { pass } = await connectSurge();
+    reset((req, res) => {
+      res.setHeader("content-type", "application/x-ndjson");
+      res.end('{"type":"progress"}\n{"type":"info"}\n');
+    });
+    const noPass = await fetch(bridge("sites/my-site/broadcast"), {
+      method: "POST",
+      headers: { origin: broker, "content-type": "application/gzip" },
+      body: tarball,
+    });
+    assert.equal(noPass.status, 401);
+    const notGzip = await fetch(bridge("sites/my-site/broadcast"), {
+      method: "POST",
+      headers: { origin: broker, authorization: "Bearer " + pass },
+      body: "not a tarball",
+    });
+    assert.equal(notGzip.status, 400);
+    assert.equal(surge.requests.length, 0);
+    const sent = await fetch(bridge("sites/my-site/broadcast"), {
+      method: "POST",
+      headers: {
+        origin: broker,
+        authorization: "Bearer " + pass,
+        "content-type": "application/gzip",
+      },
+      body: tarball,
+    });
+    assert.equal(sent.status, 202);
+    const { job } = await sent.json();
+    assert.equal(job.kind, "broadcast");
+    assert.equal(job.state, "done");
+    assert.equal(job.result.url, "https://my-site.surge.sh/");
+    assert.equal(surge.requests.length, 1);
+    assert.equal(surge.requests[0].method, "PUT");
+    assert.equal(surge.requests[0].url, "/my-site.surge.sh");
+    assert.equal(
+      surge.requests[0].headers.authorization,
+      "Basic " + Buffer.from("token:tok123456789").toString("base64"),
+    );
+    const again = await fetch(bridge("jobs/" + job.id), {
+      headers: { authorization: "Bearer " + pass },
+    });
+    assert.equal(
+      (await again.json()).job.result.url,
+      "https://my-site.surge.sh/",
+    );
+    // a domain the person pointed at Surge stays itself
+    reset((req, res) => res.end('{"type":"info"}\n'));
+    const own = await fetch(bridge("sites/www.example.org/broadcast"), {
+      method: "POST",
+      headers: {
+        origin: broker,
+        authorization: "Bearer " + pass,
+        "content-type": "application/gzip",
+      },
+      body: tarball,
+    });
+    assert.equal((await own.json()).job.result.url, "https://www.example.org/");
+    assert.equal(surge.requests[0].url, "/www.example.org");
+  }),
+);
+
+test(
+  "Surge's refusal comes back as a failed job, and take down asks Surge to remove it",
+  withSecret(async () => {
+    const { pass } = await connectSurge();
+    reset((req, res) => {
+      res.setHeader("content-type", "application/x-ndjson");
+      res.end(
+        '{"type":"error","messages":["That domain belongs to someone else"]}\n',
+      );
+    });
+    const sent = await fetch(bridge("sites/taken/broadcast"), {
+      method: "POST",
+      headers: {
+        origin: broker,
+        authorization: "Bearer " + pass,
+        "content-type": "application/gzip",
+      },
+      body: tarball,
+    });
+    const { job } = await sent.json();
+    assert.equal(job.state, "failed");
+    assert.match(job.error, /belongs to someone else/);
+    reset((req, res) => res.end("{}"));
+    const down = await fetch(bridge("sites/my-site"), {
+      method: "DELETE",
+      headers: { origin: broker, authorization: "Bearer " + pass },
+    });
+    assert.equal(down.status, 202);
+    assert.equal((await down.json()).job.kind, "take-down");
+    assert.equal(surge.requests[0].method, "DELETE");
+    assert.equal(surge.requests[0].url, "/my-site.surge.sh");
+  }),
+);

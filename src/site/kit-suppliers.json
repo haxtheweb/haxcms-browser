@@ -1,0 +1,10 @@
+{
+  "_comment": "Kit suppliers Make certifies, by origin (https://github.com/haxtheweb/kit-schema). When a Kit names its supplier in an Open in HAX offer, the supplier's definition is read from that origin and shown; one listed here is shown as certified.",
+  "certifiedBy": "hax.cloud",
+  "suppliers": [
+    {
+      "machineName": "geocities-generator.net",
+      "origin": "https://geocities-generator.net"
+    }
+  ]
+}

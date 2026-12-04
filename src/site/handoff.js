@@ -12,7 +12,7 @@
  *
  * The contract is protocol "hax-handoff", version 1 (README, "Open in HAX"):
  *   ready    this page -> opener     { versions: [1] }
- *   offer    opener                  { generator: { name, url }, title, format: "haxcms-zip", size }
+ *   offer    opener                  { generator: { name, url }, title, format: "haxcms-zip", size, kit? }
  *   consent  this page               { allowed }
  *   payload  opener                  { data: Blob | ArrayBuffer }
  *   result   this page               { ok, name } or { ok: false, error }
@@ -26,6 +26,12 @@
  *   claim) and the site's title.
  * - A payload bigger than its offer said, or than MAX_BYTES, is refused.
  * - Unknown versions and types are ignored; every wait has a time limit.
+ * - An offer may name the Kit it came from, kit: { supplier, id }
+ *   (https://github.com/haxtheweb/kit-schema). The supplier definition is
+ *   read only from the sending origin (anything else is ignored), without
+ *   credentials, within KIT_WAIT_MS and KIT_MAX_BYTES; the dialog then shows
+ *   its logo (https only), name, the Kit and what it can do as text, and
+ *   whether it is certified (kit-suppliers.json). Nothing in it runs.
  *
  * shell.js creates this with HaxcmsHandoff({ request, userTokens, canSave,
  * openPage, notify }), calls take() once at start-up and started() each time
@@ -40,6 +46,9 @@
   const FORMAT = "haxcms-zip";
   const MAX_BYTES = 100 * 1024 * 1024;
   const WAIT_MS = 2 * 60 * 1000;
+  const KIT_WAIT_MS = 4000;
+  const KIT_MAX_BYTES = 64 * 1024;
+  const KIT_SUPPLIERS = "kit-suppliers.json";
 
   function byId(id) {
     return document.getElementById(id);
@@ -72,6 +81,189 @@
     }
   }
 
+  function httpsAddress(value) {
+    try {
+      const url = new URL(String(value));
+      return url.protocol === "https:" ? url.href : "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  // the kit an offer names: { supplier, id } when the supplier definition is
+  // on the sender's own origin, else null
+  function kitOf(value, senderOrigin) {
+    if (!value || typeof value !== "object") {
+      return null;
+    }
+    const id = typeof value.id === "string" ? value.id : "";
+    let supplier;
+    try {
+      supplier = new URL(String(value.supplier));
+    } catch (e) {
+      return null;
+    }
+    if (
+      supplier.origin !== senderOrigin ||
+      supplier.username ||
+      supplier.password ||
+      !/^[a-z0-9][a-z0-9-]{0,62}$/.test(id)
+    ) {
+      return null;
+    }
+    return { supplier: supplier.origin + supplier.pathname, id };
+  }
+
+  // fetch with a time limit and a size cap; null on any failure
+  async function readJson(address, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), KIT_WAIT_MS);
+    try {
+      const response = await fetch(
+        address,
+        Object.assign({ signal: controller.signal }, options || {}),
+      );
+      if (!response.ok) {
+        return null;
+      }
+      const body = await response.text();
+      if (body.length > KIT_MAX_BYTES) {
+        return null;
+      }
+      return JSON.parse(body);
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // What the dialog shows about a Kit, from its supplier's definition, as
+  // plain values: { name, logo, owner, kit, can, certifiedBy } or null.
+  async function describeKit(kit, senderOrigin) {
+    const definition = await readJson(kit.supplier, {
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (
+      !definition ||
+      definition.kitSupplier !== 1 ||
+      !definition.identity ||
+      !Array.isArray(definition.kits)
+    ) {
+      return null;
+    }
+    const found = definition.kits.find(
+      (item) => item && typeof item === "object" && item.id === kit.id,
+    );
+    if (!found) {
+      return null;
+    }
+    const identity = definition.identity;
+    const can = definition.capabilities || {};
+    const includes = found.includes || {};
+    const flag = (value) => !!value && value.available === true;
+    const machineName = text(identity.machineName, 253);
+    let certifiedBy = "";
+    const list = await readJson(
+      new URL(KIT_SUPPLIERS, globalThis.location.href).href,
+      { cache: "no-cache" },
+    );
+    if (list && Array.isArray(list.suppliers)) {
+      const listed = list.suppliers.some(
+        (entry) =>
+          entry &&
+          entry.origin === senderOrigin &&
+          entry.machineName === machineName,
+      );
+      certifiedBy = listed ? text(list.certifiedBy, 60) : "";
+    }
+    return {
+      name: text(identity.name, 60) || new URL(senderOrigin).host,
+      owner: text(identity.owner, 120),
+      logo: httpsAddress(identity.icon),
+      source: httpsAddress(identity.source),
+      kit: text(found.name, 60),
+      kitDescription: text(found.description, 280),
+      can: {
+        buildsInBrowser: flag(can.buildsInBrowser),
+        customCode: includes.customCode === true,
+        plugins: Array.isArray(includes.plugins) && includes.plugins.length > 0,
+        choices: includes.choices === true,
+      },
+      certifiedBy,
+    };
+  }
+
+  // the Kit block in the dialog; everything set as text
+  function showKit(box, info) {
+    box.textContent = "";
+    if (!info) {
+      box.hidden = true;
+      return;
+    }
+    const cards = globalThis.HaxcmsWaypointCards;
+    const head = document.createElement("div");
+    head.className = "kit-head";
+    if (info.logo) {
+      const img = document.createElement("img");
+      img.className = "wp-logo";
+      img.src = info.logo;
+      img.alt = "";
+      img.width = 40;
+      img.height = 40;
+      img.referrerPolicy = "no-referrer";
+      head.append(img);
+    }
+    const titles = document.createElement("div");
+    const name = document.createElement("p");
+    name.className = "kit-name";
+    name.textContent = info.kit ? info.kit + " Kit" : info.name;
+    const by = document.createElement("p");
+    by.className = "kit-by";
+    by.textContent =
+      "From " + info.name + (info.owner ? ", made by " + info.owner : "");
+    titles.append(name, by);
+    head.append(titles);
+    box.append(head);
+    if (info.kitDescription) {
+      const description = document.createElement("p");
+      description.className = "kit-description";
+      description.textContent = info.kitDescription;
+      box.append(description);
+    }
+    if (cards) {
+      const chips = document.createElement("p");
+      chips.className = "wp-chips";
+      if (info.can.buildsInBrowser) {
+        chips.append(cards.chip("browser", "Built in your browser"));
+      }
+      if (info.can.choices) {
+        chips.append(cards.chip("question", "Asked you questions"));
+      }
+      if (info.can.customCode) {
+        chips.append(cards.chip("code", "Carries its own code"));
+      }
+      if (info.can.plugins) {
+        chips.append(cards.chip("plug", "Turns on plugins"));
+      }
+      chips.append(
+        info.certifiedBy
+          ? cards.chip("shield", "Certified by " + info.certifiedBy, "wp-trust")
+          : cards.chip("alert", "Not certified", "wp-trust wp-untrusted"),
+      );
+      box.append(chips);
+    }
+    if (info.can.customCode) {
+      const note = document.createElement("p");
+      note.className = "publish-help";
+      note.textContent =
+        "This site comes with its own code (a custom theme), which runs when the site is shown.";
+      box.append(note);
+    }
+    box.hidden = false;
+  }
+
   function isMessage(data, type) {
     return (
       !!data &&
@@ -102,6 +294,7 @@
     const from = byId("handoff-from");
     const title = byId("handoff-site");
     const details = byId("handoff-details");
+    const kitBox = byId("handoff-kit");
     const status = byId("handoff-status");
     const allowButton = byId("handoff-allow");
     const declineButton = byId("handoff-decline");
@@ -195,6 +388,7 @@
             url: webAddress(generator.url),
           },
           size: Number.isFinite(declared) && declared > 0 ? declared : 0,
+          kit: kitOf(data.kit, event.origin),
         };
         if (data.format !== FORMAT) {
           finish({ ok: false, error: "not-a-zip" });
@@ -211,6 +405,22 @@
           );
           return;
         }
+        if (offer.kit) {
+          // ask once what the supplier says about itself; an answer that
+          // doesn't come in time leaves the dialog as it always was
+          state = "checking-kit";
+          describeKit(offer.kit, origin)
+            .catch(() => null)
+            .then((info) => {
+              if (state !== "checking-kit") {
+                return;
+              }
+              showKit(kitBox, info);
+              ask();
+            });
+          return;
+        }
+        showKit(kitBox, null);
         ask();
         return;
       }

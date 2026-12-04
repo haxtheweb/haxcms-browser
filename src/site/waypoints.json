@@ -1,0 +1,278 @@
+{
+  "_comment": "Make's built-in supported Waypoints (https://github.com/haxtheweb/waypoint-schema). Each entry is a definition address (a native Waypoint, such as this deployment's own Surge bridge) or an inline adapter definition for a host publish-hosts.js calls straight from the page. certified names the list that vouches for it.",
+  "waypoints": [
+    {
+      "id": "surge",
+      "definition": "/api/waypoints/surge",
+      "certified": "hax.cloud"
+    },
+    {
+      "id": "github",
+      "certified": "hax.cloud",
+      "definition": {
+        "waypoint": 1,
+        "kind": "adapter",
+        "adapter": "github",
+        "identity": {
+          "name": "GitHub Pages",
+          "machineName": "github",
+          "description": "Makes a public repository named after the site in your GitHub account and turns on GitHub Pages. Needs the HAX app installed on your account.",
+          "icon": null,
+          "owner": "GitHub, Inc.",
+          "author": "HAXTheWeb",
+          "url": "https://pages.github.com/",
+          "terms": "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+          "privacy": "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement",
+          "plans": "https://github.com/pricing"
+        },
+        "capabilities": {
+          "authenticate": {
+            "available": true,
+            "methods": ["provider"]
+          },
+          "beam": {
+            "available": true,
+            "versioned": true
+          },
+          "broadcast": {
+            "available": true
+          },
+          "preview": {
+            "available": false
+          },
+          "privateBroadcast": {
+            "available": false
+          },
+          "liveRuntime": {
+            "available": false
+          },
+          "addresses": {
+            "modes": ["generated", "own-domain"]
+          },
+          "takeDown": {
+            "level": "self-serve"
+          }
+        },
+        "dataLocation": ["unknown"],
+        "visitorTracking": {
+          "tracks": false
+        },
+        "cost": "free-with-upgrades"
+      }
+    },
+    {
+      "id": "gitlab",
+      "certified": "hax.cloud",
+      "definition": {
+        "waypoint": 1,
+        "kind": "adapter",
+        "adapter": "gitlab",
+        "identity": {
+          "name": "GitLab Pages",
+          "machineName": "gitlab",
+          "description": "Makes a public GitLab project named after the site; GitLab CI then publishes it. New GitLab accounts must verify their identity before CI runs.",
+          "icon": null,
+          "owner": "GitLab Inc.",
+          "author": "HAXTheWeb",
+          "url": "https://docs.gitlab.com/user/project/pages/",
+          "terms": null,
+          "privacy": null,
+          "plans": "https://about.gitlab.com/pricing/"
+        },
+        "capabilities": {
+          "authenticate": {
+            "available": true,
+            "methods": ["provider"]
+          },
+          "beam": {
+            "available": true,
+            "versioned": true
+          },
+          "broadcast": {
+            "available": true
+          },
+          "preview": {
+            "available": false
+          },
+          "privateBroadcast": {
+            "available": false
+          },
+          "liveRuntime": {
+            "available": false
+          },
+          "addresses": {
+            "modes": ["generated", "own-domain"]
+          },
+          "takeDown": {
+            "level": "self-serve"
+          }
+        },
+        "dataLocation": ["unknown"],
+        "visitorTracking": {
+          "tracks": false
+        },
+        "cost": "free-with-upgrades"
+      }
+    },
+    {
+      "id": "codeberg",
+      "certified": "hax.cloud",
+      "definition": {
+        "waypoint": 1,
+        "kind": "adapter",
+        "adapter": "codeberg",
+        "identity": {
+          "name": "Codeberg Pages",
+          "machineName": "codeberg",
+          "description": "Makes a public Codeberg repository named after the site and publishes its pages branch at your-name.codeberg.page.",
+          "icon": null,
+          "owner": "Codeberg e.V.",
+          "author": "HAXTheWeb",
+          "url": "https://codeberg.page/",
+          "terms": null,
+          "privacy": null,
+          "plans": null
+        },
+        "capabilities": {
+          "authenticate": {
+            "available": true,
+            "methods": ["provider"]
+          },
+          "beam": {
+            "available": true,
+            "versioned": true
+          },
+          "broadcast": {
+            "available": true
+          },
+          "preview": {
+            "available": false
+          },
+          "privateBroadcast": {
+            "available": false
+          },
+          "liveRuntime": {
+            "available": false
+          },
+          "addresses": {
+            "modes": ["generated", "own-domain"]
+          },
+          "takeDown": {
+            "level": "self-serve"
+          }
+        },
+        "dataLocation": ["unknown"],
+        "visitorTracking": {
+          "tracks": false
+        },
+        "cost": "free"
+      }
+    },
+    {
+      "id": "netlify",
+      "certified": "hax.cloud",
+      "definition": {
+        "waypoint": 1,
+        "kind": "adapter",
+        "adapter": "netlify",
+        "identity": {
+          "name": "Netlify",
+          "machineName": "netlify",
+          "description": "Makes a Netlify site named after the site (or another free name) and deploys it. Your Netlify plan's limits apply.",
+          "icon": null,
+          "owner": "Netlify, Inc.",
+          "author": "HAXTheWeb",
+          "url": "https://www.netlify.com/",
+          "terms": null,
+          "privacy": null,
+          "plans": "https://www.netlify.com/pricing/"
+        },
+        "capabilities": {
+          "authenticate": {
+            "available": true,
+            "methods": ["provider"]
+          },
+          "beam": {
+            "available": false
+          },
+          "broadcast": {
+            "available": true
+          },
+          "preview": {
+            "available": false
+          },
+          "privateBroadcast": {
+            "available": false
+          },
+          "liveRuntime": {
+            "available": false
+          },
+          "addresses": {
+            "modes": ["requested-name", "own-domain"]
+          },
+          "takeDown": {
+            "level": "self-serve"
+          }
+        },
+        "dataLocation": ["unknown"],
+        "visitorTracking": {
+          "tracks": false
+        },
+        "cost": "free-with-upgrades"
+      }
+    },
+    {
+      "id": "vercel",
+      "certified": "hax.cloud",
+      "definition": {
+        "waypoint": 1,
+        "kind": "adapter",
+        "adapter": "vercel",
+        "identity": {
+          "name": "Vercel",
+          "machineName": "vercel",
+          "description": "Makes a Vercel project named after the site and deploys it to production. Vercel's Hobby plan is for personal, non-commercial use.",
+          "icon": null,
+          "owner": "Vercel Inc.",
+          "author": "HAXTheWeb",
+          "url": "https://vercel.com/",
+          "terms": null,
+          "privacy": null,
+          "plans": "https://vercel.com/pricing"
+        },
+        "capabilities": {
+          "authenticate": {
+            "available": true,
+            "methods": ["provider"]
+          },
+          "beam": {
+            "available": false
+          },
+          "broadcast": {
+            "available": true
+          },
+          "preview": {
+            "available": false
+          },
+          "privateBroadcast": {
+            "available": false
+          },
+          "liveRuntime": {
+            "available": false
+          },
+          "addresses": {
+            "modes": ["generated", "own-domain"]
+          },
+          "takeDown": {
+            "level": "self-serve"
+          }
+        },
+        "dataLocation": ["unknown"],
+        "visitorTracking": {
+          "tracks": false
+        },
+        "cost": "free-with-upgrades"
+      }
+    }
+  ]
+}

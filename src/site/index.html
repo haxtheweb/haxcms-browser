@@ -302,19 +302,17 @@
     </dialog>
     <dialog class="publish" id="publish" aria-labelledby="publish-title">
       <form id="publish-form" novalidate>
-        <h2 id="publish-title">Publish a site</h2>
+        <h2 id="publish-title">Launch a site</h2>
         <p class="publish-intro">
-          Put a site on the web for free. What gets published is the same as
-          publishing with the HAX CLI.
+          Put a site on the web. Pick where it goes, connect, and launch: what
+          gets launched is the same as publishing with the HAX CLI.
         </p>
-        <p class="publish-help publish-limit" id="publish-limit" hidden></p>
         <p class="publish-none" id="publish-offline" hidden>
-          You're offline. Publishing needs a connection; your sites are saved
-          here and can be published when you're back online.
+          You're offline. Launching needs a connection; your sites are saved
+          here and can be launched when you're back online.
         </p>
         <p class="publish-none" id="publish-none" hidden>
-          Publishing from the browser needs the publish service that runs on
-          Make (browser.hax.cloud), and this copy doesn't have one. Use
+          There is nowhere to launch to from this copy. Use
           <strong>Download site</strong> in the dashboard instead, then publish
           the folder with the HAX CLI (<code>hax site site:surge</code>).
         </p>
@@ -322,9 +320,24 @@
           <label for="publish-site">Site</label>
           <select id="publish-site" required></select>
 
-          <label for="publish-host">Publish to</label>
-          <select id="publish-host"></select>
-          <p class="publish-help" id="publish-host-about"></p>
+          <!-- every place a site can go, as cards (waypoint-cards.js); the
+            select below holds the same choice for code and tests -->
+          <fieldset class="wp-picker" id="publish-places">
+            <legend>Launch to</legend>
+            <div class="wp-cards" id="publish-cards"></div>
+          </fieldset>
+          <select
+            id="publish-host"
+            hidden
+            tabindex="-1"
+            aria-hidden="true"
+          ></select>
+
+          <section
+            class="wp-about"
+            id="publish-about"
+            aria-label="About this place"
+          ></section>
 
           <div class="publish-account-host" id="publish-account-host" hidden>
             <label for="publish-name">Name</label>
@@ -336,35 +349,37 @@
               aria-describedby="publish-name-help"
             />
             <p class="publish-help" id="publish-name-help">
-              Used for the repository, project or site name. Publishing with the
+              Used for the repository, project or site name. Launching with the
               same name again updates it.
             </p>
             <p class="publish-signed-in" id="publish-host-account">
               <span id="publish-host-account-text"></span>
-              <button type="button" id="publish-host-signout" hidden>
-                Use another account
-              </button>
             </p>
           </div>
 
-          <!-- a host that follows the Waypoint spec (the developer's word for
-            a destination; people are shown the host's own name) -->
+          <!-- a place that follows the Waypoint spec: Surge through this
+            deployment's bridge, or a host connected by its address -->
           <div class="publish-waypoint" id="publish-waypoint" hidden>
-            <label for="publish-waypoint-address">Host address</label>
-            <input
-              id="publish-waypoint-address"
-              type="text"
-              inputmode="url"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="https://sites.example.edu"
-              aria-describedby="publish-waypoint-address-help"
-            />
-            <p class="publish-help" id="publish-waypoint-address-help">
-              The web address of the host you launch to, such as one your
-              organization runs. A window opens there so you can sign in and
-              allow this. You never type a password or token here.
-            </p>
+            <div
+              class="publish-waypoint-address"
+              id="publish-waypoint-address-part"
+            >
+              <label for="publish-waypoint-address">Host address</label>
+              <input
+                id="publish-waypoint-address"
+                type="text"
+                inputmode="url"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="https://sites.example.edu"
+                aria-describedby="publish-waypoint-address-help"
+              />
+              <p class="publish-help" id="publish-waypoint-address-help">
+                The web address of the host, such as one your organization runs.
+                Connecting opens a window there so you can sign in and allow
+                this. You never type a password or token here.
+              </p>
+            </div>
 
             <label for="publish-waypoint-name">Site name</label>
             <input
@@ -374,101 +389,29 @@
               spellcheck="false"
               aria-describedby="publish-waypoint-name-help"
             />
-            <p class="publish-help" id="publish-waypoint-name-help">
-              The name becomes the site's web address on that host: 3 to 40
-              characters, a lowercase letter, then lowercase letters, numbers or
-              hyphens. Launching to a name you already have replaces what is
-              there; the earlier version can be put back on the host.
-            </p>
+            <p class="publish-help" id="publish-waypoint-name-help"></p>
           </div>
 
-          <div class="publish-surge" id="publish-surge">
-            <label for="publish-domain">Address</label>
-            <div class="publish-address">
-              <span aria-hidden="true">https://</span>
-              <input
-                id="publish-domain"
-                type="text"
-                inputmode="url"
-                autocomplete="off"
-                spellcheck="false"
-                required
-                aria-describedby="publish-domain-help"
-              />
-            </div>
-            <p class="publish-help" id="publish-domain-help">
-              Any free name ending in .surge.sh, or a domain you have pointed at
-              Surge. Publishing to the same address again replaces what is
-              there.
-            </p>
-
-            <fieldset class="publish-auth" id="publish-auth">
-              <legend>Surge account</legend>
-              <p class="publish-signed-in" id="publish-signed-in" hidden>
-                <span id="publish-signed-in-text"></span>
-                <button type="button" id="publish-forget">Use another</button>
-              </p>
-              <div id="publish-auth-choices">
-                <label class="publish-choice">
-                  <input
-                    type="radio"
-                    name="publish-auth"
-                    value="token"
-                    checked
-                  />
-                  Paste a token
-                </label>
-                <label class="publish-choice">
-                  <input type="radio" name="publish-auth" value="password" />
-                  Email and password
-                </label>
-                <div class="publish-auth-token" id="publish-auth-token">
-                  <label for="publish-token">Surge token</label>
-                  <input
-                    id="publish-token"
-                    type="password"
-                    autocomplete="off"
-                    spellcheck="false"
-                    aria-describedby="publish-token-help"
-                  />
-                  <p class="publish-help" id="publish-token-help">
-                    Make one that only works for this address with
-                    <code id="publish-token-command"
-                      >surge tokens add --domain example.surge.sh</code
-                    >.
-                  </p>
-                </div>
-                <div
-                  class="publish-auth-password"
-                  id="publish-auth-password"
-                  hidden
-                >
-                  <label for="publish-email">Email</label>
-                  <input id="publish-email" type="email" autocomplete="email" />
-                  <label for="publish-password">Password</label>
-                  <input
-                    id="publish-password"
-                    type="password"
-                    autocomplete="current-password"
-                    aria-describedby="publish-password-help"
-                  />
-                  <p class="publish-help" id="publish-password-help">
-                    Sent to Surge once to get a token, and not kept. No Surge
-                    account yet? Surge makes one for this email.
-                  </p>
-                </div>
-              </div>
-              <p class="publish-help">
-                Kept in this tab only, until you close it.
-              </p>
-            </fieldset>
+          <div class="wp-connect">
+            <button type="button" id="publish-connect">Connect</button>
+            <button type="button" id="publish-disconnect" hidden>
+              Disconnect
+            </button>
+            <a
+              id="publish-own"
+              href="https://github.com/haxtheweb/waypoint-schema"
+              target="_blank"
+              rel="noopener"
+              hidden
+              >Run your own host, or connect a custom one</a
+            >
           </div>
         </div>
         <p class="publish-status" id="publish-status" role="status"></p>
         <div class="publish-actions">
           <button type="button" id="publish-cancel">Close</button>
           <button type="submit" id="publish-submit" class="primary">
-            Publish
+            Launch
           </button>
         </div>
       </form>
@@ -507,6 +450,9 @@
           <span id="handoff-from"></span> wants to send you a site
         </h2>
         <p class="handoff-site" id="handoff-site"></p>
+        <!-- the Kit it came from, when the sender names its supplier
+          (https://github.com/haxtheweb/kit-schema) -->
+        <div class="kit-card" id="handoff-kit" hidden></div>
         <p id="handoff-details"></p>
         <p class="publish-status" id="handoff-status" role="status"></p>
         <div class="publish-actions">
@@ -571,6 +517,7 @@
     <script src="./auth.js"></script>
     <script src="./publish-hosts.js"></script>
     <script src="./publish-waypoint.js"></script>
+    <script src="./waypoint-cards.js"></script>
     <script src="./publish.js"></script>
     <script src="./accounts.js"></script>
     <script src="./offline.js"></script>
