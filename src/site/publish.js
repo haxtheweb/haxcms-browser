@@ -18,6 +18,11 @@
  * signs in through auth.js and publishes straight to them from the browser
  * (publish-hosts.js), with no size limit of ours.
  *
+ * A host that follows the Waypoint spec is always offered: it answers this
+ * page directly and needs no broker, so it works on every copy of the page
+ * (publish-waypoint.js). "Waypoint" is the developer's word for a
+ * destination; the dialog shows the host's own name and never that word.
+ *
  * shell.js creates this with HaxcmsPublish({ send, isRunning, auth }),
  * where send talks to the Worker and auth is HaxcmsAuth.
  */
@@ -185,6 +190,7 @@
     const isRunning = options.isRunning;
     const auth = options.auth;
     const hostsApi = globalThis.HaxcmsPublishHosts;
+    const waypointApi = globalThis.HaxcmsPublishWaypoint;
 
     const button = byId("publish-button");
     const dialog = byId("publish");
@@ -217,8 +223,13 @@
     const nameInput = byId("publish-name");
     const hostAccountText = byId("publish-host-account-text");
     const hostSignOut = byId("publish-host-signout");
+    const waypointPart = byId("publish-waypoint");
+    const waypointAddress = byId("publish-waypoint-address");
+    const waypointName = byId("publish-waypoint-name");
     // the hosts this page can publish to now: [{ id, label, about, provider }]
     let hosts = [];
+    // the host the person last picked in this dialog (not one it opened on)
+    let chosenHost = "";
 
     // the broker on this deployment, if there is one
     const brokerBase = new URL("/api/", globalThis.location.origin);
@@ -264,7 +275,14 @@
       cancel.disabled = value;
       hostSelect.disabled = value;
       nameInput.disabled = value;
-      submit.textContent = value ? "Publishing…" : "Publish";
+      waypointAddress.disabled = value;
+      waypointName.disabled = value;
+      showSubmit();
+    }
+
+    // "Launch" is the network's word for going live, wherever the site goes
+    function showSubmit() {
+      submit.textContent = busy ? "Launching…" : "Launch";
     }
 
     function chooseSite() {
@@ -286,7 +304,7 @@
 
     function showHostAccount() {
       const host = currentHost();
-      if (!host || host.id === "surge") {
+      if (!host || host.id === "surge" || host.id === "waypoint") {
         return;
       }
       const session = auth.session(host.provider);
@@ -305,12 +323,23 @@
 
     function chooseHost() {
       const host = currentHost();
-      const isSurge = !host || host.id === "surge";
+      const isWaypoint = !!host && host.id === "waypoint";
+      const isSurge = !isWaypoint && (!host || host.id === "surge");
       surgePart.hidden = !isSurge;
-      accountPart.hidden = isSurge;
+      accountPart.hidden = isSurge || isWaypoint;
+      waypointPart.hidden = !isWaypoint;
       limit.hidden = !(isSurge && broker && broker.maxBytes);
       hostAbout.textContent = host ? host.about : "";
-      if (!isSurge) {
+      showSubmit();
+      if (isWaypoint) {
+        const kept = waypointApi.remembered();
+        waypointName.value =
+          waypointApi.cleanName(kept.names && kept.names[siteSelect.value]) ||
+          waypointApi.suggestName(siteSelect.value);
+        if (!waypointAddress.value) {
+          waypointAddress.value = waypointApi.cleanAddress(kept.address) || "";
+        }
+      } else if (!isSurge) {
         const remembered = rememberedHosts()[siteSelect.value];
         nameInput.value =
           remembered && remembered.host === host.id && remembered.name
@@ -374,7 +403,20 @@
           });
         }
       }
-      const previousHost = hostSelect.value;
+      // a Waypoint answers this page directly: no broker and no sign-in set
+      // up on this deployment, only a connection
+      if (waypointApi && !offline) {
+        hosts.push({
+          id: "waypoint",
+          // the name of the host last launched to, once there is one
+          label:
+            String(waypointApi.remembered().name || "").slice(0, 60) ||
+            "A host you connect by address",
+          about:
+            "Launch the site at a host you connect to by its web address, such as one your organization runs. It serves a static copy, and you can add your own domain there. You keep editing here.",
+        });
+      }
+      const previousHost = chosenHost;
       hostSelect.textContent = "";
       for (const host of hosts) {
         const option = document.createElement("option");
@@ -606,10 +648,116 @@
       }
     }
 
+    // launch at a host that follows the Waypoint spec (publish-waypoint.js)
+    async function publishToWaypoint() {
+      const site = sites.find((item) => item.name === siteSelect.value);
+      const origin = waypointApi.cleanAddress(waypointAddress.value);
+      const name = waypointApi.cleanName(waypointName.value);
+      if (!site) {
+        setStatus("Pick a site to launch.", "error");
+        siteSelect.focus();
+        return;
+      }
+      if (!origin) {
+        setStatus(
+          "Enter the host's web address, like https://sites.example.edu.",
+          "error",
+        );
+        waypointAddress.focus();
+        return;
+      }
+      if (!name) {
+        setStatus(
+          "Enter a site name: 3 to 40 characters, a lowercase letter, then lowercase letters, numbers or hyphens.",
+          "error",
+        );
+        waypointName.focus();
+        return;
+      }
+      if (!waypointApi.supported()) {
+        setStatus(
+          "This browser cannot launch to that host from here. Use Download site, then send the file on the host's own pages.",
+          "error",
+        );
+        return;
+      }
+      // opened now, while the click is fresh, or the browser blocks it
+      const opened = waypointApi.openWindow();
+      if (!opened) {
+        setStatus(
+          "The browser blocked the window that host needs. Allow pop-ups for this page and try again.",
+          "error",
+        );
+        return;
+      }
+      setBusy(true);
+      try {
+        const result = await waypointApi.publish({
+          send,
+          site,
+          origin,
+          name,
+          setStatus,
+          popup: opened.popup,
+          id: opened.id,
+        });
+        let address = null;
+        try {
+          const url = new URL(result.link);
+          // only ever a link to a web page
+          address = /^https?:$/.test(url.protocol) ? url : null;
+        } catch (e) {
+          address = null;
+        }
+        if (!address) {
+          throw new Error(
+            "Launched, but " +
+              result.name +
+              " did not say where. Look at My sites on " +
+              origin +
+              ".",
+          );
+        }
+        rememberHost(site.name, "waypoint", name);
+        status.textContent = "";
+        status.dataset.state = "ready";
+        const link = document.createElement("a");
+        link.href = address.href;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = address.origin + address.pathname;
+        const manage = document.createElement("a");
+        manage.href = origin + "/";
+        manage.target = "_blank";
+        manage.rel = "noopener";
+        manage.textContent = "My sites";
+        status.append(
+          "Launched. Your site is live at ",
+          link,
+          ". To add your own domain or put back an earlier version, use ",
+          manage,
+          " at " + result.name + ".",
+        );
+      } catch (error) {
+        setStatus(String((error && error.message) || error), "error");
+      } finally {
+        try {
+          opened.popup.close();
+        } catch (e) {
+          // already gone
+        }
+        setBusy(false);
+      }
+    }
+
     async function publish(event) {
       event.preventDefault();
       const host = currentHost();
       if (busy || !host) {
+        return;
+      }
+      if (host.id === "waypoint") {
+        publishToWaypoint();
         return;
       }
       if (host.id !== "surge") {
@@ -683,7 +831,10 @@
       chooseSite();
       chooseHost();
     });
-    hostSelect.addEventListener("change", chooseHost);
+    hostSelect.addEventListener("change", () => {
+      chosenHost = hostSelect.value;
+      chooseHost();
+    });
     hostSignOut.addEventListener("click", () => {
       const host = currentHost();
       if (host && host.provider) {

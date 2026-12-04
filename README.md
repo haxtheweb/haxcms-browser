@@ -168,10 +168,32 @@ Scope and plan: [haxtheweb/issues#3341](https://github.com/haxtheweb/issues/issu
 
 - **Surge** (no setup): an address (`something.surge.sh`, or a domain you pointed at Surge) and a Surge account. The Worker packs the site into a gzipped tarball and the page sends it through the **publish broker** (`api/surge/deploy`) to the [Surge deploy API](https://surge.sh/docs/api/deploys). Surge accounts: a pasted token (`surge tokens add --domain <address>` makes one that only works for that address), or an email and password, which the broker sends to Surge once to get a token (`api/surge/token`; Surge creates the account if there is none).
 - **GitHub Pages, GitLab Pages, Codeberg Pages, Netlify, Vercel** (when the deployment has set them up): a name, and the person's account on that host, signed in with a popup. The page then publishes straight to the host's API from the browser (`src/site/publish-hosts.js`), so there is no size limit of ours. Each host's dialog note says what it makes (a public repository, a project, a site) and the host's own limits.
+- **A host you connect by address** (on every copy, with or without the publish service): a server that follows the Waypoint spec, such as one your organization runs. It builds a static copy of the site and serves it at a web address, where the person can also add their own domain. See [Launching at a host by address](#launching-at-a-host-by-address).
 
 Every host gets the same files (`src/runtime/publish.cjs`): what `hax site site:surge` publishes, with `ghpages.html` served as `index.html`, `llms-full.txt` added as the in-browser HAXcms serves it (none for private sites; a site's own file is kept), and without what only a local HAXcms needs (`build/`, `wc-registry.json`, `assets/babel*`, `node_modules`, `dist`, logs, dotfiles, symbolic links). The site itself is not changed. GitHub Pages also gets `.nojekyll`; GitLab Pages gets the site in `public/` plus a `.gitlab-ci.yml`.
 
 The host and name (or Surge address) last used are remembered for each site in this browser; a site's `CNAME` (where the CLI published it) is used first for Surge.
+
+### Launching at a host by address
+
+"Waypoint" is the developer's word for a destination a site can go to. The contract is the [Waypoint spec](https://github.com/haxtheweb/waypoint-schema) (version 1), and this page is a Workbench in its terms. People are never shown the word. The dialog shows each host's own name, and **Launch** for going live.
+
+One kind of Waypoint is a server that builds a static copy of a site and serves it at a web address. You keep editing here; launching again to the same name replaces what is there, and the host keeps earlier versions to go back to. It answers this page directly, so it needs no publish broker and is offered on every copy of the page (`src/site/publish-waypoint.js`).
+
+1. The person gives the host's address and a name for the site. The page reads the host's Waypoint definition (`/.well-known/waypoint.json`): its name, what it can do and where to call. It stops if the host cannot launch (`broadcast`) or does not sign people in with `oauth2-pkce`, if its health address says it is down, or if the packed site is over what the host accepts. Every address in the definition must be on the host's own origin.
+2. A window opens on `waypoint-callback.html`, a small page of this site, and goes on to the host's own approval page. The person signs in there if needed and presses Allow. Nobody types a password or a token into this page.
+3. The host sends the window back to `waypoint-callback.html` with a one-time code (authorization code with PKCE, no client secret), which the page exchanges for a pass that lasts fifteen minutes and only works from this page's origin.
+4. The page asks the host what this account can do now (the capabilities check) and checks the packed site against the account's own limits.
+5. It sets the name aside on the host if the person has no site of that name (`POST connect.sites`), sends the same tarball every other host gets to the host's `broadcast` endpoint, and waits on the job while the host checks the site, cleans its pages and builds it. The bar shows each step the job reports.
+6. The bar shows the site's address. The site is live.
+
+What is kept: the host's address, its name and the site name last used, in this browser. The code and the pass are never stored. The two pages talk over a `BroadcastChannel`, which only reaches pages of this origin, and the window drops its link to the page that opened it before it goes to the host. Plain http is accepted only for a host on this computer (`localhost`, `127.0.0.1`, `*.localhost`).
+
+The operator of each host decides which websites may do this: this page's origin (for example `https://browser.hax.cloud`) has to be on that host's list, or its approval page says so. A host also sets how many sites a person may have; the bar says so when an account is full.
+
+Not done yet from the spec: showing the capability icons, cost, data location, visitor tracking and take-down level; building the "Publish to" list from trust lists; beam (storing a copy and pulling it back); and taking a site down from here. This page reads a native Waypoint's definition and launches to it.
+
+To try it against a host running on your own computer, set `WAYPOINT_URL` and run `test/site.test.mjs` (see the tests near "A host that follows the Waypoint spec").
 
 ## Sign-in and cloud storage
 
