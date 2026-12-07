@@ -15,6 +15,11 @@
 // and `previewExpires` its expiry (null leaves it out; an hour from now if
 // not given). `previewKind` and `previewLive` change what the job says.
 //
+// `store: true` makes it keep copies too (capabilities.beam with
+// endpoints.beams and beam): a copy sent there is kept, listed newest first
+// and handed back as it arrived. `copyBody(name, id)` replaces what is handed
+// back (a damaged or unsafe archive), and state.beams holds what was kept.
+//
 // The approval page answers by itself (a person would sign in and press
 // Allow or Decline): `decline` makes it come back with access_denied.
 import crypto from "node:crypto";
@@ -46,6 +51,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
     polls: 0,
     previews: [],
     previewVisits: [],
+    beams: [],
   };
   const declarePreview =
     options.preview === true || options.preview === "declared";
@@ -96,7 +102,9 @@ export function startWaypoint(allowedOrigin, options = {}) {
               available: true,
               methods: options.closed ? ["token"] : ["oauth2-pkce", "token"],
             },
-            beam: { available: false },
+            beam: options.store
+              ? { available: true, versioned: true }
+              : { available: false },
             broadcast: { available: true },
             preview: { available: declarePreview },
             privateBroadcast: { available: false },
@@ -125,6 +133,11 @@ export function startWaypoint(allowedOrigin, options = {}) {
         if (listPreview) {
           definition.endpoints.preview =
             origin + "/api/v1/sites/{name}/preview";
+        }
+        if (options.store) {
+          definition.endpoints.beams = origin + "/api/v1/sites/{name}/beams";
+          definition.endpoints.beam =
+            origin + "/api/v1/sites/{name}/beams/{beam}";
         }
         if (!options.closed) {
           definition.connect = {
@@ -331,9 +344,10 @@ export function startWaypoint(allowedOrigin, options = {}) {
         json(200, { job: answer });
         return;
       }
-      const site = /^\/api\/v1\/sites\/([a-z0-9-]+)(\/[a-z-]+)?$/.exec(
-        url.pathname,
-      );
+      const site =
+        /^\/api\/v1\/sites\/([a-z0-9-]+)(\/[a-z-]+)?(?:\/([A-Za-z0-9_.-]+))?$/.exec(
+          url.pathname,
+        );
       if (!site || !state.sites.has(site[1])) {
         json(403, { error: "That site is not in your account" });
         return;
@@ -394,6 +408,53 @@ export function startWaypoint(allowedOrigin, options = {}) {
         json(202, {
           job: startJob(options.previewKind || "preview", name, result),
         });
+        return;
+      }
+      if (options.store && site[2] === "/beams" && !site[3]) {
+        if (req.method === "POST") {
+          const id = "c" + (state.beams.length + 1);
+          state.beams.push({
+            id,
+            name,
+            type: req.headers["content-type"],
+            key: req.headers["idempotency-key"],
+            created: new Date(Date.UTC(2026, 11, 1 + state.beams.length))
+              .toISOString()
+              .replace(".000", ""),
+            body,
+          });
+          json(202, { job: startJob("beam", name, { site: name, beam: id }) });
+          return;
+        }
+        if (req.method === "GET") {
+          json(200, {
+            beams: state.beams
+              .filter((kept) => kept.name === name)
+              .reverse()
+              .map((kept) => ({
+                id: kept.id,
+                created: kept.created,
+                bytes: kept.body.length,
+                live: false,
+              })),
+          });
+          return;
+        }
+      }
+      if (options.store && site[2] === "/beams" && site[3]) {
+        const kept = state.beams.find(
+          (item) => item.id === site[3] && item.name === name,
+        );
+        if (!kept || req.method !== "GET") {
+          json(404, { error: "No such copy" });
+          return;
+        }
+        const handed = options.copyBody
+          ? options.copyBody(name, kept.id, kept.body)
+          : kept.body;
+        // the allowed origin was already set above for every API answer
+        res.writeHead(200, { "content-type": "application/gzip" });
+        res.end(handed);
         return;
       }
       if (!site[2] && req.method === "GET") {

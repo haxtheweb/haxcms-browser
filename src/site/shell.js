@@ -110,6 +110,10 @@
     send,
     isRunning: () => running,
     auth,
+    // a copy pulled back from a Waypoint goes through the same import as a
+    // site from Open in HAX (handoff is made just below)
+    importSite: (zip, title) => handoff.importZip(zip, title),
+    openPage,
   });
   const accounts = globalThis.HaxcmsAccounts({
     auth,

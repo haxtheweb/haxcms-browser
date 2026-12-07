@@ -16,7 +16,11 @@
  *   approval page; the pass that comes back is kept in this tab's memory.
  *   A connected place whose definition offers a preview (capabilities and
  *   endpoints.preview) also shows Preview before Launch: a private copy
- *   opened in a new tab, which never changes what is live.
+ *   opened in a new tab, which never changes what is live. One that keeps
+ *   copies (capabilities.beam with endpoints.beams and beam) also shows
+ *   Save a copy, and lists the copies it keeps of this site, each of which
+ *   can be opened here as a new site (site-archive.js, then HAXcms's own
+ *   import through handoff.importZip). People never see "beam".
  * - Adapter: a host the page calls straight from the browser with its own
  *   code (publish-hosts.js: GitHub Pages, GitLab Pages, Codeberg Pages,
  *   Netlify, Vercel), offered when this deployment has its sign-in set up.
@@ -27,8 +31,10 @@
  * browser (localStorage), as a convenience: the place last used for each
  * site and the name used there. Never a password, token or pass.
  *
- * shell.js creates this with HaxcmsPublish({ send, isRunning, auth }),
- * where send talks to the Worker and auth is HaxcmsAuth.
+ * shell.js creates this with HaxcmsPublish({ send, isRunning, auth,
+ * importSite, openPage }), where send talks to the Worker, auth is
+ * HaxcmsAuth, importSite(zipBlob, title) is handoff.importZip (resolves the
+ * new site's name) and openPage(site, slug) opens a page in the editor.
  */
 (function () {
   "use strict";
@@ -90,6 +96,10 @@
   globalThis.HaxcmsPublish = function HaxcmsPublish(options) {
     const send = options.send;
     const isRunning = options.isRunning;
+    // a copy pulled back from a place: HAXcms's import (handoff.importZip),
+    // then the new site opened in the editor
+    const importSite = options.importSite;
+    const openPage = options.openPage;
     const auth = options.auth;
     const hostsApi = globalThis.HaxcmsPublishHosts;
     const waypointApi = globalThis.HaxcmsPublishWaypoint;
@@ -119,11 +129,16 @@
     const status = byId("publish-status");
     const submit = byId("publish-submit");
     const previewButton = byId("publish-preview");
+    const storeButton = byId("publish-store");
+    const copiesPart = byId("publish-copies");
+    const copiesButton = byId("publish-copies-show");
+    const copiesList = byId("publish-copies-list");
+    const archiveApi = globalThis.HaxcmsSiteArchive;
     const cancel = byId("publish-cancel");
 
     // the places this page can launch to now:
     // [{ id, kind: "native" | "adapter", source, provider, info, certified,
-    //    maxBytes, preview, installUrl }]
+    //    maxBytes, preview, store, installUrl }]
     let hosts = [];
     let chosen = "";
     let sites = [];
@@ -131,8 +146,8 @@
     // the place and site the name fields were last filled for: they are
     // filled again only when either changes, never over what was typed
     let filledFor = "";
-    // what a busy dialog is doing: "Launching…", "Previewing…" or
-    // "Connecting…"
+    // what a busy dialog is doing: "Launching…", "Previewing…", "Saving…",
+    // "Opening…" or "Connecting…"
     let doing = "";
     let supported = null;
 
@@ -161,6 +176,8 @@
       for (const control of [
         submit,
         previewButton,
+        storeButton,
+        copiesButton,
         siteSelect,
         cancel,
         nameInput,
@@ -173,6 +190,9 @@
       }
       for (const radio of cardList.querySelectorAll("input")) {
         radio.disabled = value;
+      }
+      for (const open of copiesList.querySelectorAll("button")) {
+        open.disabled = value;
       }
       showActions();
     }
@@ -193,9 +213,24 @@
       previewButton.textContent =
         busy && doing === "Previewing…" ? doing : "Preview";
       previewButton.disabled = busy || !ready;
+      // keeping a copy (and pulling one back) where the place offers it
+      const keeps = !!(host && host.kind === "native" && host.store && ready);
+      storeButton.hidden = !keeps;
+      storeButton.textContent =
+        busy && doing === "Saving…" ? doing : "Save a copy";
+      storeButton.disabled = busy || !ready;
+      copiesPart.hidden = !keeps;
+      if (!keeps) {
+        copiesList.textContent = "";
+      }
       connectButton.hidden = !host || ready;
       disconnectButton.hidden = !host || !ready;
-      if (host && busy && doing !== "Launching…" && doing !== "Previewing…") {
+      if (
+        host &&
+        busy &&
+        ["Launching…", "Previewing…", "Saving…", "Opening…"].indexOf(doing) ===
+          -1
+      ) {
         connectButton.textContent = doing;
       } else if (host) {
         connectButton.textContent =
@@ -335,6 +370,7 @@
             certified: "",
             maxBytes: found.maxBytes,
             preview: found.preview,
+            store: found.store,
           };
         } catch (e) {
           // not answering now: offer the empty card
@@ -408,6 +444,7 @@
                 certified: String(entry.certified || ""),
                 maxBytes: found.maxBytes,
                 preview: found.preview,
+                store: found.store,
               });
             } catch (e) {
               // not set up on this copy (Surge needs this deployment's
@@ -553,9 +590,11 @@
             info: found.info,
             maxBytes: found.maxBytes,
             preview: found.preview,
+            store: found.store,
           });
         } else {
           host.preview = found.preview;
+          host.store = found.store;
         }
         setStatus("Connected to " + found.name + ".", "ready");
       } catch (error) {
@@ -749,6 +788,157 @@
       }
     }
 
+    // Save a copy at a place that keeps them: stored there, never live.
+    async function storeAtWaypoint() {
+      const host = currentHost();
+      if (
+        busy ||
+        !host ||
+        host.kind !== "native" ||
+        !host.store ||
+        !isConnected(host) ||
+        !siteSelect.value
+      ) {
+        return;
+      }
+      const site = sites.find((item) => item.name === siteSelect.value);
+      const name = waypointSiteName();
+      if (!name) {
+        return;
+      }
+      setBusy(true, "Saving…");
+      setStatus("Getting ready to save a copy…", "busy");
+      let saved = false;
+      try {
+        const result = await waypointApi.store({
+          send,
+          site,
+          source: host.source,
+          name,
+          setStatus,
+        });
+        rememberHost(site.name, host.id, name);
+        setStatus(
+          "Saved a copy at " +
+            result.name +
+            ". Nothing went live; launch when you're ready.",
+          "ready",
+        );
+        saved = true;
+      } catch (error) {
+        setStatus(String((error && error.message) || error), "error");
+      } finally {
+        setBusy(false);
+        showHost(true);
+      }
+      if (saved) {
+        await listCopies(true);
+      }
+    }
+
+    function copyDate(value) {
+      const when = new Date(value);
+      return isNaN(when.getTime())
+        ? String(value || "")
+        : when.toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short",
+          });
+    }
+
+    // the copies the picked place keeps of this site, each with Open
+    async function listCopies(quiet) {
+      const host = currentHost();
+      if (busy || !host || !host.store || !isConnected(host)) {
+        return;
+      }
+      const name = waypointSiteName();
+      if (!name) {
+        return;
+      }
+      copiesList.textContent = "";
+      if (!quiet) {
+        setStatus(
+          "Asking " + host.info.name + " which copies it keeps…",
+          "busy",
+        );
+      }
+      try {
+        const found = await waypointApi.copies({ source: host.source, name });
+        if (!found.length) {
+          const none = document.createElement("li");
+          none.textContent = "No copies of " + name + " kept there yet.";
+          copiesList.append(none);
+        }
+        for (const copy of found) {
+          const item = document.createElement("li");
+          const when = copyDate(copy.created);
+          const about = document.createElement("span");
+          about.textContent =
+            when +
+            (copy.bytes ? ", " + formatBytes(copy.bytes) : "") +
+            (copy.live ? " (live now)" : "") +
+            (copy.note ? ": " + copy.note : "");
+          const open = document.createElement("button");
+          open.type = "button";
+          open.textContent = "Open in Make";
+          open.setAttribute("aria-label", "Open the copy from " + when);
+          open.addEventListener("click", () => openCopy(name, copy, when));
+          item.append(about, " ", open);
+          copiesList.append(item);
+        }
+        if (!quiet) {
+          setStatus("", "");
+        }
+      } catch (error) {
+        setStatus(String((error && error.message) || error), "error");
+      }
+    }
+
+    // Pull a kept copy back as a new site here: the host's archive is
+    // unpacked and checked in this page (site-archive.js), then goes through
+    // HAXcms's own import, as a site from Open in HAX does. Nothing the
+    // place keeps is changed.
+    async function openCopy(name, copy, when) {
+      const host = currentHost();
+      if (busy || !host || !host.store || !isConnected(host)) {
+        return;
+      }
+      if (!isRunning() || typeof importSite !== "function" || !archiveApi) {
+        setStatus("HAX is still starting. Try again in a moment.", "error");
+        return;
+      }
+      setBusy(true, "Opening…");
+      setStatus("Getting the copy from " + when + "…", "busy");
+      try {
+        const body = await waypointApi.fetchCopy({
+          source: host.source,
+          name,
+          id: copy.id,
+          maxBytes: archiveApi.LIMITS.bytes,
+        });
+        setStatus("Checking the copy…", "busy");
+        const unpacked = await archiveApi.tarGzToZip(body);
+        setStatus("Opening the copy as a new site…", "busy");
+        const made = await importSite(unpacked.zip, name);
+        setStatus(
+          "Opened the copy from " + when + " as " + made + ".",
+          "ready",
+        );
+        dialog.close();
+        if (typeof openPage === "function") {
+          openPage(made, "");
+        }
+      } catch (error) {
+        setStatus(String((error && error.message) || error), "error");
+      } finally {
+        setBusy(false);
+        if (dialog.open) {
+          showHost(true);
+        }
+      }
+    }
+
     // launch to a Waypoint this tab is connected to (publish-waypoint.js)
     async function launchToWaypoint(host) {
       const site = sites.find((item) => item.name === siteSelect.value);
@@ -804,11 +994,12 @@
       }
     });
     form.addEventListener("submit", launch);
-    // with Preview and Launch both offered, Enter in a field picks neither
+    // with Preview or Save a copy offered beside Launch, Enter in a field
+    // picks none of them
     form.addEventListener("keydown", (event) => {
       if (
         event.key === "Enter" &&
-        !previewButton.hidden &&
+        (!previewButton.hidden || !storeButton.hidden) &&
         event.target &&
         event.target.tagName === "INPUT"
       ) {
@@ -822,6 +1013,8 @@
     });
     connectButton.addEventListener("click", connect);
     previewButton.addEventListener("click", previewAtWaypoint);
+    storeButton.addEventListener("click", storeAtWaypoint);
+    copiesButton.addEventListener("click", () => listCopies(false));
     disconnectButton.addEventListener("click", disconnect);
     cancel.addEventListener("click", () => dialog.close());
     dialog.addEventListener("cancel", (event) => {
