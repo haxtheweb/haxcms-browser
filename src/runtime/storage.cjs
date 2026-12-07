@@ -36,12 +36,15 @@ class DirectoryStorage {
    * @param {object} options.path    posix path module
    * @param {object} options.handle  FileSystemDirectoryHandle to mirror to
    * @param {string} options.root    folder in the volume to mirror
+   * @param {string[]} [options.skipTop] names directly under root that are
+   *   never mirrored either way (the private config's tmp/ and cache/)
    */
-  constructor({ fs, path, handle, root }) {
+  constructor({ fs, path, handle, root, skipTop }) {
     this.fs = fs;
     this.path = path;
     this.handle = handle;
     this.root = root;
+    this.skipTop = new Set(Array.isArray(skipTop) ? skipTop : []);
     // relative path -> { size, mtimeMs (in the volume), disk (lastModified on the handle) }
     this.files = new Map();
     // relative paths of the folders both sides have
@@ -93,7 +96,7 @@ class DirectoryStorage {
 
   async walkHandle(dir, prefix, visit) {
     for await (const [name, entry] of dir.entries()) {
-      if (SKIP.has(name)) {
+      if (SKIP.has(name) || (!prefix && this.skipTop.has(name))) {
         continue;
       }
       const relative = prefix ? prefix + "/" + name : name;
@@ -114,7 +117,7 @@ class DirectoryStorage {
         ? this.path.join(this.root, relativeDir)
         : this.root;
       for (const name of this.fs.readdirSync(absoluteDir)) {
-        if (SKIP.has(name)) {
+        if (SKIP.has(name) || (!relativeDir && this.skipTop.has(name))) {
           continue;
         }
         const relative = relativeDir ? relativeDir + "/" + name : name;

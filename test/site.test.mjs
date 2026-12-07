@@ -609,6 +609,61 @@ test("sites are saved in the browser and are still there after a reload", async 
   assert.match(page, /Saved from the smoke test/);
 });
 
+// haxtheweb/issues#3447: HAXcms's own config (settings, plugin records,
+// per-site private data) is kept in this deploy's private store, never in the
+// folder the sites are kept in, and comes back after a reload
+test("the private config is kept apart from the sites and survives a reload", async () => {
+  const save = await frame.evaluate(async () => {
+    const s = globalThis.appSettings;
+    const response = await fetch("system/api/v1/configuration/media", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer " + s.jwt,
+        "x-haxcms-user-token": s.userToken,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ jpegQuality: 55 }),
+    });
+    return response.status;
+  });
+  assert.equal(save, 200);
+  const privateFiles = await listFolder(host, ".haxcms-private-config");
+  assert.ok(privateFiles.includes(".isHAXcmsConfig"), privateFiles.join(", "));
+  assert.ok(
+    privateFiles.includes("settings/media.json"),
+    privateFiles.join(", "),
+  );
+  // transient folders are not kept
+  assert.deepEqual(
+    privateFiles.filter((file) => /^(tmp|cache)\//.test(file)),
+    [],
+  );
+  // and nothing of it is in the sites store
+  const sitesFiles = await listFolder(host, "haxcms-sites");
+  assert.deepEqual(
+    sitesFiles.filter((file) =>
+      /(^|\/)(media\.json|\.isHAXcmsConfig)$/.test(file),
+    ),
+    [],
+  );
+
+  await host.reload({ waitUntil: "load" });
+  frame = await waitReady(host);
+  mount = new URL(frame.url()).pathname;
+  const quality = await frame.evaluate(async () => {
+    const s = globalThis.appSettings;
+    const response = await fetch("system/api/v1/configuration/media", {
+      headers: {
+        authorization: "Bearer " + s.jwt,
+        "x-haxcms-user-token": s.userToken,
+      },
+    });
+    const body = await response.json();
+    return body.data.jpegQuality;
+  });
+  assert.equal(quality, 55);
+});
+
 test("browser storage works where a directory handle cannot be sent to a Worker (WebKit)", async () => {
   // WebKit (Safari, every iOS browser) has no folder picker and refuses to
   // send a FileSystemHandle to a Worker. Its own storage and locks, so this

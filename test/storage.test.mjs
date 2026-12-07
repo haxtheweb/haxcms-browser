@@ -144,3 +144,40 @@ test("refresh picks up what another program changed in the folder", async () => 
   assert.deepEqual(await storage.flush(), { written: 0, removed: 0 });
   assert.deepEqual(handle.writes, []);
 });
+
+test("skipTop keeps named top-level folders out in both directions", async () => {
+  const handle = new FakeDirectoryHandle();
+  const fs = createFsFromVolume(new Volume());
+  const root = "/home/.haxcmsconfig";
+  fs.mkdirSync(root + "/tmp", { recursive: true });
+  fs.mkdirSync(root + "/settings", { recursive: true });
+  fs.mkdirSync(root + "/user/tmp", { recursive: true });
+  fs.writeFileSync(root + "/tmp/upload.bin", "x");
+  fs.writeFileSync(root + "/settings/media.json", "{}");
+  fs.writeFileSync(root + "/user/tmp/kept.txt", "nested tmp is not top level");
+  const storage = new DirectoryStorage({
+    fs,
+    path: path.posix,
+    handle,
+    root,
+    skipTop: ["tmp", "cache"],
+  });
+  await storage.flush();
+  const tree = handle.tree();
+  assert.equal(tree["tmp/upload.bin"], undefined);
+  assert.equal(tree["settings/media.json"], "{}");
+  assert.equal(tree["user/tmp/kept.txt"], "nested tmp is not top level");
+  // and a tmp/ already on the handle is not loaded back
+  const fresh = createFsFromVolume(new Volume());
+  const again = new DirectoryStorage({
+    fs: fresh,
+    path: path.posix,
+    handle,
+    root,
+    skipTop: ["tmp", "cache"],
+  });
+  await handle.getDirectoryHandle("tmp", { create: true });
+  await again.load();
+  assert.equal(fresh.existsSync(root + "/tmp"), false);
+  assert.equal(fresh.existsSync(root + "/settings/media.json"), true);
+});

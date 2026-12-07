@@ -141,6 +141,70 @@ function unavailableModules() {
   return Array.from(new Set(stubbed.concat(loaded))).sort();
 }
 
+// The private config cascade for this deploy (haxtheweb/issues#3447 step 3):
+// HAXcms's own _config (settings, plugin records, per-site private data under
+// siteData/<uuid>, user skeletons and files) lives in this origin's private
+// file system, never in the folder or cloud storage the sites are kept in,
+// so it is never published, shared or committed with them. haxcms-nodejs
+// makes its config at <homedir>/.haxcmsconfig in this runtime (os shim:
+// homedir is /home); a site store name can never start with "." (see
+// BROWSER_STORE_NAME), so the private store can't be picked for sites.
+const PRIVATE_CONFIG_STORE = ".haxcms-private-config";
+const PRIVATE_CONFIG_ROOT = "/home/.haxcmsconfig";
+// transient folders of the config, never kept
+const PRIVATE_CONFIG_SKIP = ["tmp", "cache"];
+
+async function privateConfigHandle() {
+  const storageManager = globalThis.navigator && globalThis.navigator.storage;
+  if (!storageManager || typeof storageManager.getDirectory !== "function") {
+    return null;
+  }
+  const root = await storageManager.getDirectory();
+  return root.getDirectoryHandle(PRIVATE_CONFIG_STORE, { create: true });
+}
+
+// handle -> volume before haxcms-nodejs boots, so it finds its saved config
+// instead of making a new one. A copy without the config marker (a save cut
+// short before the first flush finished) is dropped: haxcms-nodejs then makes
+// a fresh config, as on a first visit.
+async function loadPrivateConfig() {
+  let handle = null;
+  try {
+    handle = await privateConfigHandle();
+  } catch {
+    return null;
+  }
+  if (!handle) {
+    return null;
+  }
+  const storage = new DirectoryStorage({
+    fs,
+    path,
+    handle,
+    root: PRIVATE_CONFIG_ROOT,
+    skipTop: PRIVATE_CONFIG_SKIP,
+  });
+  const loaded = await storage.load();
+  if (
+    loaded.files > 0 &&
+    !fs.existsSync(path.join(PRIVATE_CONFIG_ROOT, ".isHAXcmsConfig"))
+  ) {
+    fs.rmSync(PRIVATE_CONFIG_ROOT, { recursive: true, force: true });
+    return new DirectoryStorage({
+      fs,
+      path,
+      handle,
+      root: PRIVATE_CONFIG_ROOT,
+      skipTop: PRIVATE_CONFIG_SKIP,
+    });
+  }
+  if (loaded.files === 0) {
+    // nothing saved yet: let haxcms-nodejs make the folder itself
+    fs.rmSync(PRIVATE_CONFIG_ROOT, { recursive: true, force: true });
+  }
+  return storage;
+}
+
 function sitesFolder() {
   const HAXCMS = requireBooted();
   return path.join(HAXCMS.HAXCMS_ROOT, HAXCMS.sitesDirectory);
@@ -295,6 +359,10 @@ const handlers = {
     for (const dir of [haxcmsRoot, "/home", "/tmp"]) {
       volume.mkdirSync(dir, { recursive: true });
     }
+    // the private config comes back before haxcms-nodejs looks for it
+    // only when the person keeps their sites somewhere: a visit that keeps
+    // nothing keeps no config either
+    const privateConfig = storage ? await loadPrivateConfig() : null;
     process.env.HAXCMS_ROOT = haxcmsRoot + "/";
     process.env.HAXCMS_EMBEDDED = "1";
     process.env.HAXCMS_DISABLE_JWT_CHECKS = "true";
@@ -329,6 +397,20 @@ const handlers = {
     }
     state.app = appModule.app;
     state.HAXCMS = HAXCMS;
+    // kept only when haxcms-nodejs used the folder it was loaded into; then
+    // saved right away, so a first visit's config survives a reload
+    state.privateConfig = null;
+    if (privateConfig && HAXCMS.configDirectory === PRIVATE_CONFIG_ROOT) {
+      try {
+        await privateConfig.flush();
+        state.privateConfig = privateConfig;
+      } catch (e) {
+        console.error(
+          "[haxcms-browser] private config not saved: " +
+            String((e && e.message) || e),
+        );
+      }
+    }
     let loaded = null;
     const handle = await handleFor(storage);
     if (handle) {
@@ -339,6 +421,7 @@ const handlers = {
       loaded,
       mode: HAXCMS.runtimeServerMode || "multisite",
       bootMs: Math.round(performance.now() - start),
+      privateConfig: !!state.privateConfig,
       unavailable: unavailableModules(),
     };
   },
@@ -407,9 +490,17 @@ const handlers = {
     let bytes = response.body;
     let saveFailed = null;
     const verb = String(method || "GET").toUpperCase();
-    if (state.storage && READ_ONLY_METHODS.indexOf(verb) === -1) {
+    if (
+      (state.storage || state.privateConfig) &&
+      READ_ONLY_METHODS.indexOf(verb) === -1
+    ) {
       try {
-        await state.storage.flush();
+        if (state.storage) {
+          await state.storage.flush();
+        }
+        if (state.privateConfig) {
+          await state.privateConfig.flush();
+        }
       } catch (e) {
         // the change exists in memory but not in the folder: do not let the
         // caller believe it was saved
