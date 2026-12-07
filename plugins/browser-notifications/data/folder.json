@@ -1,0 +1,33 @@
+{
+  "tips": [
+    {
+      "uuid": "2ce035c0-be67-49e5-8718-eb581dcf031d",
+      "slug": "save-to-a-folder",
+      "kind": "tip",
+      "type": "1d0d9f37-8a0d-4b35-98c5-5a2612df1370",
+      "label": "Keep your sites in a folder on your computer",
+      "description": "Sites start out saved in this browser. Open This browser at the top of the page and choose Save to a folder: every save then goes to plain files in a folder you pick.",
+      "visual": {
+        "mode": "screenshot",
+        "file": "save-to-folder.webp",
+        "alt": "The panel under This browser in the top bar: where your sites are saved, with Save to a folder and Save to the cloud",
+        "capture": {
+          "steps": [
+            {
+              "frameClick": "Skip tour"
+            },
+            {
+              "click": "#details-button"
+            },
+            {
+              "waitFor": "#folder-button"
+            },
+            {
+              "pause": 600
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
