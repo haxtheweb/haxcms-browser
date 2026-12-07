@@ -316,8 +316,10 @@ function snapshot() {
   for (const id of fs.existsSync(shipped) ? fs.readdirSync(shipped) : []) {
     addPlugin(path.join(shipped, id));
   }
+  // lib's data files: JSON and YAML, and markup it reads in whole
+  // (viewTransitions.html, haxcms-nodejs#414)
   for (const name of fs.readdirSync(path.join(SRC, "lib"))) {
-    if (/\.(json|ya?ml)$/.test(name)) {
+    if (/\.(json|ya?ml|html)$/.test(name)) {
       add(path.join(SRC, "lib", name));
     }
   }
