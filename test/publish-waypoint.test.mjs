@@ -218,6 +218,8 @@ test("Preview is offered only when the definition declares it and lists where", 
   for (const preview of [
     "https://labs.example.edu/api/v1/sites/{name}/broadcast",
     "https://labs.example.edu/api/v1/sites/name/broadcast",
+    "https://LABS.example.edu:443/api/v1/sites/{name}/broadcast",
+    "https://labs.example.edu/api/v1/./sites/{name}/broadcast",
   ]) {
     await assert.rejects(
       describeWith((body) => {

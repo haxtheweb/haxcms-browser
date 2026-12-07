@@ -362,11 +362,18 @@
       found[key] = String(from[key]);
     }
     // a preview address that is the launch address would put a preview live
-    const filled = (template) =>
-      String(template || "")
+    // compared as parsed addresses, so case, a default port or ./ can't hide it
+    const filled = (template) => {
+      const text = String(template || "")
         .replace("{name}", "name")
         .replace("{id}", "id")
         .replace("{beam}", "beam");
+      try {
+        return new URL(text).href;
+      } catch (error) {
+        return text;
+      }
+    };
     if (found.preview && filled(found.preview) === filled(found.broadcast)) {
       throw new Error(name + " gave an answer this page cannot use.");
     }
