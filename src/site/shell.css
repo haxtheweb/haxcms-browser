@@ -1101,3 +1101,13 @@ body > a.skip-link[href]:focus {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+/* the Future Traveler's era: a small nod on the buttons that publish and
+   save. The network bar sets --hax-traveler-era-accent on the page while he is
+   away from today (and removes it for today), so today shows nothing extra */
+.bar button.primary,
+.publish button.primary,
+#folder-button,
+#cloud-button {
+  box-shadow: inset 0 -3px 0 var(--hax-traveler-era-accent, transparent);
+}
