@@ -16,7 +16,12 @@
  *    on waypoint-callback.html and comes back to it; the two pages talk over
  *    a BroadcastChannel, which only reaches pages of this origin;
  * 3. on Launch, what this account can do now (the capabilities check), then
- *    the site, to its broadcast address.
+ *    the site, to its broadcast address;
+ * 4. on Preview, where the place offers one (capabilities.preview and
+ *    endpoints.preview), the same checks, then the site to its preview
+ *    address. A preview is a private copy: it never changes what is live.
+ *    Its address is opened in a new tab only when it is https (plain http
+ *    only on this computer) on the place's own host or a name under it.
  *
  * Nobody types a secret into this page. The pass a place hands back is kept
  * in this tab's memory only (passes, below): never stored or logged, gone
@@ -332,6 +337,10 @@
       [body.endpoints, "jobs", true],
       [body.status || {}, "health", true],
     ];
+    // offered only when the definition both declares it and lists where
+    if (info.can.preview && body.endpoints.preview) {
+      wanted.push([body.endpoints, "preview", true]);
+    }
     for (const [from, key, required] of wanted) {
       if (!required && (from[key] === undefined || from[key] === null)) {
         continue;
@@ -352,16 +361,92 @@
       }
       found[key] = String(from[key]);
     }
+    // a preview address that is the launch address would put a preview live
+    // compared as parsed addresses, so case, a default port or ./ can't hide it
+    const filled = (template) => {
+      const text = String(template || "")
+        .replace("{name}", "name")
+        .replace("{id}", "id")
+        .replace("{beam}", "beam");
+      try {
+        return new URL(text).href;
+      } catch (error) {
+        return text;
+      }
+    };
+    if (found.preview && filled(found.preview) === filled(found.broadcast)) {
+      throw new Error(name + " gave an answer this page cannot use.");
+    }
     return {
       name,
       source: address,
       origin,
       info,
       endpoints: found,
+      preview: !!found.preview,
       // what anyone gets without signing in; the account's own limits come
       // from the capabilities check
       maxBytes: Number(body.limits && body.limits.siteBytes) || 0,
     };
+  }
+
+  // A preview's address, if this page may open it: https (plain http only on
+  // this computer), with no user name or password, on the host the
+  // definition came from or a name under it (previews often get their own
+  // name, such as site.preview.host.example), on the same port. "" if not.
+  function previewLink(value, origin) {
+    let url;
+    let home;
+    try {
+      url = new URL(String(value));
+      home = new URL(String(origin));
+    } catch (e) {
+      return "";
+    }
+    const local = (host) =>
+      host === "localhost" || host === "127.0.0.1" || /\.localhost$/.test(host);
+    if (
+      url.username ||
+      url.password ||
+      url.port !== home.port ||
+      url.protocol !== home.protocol ||
+      !(
+        url.protocol === "https:" ||
+        (url.protocol === "http:" && local(url.hostname))
+      ) ||
+      !(
+        url.hostname === home.hostname ||
+        url.hostname.endsWith("." + home.hostname)
+      )
+    ) {
+      return "";
+    }
+    return url.href;
+  }
+
+  // when a preview stops working, as a sentence: "It works until …." or
+  // "It has already expired.", or "" if not given or not a date
+  function expiryNote(value, now) {
+    if (typeof value !== "string" || !value) {
+      return "";
+    }
+    const when = new Date(value);
+    if (isNaN(when.getTime())) {
+      return "";
+    }
+    if (when.getTime() <= (typeof now === "number" ? now : Date.now())) {
+      return "It has already expired.";
+    }
+    let text;
+    try {
+      text = when.toLocaleString(undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+    } catch (e) {
+      text = when.toString();
+    }
+    return "It works until " + text + ".";
   }
 
   // Is the host up? Asked before anything is packed or anyone signs in.
@@ -515,7 +600,7 @@
         ),
       );
     }
-    return current.result || {};
+    return current;
   }
 
   // The window the approval happens in. Call this in the click handler,
@@ -638,15 +723,19 @@
   }
 
   /**
-   * Launch one site to a Waypoint this tab is connected to.
-   * ctx: { send, site: { name }, source, name, setStatus }. Resolves with
-   * { link, name }: the site's address and what the host calls itself.
+   * Send one site to a Waypoint this tab is connected to: to its broadcast
+   * address (kind "broadcast", goes live) or its preview address (kind
+   * "preview", a private copy). Resolves with
+   * { waypoint, result, authorization }: the job's result once done.
    */
-  async function launch(ctx) {
+  async function sendSite(ctx, kind) {
     const { send, site, source, name, setStatus } = ctx;
     const waypoint = await describe(source);
     if (!connected(waypoint.source)) {
       throw new Error("Connect to " + waypoint.name + " first.");
+    }
+    if (kind === "preview" && !waypoint.preview) {
+      throw new Error(waypoint.name + " does not offer a preview.");
     }
     const authorization = "Bearer " + passes[waypoint.source].token;
     await checkHealth(waypoint);
@@ -740,10 +829,7 @@
     );
     const sent = await answer(
       await fetch(
-        waypoint.endpoints.broadcast.replace(
-          "{name}",
-          encodeURIComponent(name),
-        ),
+        waypoint.endpoints[kind].replace("{name}", encodeURIComponent(name)),
         {
           method: "POST",
           headers: {
@@ -757,12 +843,49 @@
       waypoint.name + " did not accept the site",
     );
     // the host checks the site, cleans the pages and builds it
-    const result = await waitFor(
+    const done = await waitFor(
       waypoint,
       authorization,
       sent.job,
-      waypoint.name + " is checking and building the site…",
+      waypoint.name +
+        (kind === "preview"
+          ? " is checking and building a preview…"
+          : " is checking and building the site…"),
       setStatus,
+    );
+    // a job of another kind than asked for is not taken as this one; a
+    // preview's job must say it is one
+    if (
+      done &&
+      (kind === "preview"
+        ? done.kind !== "preview"
+        : typeof done.kind === "string" && done.kind !== kind)
+    ) {
+      throw new Error(waypoint.name + " gave an answer this page cannot use.");
+    }
+    if (
+      kind === "preview" &&
+      done &&
+      done.result &&
+      done.result.live === true
+    ) {
+      throw new Error(
+        waypoint.name + " launched the site instead of previewing it.",
+      );
+    }
+    return { waypoint, result: (done && done.result) || {}, authorization };
+  }
+
+  /**
+   * Launch one site to a Waypoint this tab is connected to.
+   * ctx: { send, site: { name }, source, name, setStatus }. Resolves with
+   * { link, name }: the site's address and what the host calls itself.
+   */
+  async function launch(ctx) {
+    const { name } = ctx;
+    const { waypoint, result, authorization } = await sendSite(
+      ctx,
+      "broadcast",
     );
     let link = result && typeof result.url === "string" ? result.url : "";
     if (!link) {
@@ -776,6 +899,22 @@
       link = String((live.site && live.site.url) || "");
     }
     return { link, name: waypoint.name, origin: waypoint.origin };
+  }
+
+  /**
+   * Preview one site at a Waypoint this tab is connected to, where it
+   * offers that: a private copy, never what is live. ctx as for launch().
+   * Resolves with { link, expires, name }: the preview's address if this
+   * page may open it (previewLink), else "", and when it stops working as
+   * a sentence (expiryNote), else "".
+   */
+  async function preview(ctx) {
+    const { waypoint, result } = await sendSite(ctx, "preview");
+    return {
+      link: previewLink(result && result.url, waypoint.origin),
+      expires: expiryNote(result && result.expires),
+      name: waypoint.name,
+    };
   }
 
   // connect if needed, then launch: the old one-step call
@@ -808,6 +947,9 @@
     disconnect,
     connect,
     launch,
+    preview,
+    previewLink,
+    expiryNote,
     publish,
   };
 

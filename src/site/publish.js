@@ -14,6 +14,9 @@
  *   is one, through this deployment's own bridge (api/waypoints/surge.js),
  *   as is any host connected by address. Connecting opens the place's own
  *   approval page; the pass that comes back is kept in this tab's memory.
+ *   A connected place whose definition offers a preview (capabilities and
+ *   endpoints.preview) also shows Preview before Launch: a private copy
+ *   opened in a new tab, which never changes what is live.
  * - Adapter: a host the page calls straight from the browser with its own
  *   code (publish-hosts.js: GitHub Pages, GitLab Pages, Codeberg Pages,
  *   Netlify, Vercel), offered when this deployment has its sign-in set up.
@@ -115,11 +118,12 @@
     const waypointNameHelp = byId("publish-waypoint-name-help");
     const status = byId("publish-status");
     const submit = byId("publish-submit");
+    const previewButton = byId("publish-preview");
     const cancel = byId("publish-cancel");
 
     // the places this page can launch to now:
     // [{ id, kind: "native" | "adapter", source, provider, info, certified,
-    //    maxBytes, installUrl }]
+    //    maxBytes, preview, installUrl }]
     let hosts = [];
     let chosen = "";
     let sites = [];
@@ -127,7 +131,8 @@
     // the place and site the name fields were last filled for: they are
     // filled again only when either changes, never over what was typed
     let filledFor = "";
-    // what a busy dialog is doing: "Launching…" or "Connecting…"
+    // what a busy dialog is doing: "Launching…", "Previewing…" or
+    // "Connecting…"
     let doing = "";
     let supported = null;
 
@@ -155,6 +160,7 @@
       doing = value ? label || "Launching…" : "";
       for (const control of [
         submit,
+        previewButton,
         siteSelect,
         cancel,
         nameInput,
@@ -177,9 +183,19 @@
       const ready = isConnected(host);
       submit.textContent = busy && doing === "Launching…" ? doing : "Launch";
       submit.disabled = busy || !ready;
+      // Preview only where the place offers it, once connected
+      previewButton.hidden = !(
+        host &&
+        host.kind === "native" &&
+        host.preview &&
+        ready
+      );
+      previewButton.textContent =
+        busy && doing === "Previewing…" ? doing : "Preview";
+      previewButton.disabled = busy || !ready;
       connectButton.hidden = !host || ready;
       disconnectButton.hidden = !host || !ready;
-      if (host && busy && doing !== "Launching…") {
+      if (host && busy && doing !== "Launching…" && doing !== "Previewing…") {
         connectButton.textContent = doing;
       } else if (host) {
         connectButton.textContent =
@@ -318,6 +334,7 @@
             info: found.info,
             certified: "",
             maxBytes: found.maxBytes,
+            preview: found.preview,
           };
         } catch (e) {
           // not answering now: offer the empty card
@@ -390,6 +407,7 @@
                 info: found.info,
                 certified: String(entry.certified || ""),
                 maxBytes: found.maxBytes,
+                preview: found.preview,
               });
             } catch (e) {
               // not set up on this copy (Surge needs this deployment's
@@ -534,7 +552,10 @@
             source: found.source,
             info: found.info,
             maxBytes: found.maxBytes,
+            preview: found.preview,
           });
+        } else {
+          host.preview = found.preview;
         }
         setStatus("Connected to " + found.name + ".", "ready");
       } catch (error) {
@@ -629,9 +650,8 @@
       }
     }
 
-    // launch to a Waypoint this tab is connected to (publish-waypoint.js)
-    async function launchToWaypoint(host) {
-      const site = sites.find((item) => item.name === siteSelect.value);
+    // the site name typed for a Waypoint, or null after saying what is wrong
+    function waypointSiteName() {
       const name = waypointApi.cleanName(waypointName.value);
       if (!name) {
         setStatus(
@@ -639,6 +659,101 @@
           "error",
         );
         waypointName.focus();
+      }
+      return name;
+    }
+
+    // Preview at a Waypoint that offers it: a private copy in a new tab.
+    // The tab is opened here, in the click, or the browser blocks it; it is
+    // cut off from this page before it goes anywhere, and only sent to an
+    // address previewLink allows. What is live is never changed.
+    async function previewAtWaypoint() {
+      const host = currentHost();
+      if (
+        busy ||
+        !host ||
+        host.kind !== "native" ||
+        !host.preview ||
+        !isConnected(host) ||
+        !siteSelect.value
+      ) {
+        return;
+      }
+      const site = sites.find((item) => item.name === siteSelect.value);
+      const name = waypointSiteName();
+      if (!name) {
+        return;
+      }
+      let tab = null;
+      try {
+        tab = globalThis.open("", "_blank");
+      } catch (e) {
+        tab = null;
+      }
+      if (tab) {
+        try {
+          tab.opener = null;
+          tab.document.title = "Preview";
+          tab.document.body.textContent = "Getting the preview ready…";
+        } catch (e) {
+          // a blank tab is enough
+        }
+      }
+      const closeTab = () => {
+        if (tab) {
+          try {
+            tab.close();
+          } catch (e) {
+            // already gone
+          }
+        }
+      };
+      setBusy(true, "Previewing…");
+      setStatus("Getting ready to preview…", "busy");
+      try {
+        const result = await waypointApi.preview({
+          send,
+          site,
+          source: host.source,
+          name,
+          setStatus,
+        });
+        if (!result.link) {
+          closeTab();
+          throw new Error(
+            result.name +
+              " made a preview, but at an address this page does not open.",
+          );
+        }
+        // the person may have closed the waiting tab: then the link below
+        // is enough
+        if (tab && !tab.closed) {
+          tab.location.replace(result.link);
+        }
+        const url = new URL(result.link);
+        status.textContent = "";
+        status.dataset.state = "ready";
+        status.append(
+          "Preview ready at ",
+          anchor(url.href, url.origin + url.pathname),
+          ". ",
+          result.expires ? result.expires + " " : "",
+          "The host keeps a preview separate from the live site.",
+        );
+      } catch (error) {
+        closeTab();
+        setStatus(String((error && error.message) || error), "error");
+      } finally {
+        setBusy(false);
+        showHost(true);
+      }
+    }
+
+    // launch to a Waypoint this tab is connected to (publish-waypoint.js)
+    async function launchToWaypoint(host) {
+      const site = sites.find((item) => item.name === siteSelect.value);
+      const name = waypointSiteName();
+      if (!name) {
         return;
       }
       setBusy(true);
@@ -689,12 +804,24 @@
       }
     });
     form.addEventListener("submit", launch);
+    // with Preview and Launch both offered, Enter in a field picks neither
+    form.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Enter" &&
+        !previewButton.hidden &&
+        event.target &&
+        event.target.tagName === "INPUT"
+      ) {
+        event.preventDefault();
+      }
+    });
     siteSelect.addEventListener("change", pickForSite);
     hostSelect.addEventListener("change", () => {
       chosen = hostSelect.value;
       showHost();
     });
     connectButton.addEventListener("click", connect);
+    previewButton.addEventListener("click", previewAtWaypoint);
     disconnectButton.addEventListener("click", disconnect);
     cancel.addEventListener("click", () => dialog.close());
     dialog.addEventListener("cancel", (event) => {

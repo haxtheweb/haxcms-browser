@@ -1624,8 +1624,11 @@ async function waypointStatus(timeout = 60000) {
     () =>
       ["ready", "error"].includes(
         document.getElementById("publish-status").dataset.state,
-      ) && !document.getElementById("publish-submit").textContent.includes("…"),
-    { timeout },
+      ) &&
+      !document.getElementById("publish-submit").textContent.includes("…") &&
+      !document.getElementById("publish-preview").textContent.includes("…"),
+    // by time, not animation frames: a new tab (Preview's) can hide this page
+    { timeout, polling: 250 },
   );
   return host.evaluate(() => ({
     state: document.getElementById("publish-status").dataset.state,
@@ -1887,6 +1890,266 @@ test("Launch to a host by address: nothing is sent when it is declined, down, cl
           button.click();
         }
       });
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+// Preview (haxtheweb/waypoint-schema#7): a host that offers it gets a
+// Preview button before Launch once connected
+
+function previewShown() {
+  return host.evaluate(() => {
+    const preview = document.getElementById("publish-preview");
+    const launch = document.getElementById("publish-submit");
+    return {
+      shown: !preview.hidden,
+      before: !!(
+        preview.compareDocumentPosition(launch) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      ),
+      text: preview.textContent.trim(),
+    };
+  });
+}
+
+// click Preview and wait for how it ends; resolves the status and the tab
+// it opened, if one is still open
+async function clickPreview() {
+  await host.evaluate(() => {
+    document.getElementById("publish-status").dataset.state = "";
+  });
+  const opened = new Promise((resolve) => {
+    const seen = (target) => {
+      if (target.type() === "page") {
+        browser.off("targetcreated", seen);
+        resolve(target);
+      }
+    };
+    browser.on("targetcreated", seen);
+    setTimeout(() => {
+      browser.off("targetcreated", seen);
+      resolve(null);
+    }, 60000);
+  });
+  await host.click("#publish-preview");
+  const result = await waypointStatus();
+  return { result, opened };
+}
+
+test("Preview: shown only for a host that declares it and lists where, never for others", async () => {
+  const origin = new URL(server.url).origin;
+  for (const preview of [undefined, "declared", "listed"]) {
+    const waypoint = await startWaypoint(origin, { preview });
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      assert.equal((await previewShown()).shown, false, String(preview));
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      assert.equal((await previewShown()).shown, false, String(preview));
+      await host.click("#publish-disconnect");
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+test("Preview: the site goes to the host's preview address and the preview opens in a new tab; nothing goes live", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, { preview: true });
+  const pagesBefore = (await browser.pages()).length;
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    // not before connecting
+    assert.equal((await previewShown()).shown, false);
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.deepEqual(await previewShown(), {
+      shown: true,
+      before: true,
+      text: "Preview",
+    });
+    const { result, opened } = await clickPreview();
+    assert.equal(result.state, "ready", result.text);
+    assert.match(result.text, /^Preview ready at /);
+    assert.match(result.text, /It works until /);
+    assert.match(
+      result.text,
+      /The host keeps a preview separate from the live site\./,
+    );
+    assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
+    assert.equal(
+      result.link,
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    // sent to the preview address only: nothing was launched
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal(waypoint.state.previews[0].name, "my-course");
+    assert.equal(waypoint.state.previews[0].type, "application/gzip");
+    assert.equal(waypoint.state.uploads.length, 0);
+    assert.ok(
+      !waypoint.state.requests.some((request) =>
+        request.path.endsWith("/broadcast"),
+      ),
+    );
+    // the new tab is at the preview, and cannot reach this page
+    const target = await opened;
+    assert.ok(target, "a tab opened");
+    const tab = await target.page();
+    await tab.waitForFunction(
+      (where) => location.href === where,
+      { timeout: 15000 },
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    assert.equal(await tab.evaluate(() => window.opener), null);
+    assert.equal(waypoint.state.previewVisits.length, 1);
+    await tab.close();
+    await host.bringToFront();
+    // Launch still goes straight to live
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click("#publish-submit");
+    const launched = await waypointStatus();
+    assert.equal(launched.state, "ready", launched.text);
+    assert.match(launched.text, /Launched\. Your site is live at /);
+    assert.equal(waypoint.state.uploads.length, 1);
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal((await browser.pages()).length, pagesBefore);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
+test("Preview: a job that isn't a preview, or says it went live, is an error", async () => {
+  const origin = new URL(server.url).origin;
+  for (const [options, pattern] of [
+    [{ previewKind: "broadcast" }, /gave an answer this page cannot use/],
+    [{ previewKind: "build" }, /gave an answer this page cannot use/],
+    [{ previewLive: true }, /launched the site instead of previewing it/],
+  ]) {
+    const waypoint = await startWaypoint(
+      origin,
+      Object.assign({ preview: true }, options),
+    );
+    const pagesBefore = (await browser.pages()).length;
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      const { result } = await clickPreview();
+      assert.equal(result.state, "error", result.text);
+      assert.match(result.text, pattern);
+      assert.equal(waypoint.state.previewVisits.length, 0);
+      for (let i = 0; i < 40; i++) {
+        if ((await browser.pages()).length === pagesBefore) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.equal((await browser.pages()).length, pagesBefore);
+      await host.bringToFront();
+      await host.click("#publish-disconnect");
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+test("Preview: Enter in the name field launches nothing; a closed waiting tab still gets the link, and a past expiry says so", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, {
+    preview: true,
+    previewExpires: "2020-01-01T00:00:00Z",
+  });
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.equal((await previewShown()).shown, true);
+    // Enter in the name field picks neither Preview nor Launch
+    await host.focus("#publish-waypoint-name");
+    await host.keyboard.press("Enter");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(waypoint.state.uploads.length, 0);
+    assert.equal(waypoint.state.previews.length, 0);
+    assert.equal(
+      await host.evaluate(() => document.getElementById("publish").open),
+      true,
+    );
+    // the person closes the waiting tab straight away
+    const closeIt = async (target) => {
+      if (target.type() !== "page") {
+        return;
+      }
+      browser.off("targetcreated", closeIt);
+      const page = await target.page();
+      if (page) {
+        await page.close();
+      }
+    };
+    browser.on("targetcreated", closeIt);
+    const { result } = await clickPreview();
+    browser.off("targetcreated", closeIt);
+    assert.equal(result.state, "ready", result.text);
+    assert.match(result.text, /^Preview ready at /);
+    assert.match(result.text, /It has already expired\./);
+    assert.doesNotMatch(result.text, /works until/);
+    assert.equal(
+      result.link,
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal(waypoint.state.uploads.length, 0);
+    await host.bringToFront();
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
+test("Preview: an address on another host, or not https, is not opened", async () => {
+  const origin = new URL(server.url).origin;
+  for (const address of ["https://evil.example/p/", "http://example.org/p/"]) {
+    const waypoint = await startWaypoint(origin, {
+      preview: true,
+      previewUrl: () => address,
+      previewExpires: null,
+    });
+    const pagesBefore = (await browser.pages()).length;
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      const { result } = await clickPreview();
+      assert.equal(result.state, "error", result.text);
+      assert.match(result.text, /address this page does not open/);
+      assert.equal(result.link, undefined);
+      assert.equal(waypoint.state.previews.length, 1);
+      // the tab opened for it is closed again, never sent there
+      for (let i = 0; i < 40; i++) {
+        if ((await browser.pages()).length === pagesBefore) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      const urls = (await browser.pages()).map((page) => page.url());
+      assert.equal(urls.length, pagesBefore, urls.join(" "));
+      assert.ok(!urls.some((where) => where.startsWith(address)));
+      await host.bringToFront();
+      await host.click("#publish-disconnect");
       await leaveWaypoint();
     } finally {
       waypoint.close();
