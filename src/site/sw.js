@@ -18,7 +18,7 @@
  *          an offline copy (below)
  *   something shared to the installed app from another app (POST <scope>share)
  *       -> held in this browser until the host page asks what to do with it
- *   reset.html
+ *   reset.html, waypoint-callback.html
  *       -> never handled here, so it always comes from the web server
  *
  * A service worker cannot talk to a page's Worker directly, and each open
@@ -73,6 +73,10 @@ const HOST_FILES = [
   "replay.js",
   "publish.js",
   "publish-hosts.js",
+  "publish-waypoint.js",
+  "waypoint-cards.js",
+  "waypoints.json",
+  "kit-suppliers.json",
   "auth.js",
   "accounts.js",
   "sw.js",
@@ -100,6 +104,10 @@ const HOST_FILES = [
 // files are fetched at their plain address.
 const FRONTEND_VERSION = "";
 const RESET_PAGE = SCOPE + "reset.html";
+// where a Waypoint sends the browser back after an approval
+// (publish-waypoint.js): a page of its own that needs a connection anyway,
+// so never from a copy
+const WAYPOINT_RETURN = SCOPE + "waypoint-callback.html";
 const ALWAYS_NETWORK = [SCOPE + "offline-manifest.json"];
 const ALWAYS_NETWORK_FOLDER = SCOPE + "offline-locales/";
 // where another app's share lands when HAX is installed (manifest.webmanifest)
@@ -677,6 +685,7 @@ self.addEventListener("fetch", (event) => {
   }
   if (
     url.pathname === RESET_PAGE ||
+    url.pathname === WAYPOINT_RETURN ||
     ALWAYS_NETWORK.indexOf(url.pathname) !== -1 ||
     url.pathname.indexOf(ALWAYS_NETWORK_FOLDER) === 0
   ) {

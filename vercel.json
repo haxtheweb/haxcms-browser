@@ -6,6 +6,12 @@
   "outputDirectory": "site",
   "cleanUrls": false,
   "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/api/waypoints/surge/:route*",
+      "destination": "/api/waypoints/surge?route=:route*"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
