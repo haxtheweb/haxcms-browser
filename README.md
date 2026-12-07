@@ -213,6 +213,7 @@ Small [Vercel functions](https://vercel.com/docs/functions) deployed with the si
 | ------------------------------ | --------------------------------------------------------------------- |
 | `GET /api/status`              | what this broker can publish to; the page asks before showing Publish |
 | `/api/waypoints/surge/...`     | Surge as a Waypoint: definition, approval page, pass, launch, jobs    |
+| `/api/surge/token`, `/deploy`  | stubs: 410, telling old copies of the page to reload                  |
 | `GET /api/oauth/providers`     | the sign-in services set up here, public parts only                   |
 | `GET /api/oauth/start`         | the sign-in popup opens here; sends the person to the service         |
 | `GET/POST /api/oauth/callback` | every service sends people back here; code → tokens, client secret    |
@@ -223,7 +224,7 @@ Rules it keeps (`api/_lib/broker.js`):
 
 - Only the deployment's own origin, or origins listed in `HAX_BROKER_ALLOWED_ORIGINS` (comma-separated), may call it. It is not a public proxy.
 - Requests only go to fixed addresses written in the code (Surge, each sign-in service's token endpoint); the domain a caller sends is validated as a hostname and used as one path segment, and a provider name only picks from the list.
-- The Surge bridge seals its codes, passes and jobs (AES-256-GCM, a key per purpose derived from `HAX_OAUTH_STATE_SECRET`, `api/_lib/seal.js`), so the page never sees a Surge token and nothing is stored; its approval page only returns to `waypoint-callback.html` on this deployment's own origin or `HAX_BROKER_ALLOWED_ORIGINS`. A code lasts a minute and is exchanged once, from the origin it returns to; a pass lasts fifteen minutes and is taken only from that origin, GETs included.
+- The Surge bridge seals its codes, passes and jobs (AES-256-GCM, a key per purpose derived from `HAX_OAUTH_STATE_SECRET`, `api/_lib/seal.js`), so the page never sees a Surge token and nothing is stored; it serves this deployment's own page only, not the origins in `HAX_BROKER_ALLOWED_ORIGINS`, and its approval page only returns to `waypoint-callback.html` on that origin. A code lasts a minute and is exchanged once, from the origin it returns to; a pass lasts fifteen minutes and is taken only from that origin, GETs included.
 - A sign-in is finished only when its state matches the signed cookie `api/oauth/start` set in the same browser (`HAX_OAUTH_STATE_SECRET`), and the tokens go back sealed with a key only the page that started it has.
 - Passwords, tokens and client secrets never go into a log, a response header or an error message; `GET /api/oauth/providers` never returns secrets.
 - Sites over 4 MB packed are refused (Vercel functions take at most 4.5 MB). Surge's API sends no CORS headers, so a browser can't reach it without the broker: the dialog states the limit up front and, for bigger sites, stops before uploading and points to Download site and the HAX CLI, which has no size limit.

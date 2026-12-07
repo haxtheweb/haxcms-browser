@@ -26,10 +26,13 @@
  * Rules this file keeps, beside api/_lib/broker.js:
  * - Off (404) unless HAX_OAUTH_STATE_SECRET is set: codes, passes and jobs
  *   are sealed with it (api/_lib/seal.js), and nothing is stored here.
+ * - The bridge serves this deployment's own page only. It sends no CORS
+ *   headers, so a page on another origin (even one in
+ *   HAX_BROKER_ALLOWED_ORIGINS) couldn't read its answers anyway.
  * - The approval page only returns to the page's return page,
  *   <folder>/waypoint-callback.html with no query, on this deployment's own
- *   origin or HAX_BROKER_ALLOWED_ORIGINS, and never writes request data into
- *   its HTML except as escaped form values. It takes response_type=code and
+ *   origin, and never writes request data into its HTML except as escaped
+ *   form values. It takes response_type=code and
  *   an S256 challenge only. It is the only place a
  *   Surge password is typed; it is sent to Surge once and not kept.
  * - A code lasts a minute, works once, and only with its PKCE verifier
@@ -40,11 +43,12 @@
  *   lasts fifteen minutes. Both hold the Surge token sealed, so the page
  *   never sees it, and the origin they were issued to.
  * - A request with a pass is answered only from the origin the pass was
- *   issued to, GETs included, and that origin must still be allowed.
- *   Browsers leave Origin off same-origin GETs, so a request without one is
- *   taken as this deployment's own origin only when the browser says it is
- *   same-origin (Sec-Fetch-Site, which a page can't set); otherwise it is
- *   refused.
+ *   issued to, which is this deployment's own, GETs included. Browsers
+ *   leave Origin off same-origin GETs, so a request without one is taken as
+ *   this deployment's own origin when the browser says it is same-origin
+ *   (Sec-Fetch-Site, which a page can't set). A browser that sends no
+ *   Sec-Fetch-Site (Safari before 16.4) is judged by the origin of its
+ *   Referer instead. Anything else without Origin is refused.
  * - Outbound calls go only to surge.surge.sh, with the validated domain as
  *   the path.
  * - What Surge says when it fails is cut to MAX_ERROR characters before it
@@ -53,7 +57,6 @@
 const crypto = require("node:crypto");
 const {
   MAX_BODY_BYTES,
-  allowedOrigins,
   ownOrigin,
   originAllowed,
   readBody,
@@ -189,7 +192,7 @@ function escapeHtml(value) {
 
 // where an approval may return to: the page's return page (in the folder
 // the page is served from, which is the root or a path such as GitHub
-// Pages'), on this deployment or on an origin it was told to answer
+// Pages'), on this deployment's own origin
 function returnAllowed(req, value) {
   try {
     const text = String(value);
@@ -207,8 +210,7 @@ function returnAllowed(req, value) {
     ) {
       return null;
     }
-    const origins = allowedOrigins(req).concat([ownOrigin(req)]);
-    return origins.indexOf(url.origin) !== -1 ? url : null;
+    return url.origin === ownOrigin(req) ? url : null;
   } catch (e) {
     return null;
   }
@@ -358,16 +360,25 @@ function passOf(req) {
     : null;
 }
 
-// The origin a request came from: its Origin header, or, when there is none
+// The origin a request came from: its Origin header; when there is none
 // and the browser says the request is same-origin, this deployment's own
-// origin. "" when neither.
+// origin; when the browser sends no Sec-Fetch-Site at all, the origin of
+// its Referer. "" otherwise.
 function requestOrigin(req) {
   const origin = req.headers.origin;
   if (typeof origin === "string" && origin) {
     return origin;
   }
-  if (req.headers["sec-fetch-site"] === "same-origin") {
+  const site = req.headers["sec-fetch-site"];
+  if (site === "same-origin") {
     return ownOrigin(req);
+  }
+  if (site === undefined && typeof req.headers.referer === "string") {
+    try {
+      return new URL(req.headers.referer).origin;
+    } catch (e) {
+      return "";
+    }
   }
   return "";
 }
@@ -635,11 +646,7 @@ module.exports = async function surgeWaypoint(req, res) {
     return;
   }
   const from = requestOrigin(req);
-  if (
-    !from ||
-    from !== pass.origin ||
-    allowedOrigins(req).indexOf(from) === -1
-  ) {
+  if (!from || from !== pass.origin || from !== ownOrigin(req)) {
     refuse(res, 403, "This pass only works from the page it was issued to");
     return;
   }

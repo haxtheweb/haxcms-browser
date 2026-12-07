@@ -103,24 +103,28 @@ test("status says what this broker can publish to", async () => {
   assert.ok(body.publish.surge.maxBytes > 0);
 });
 
-test("the old Surge routes are gone", async () => {
+test("the old Surge routes only tell old copies to reload", async () => {
   reset(() => assert.fail("Surge must not be called"));
-  const token = await fetch(broker + "/api/surge/token", {
-    method: "POST",
-    headers: { origin: broker, "content-type": "application/json" },
-    body: JSON.stringify({ email: "me@example.com", password: "pw" }),
-  });
-  assert.equal(token.status, 404);
-  const deploy = await fetch(broker + "/api/surge/deploy?domain=x.surge.sh", {
-    method: "PUT",
-    headers: {
-      origin: broker,
-      authorization: "Bearer abcdef0123456789",
-      "content-type": "application/gzip",
-    },
-    body: tarball,
-  });
-  assert.equal(deploy.status, 404);
+  for (const route of ["/api/surge/token", "/api/surge/deploy"]) {
+    for (const method of ["GET", "POST", "PUT", "DELETE"]) {
+      const init = {
+        method,
+        headers: {
+          origin: broker,
+          authorization: "Bearer abcdef0123456789",
+          "content-type": "application/json",
+        },
+      };
+      if (method === "POST" || method === "PUT") {
+        init.body = JSON.stringify({ email: "me@example.com", password: "pw" });
+      }
+      const response = await fetch(broker + route + "?domain=x.surge.sh", init);
+      assert.equal(response.status, 410, route + " " + method);
+      assert.deepEqual(await response.json(), {
+        error: "This copy of HAX is out of date. Reload it to launch to Surge.",
+      });
+    }
+  }
   assert.equal(surge.requests.length, 0);
 });
 
@@ -517,11 +521,11 @@ function capabilitiesWith(pass, headers) {
 }
 
 test(
-  "a pass only works from the origin it was issued to, GETs included",
+  "a pass only works from this deployment's own page, GETs included",
   withOtherOrigin(async () => {
     const { pass } = await connectSurge();
     reset(() => assert.fail("Surge must not be called"));
-    // OTHER is allowed to call the broker, but this pass was not issued there
+    // OTHER may call the broker, but the bridge serves its own page only
     const get = await capabilitiesWith(pass, { origin: OTHER });
     assert.equal(get.status, 403);
     const post = await launchWith(pass, { origin: OTHER });
@@ -530,32 +534,42 @@ test(
     // from its own page it works
     const own = await capabilitiesWith(pass, { origin: broker });
     assert.equal(own.status, 200);
-    // and a pass issued to OTHER works only from OTHER
-    const other = await connectSurge(OTHER);
-    reset(() => assert.fail("Surge must not be called"));
-    assert.equal(
-      (await capabilitiesWith(other.pass, { origin: OTHER })).status,
-      200,
-    );
-    assert.equal(
-      (await capabilitiesWith(other.pass, { origin: broker })).status,
-      403,
-    );
   }),
 );
 
 test(
-  "a pass stops working when its origin is no longer allowed",
+  "an approval never returns to another allowed origin",
   withOtherOrigin(async () => {
-    const other = await connectSurge(OTHER);
-    delete process.env.HAX_BROKER_ALLOWED_ORIGINS;
-    const response = await capabilitiesWith(other.pass, { origin: OTHER });
-    assert.equal(response.status, 403);
+    reset(() => assert.fail("Surge must not be called"));
+    const shown = await fetch(
+      authorizeQuery({ redirect_uri: OTHER + "/waypoint-callback.html" }),
+    );
+    assert.equal(shown.status, 400);
+    const posted = await fetch(bridge("connect/authorize"), {
+      method: "POST",
+      redirect: "manual",
+      headers: {
+        origin: broker,
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        response_type: "code",
+        redirect_uri: OTHER + "/waypoint-callback.html",
+        state: "state-0123456789",
+        code_challenge: "c".repeat(43),
+        code_challenge_method: "S256",
+        email: "me@example.com",
+        password: "pw",
+        decision: "allow",
+      }).toString(),
+    });
+    assert.equal(posted.status, 400);
+    assert.equal(surge.requests.length, 0);
   }),
 );
 
 test(
-  "a request with a pass and no Origin is refused, unless the browser says it is same-origin",
+  "a request with a pass and no Origin is refused, unless the browser shows it is same-origin",
   withOtherOrigin(async () => {
     const { pass } = await connectSurge();
     reset(() => assert.fail("Surge must not be called"));
@@ -566,18 +580,27 @@ test(
         "sec-fetch-site": site,
       });
       assert.equal(response.status, 403, site);
+      // a Referer doesn't outweigh what Sec-Fetch-Site says
+      const referred = await capabilitiesWith(pass, {
+        "sec-fetch-site": site,
+        referer: broker + "/index.html",
+      });
+      assert.equal(referred.status, 403, site + " with Referer");
     }
     // browsers leave Origin off a same-origin GET; Sec-Fetch-Site says so
     const same = await capabilitiesWith(pass, {
       "sec-fetch-site": "same-origin",
     });
     assert.equal(same.status, 200);
-    // which only ever means this deployment's own origin
-    const other = await connectSurge(OTHER);
-    const notOther = await capabilitiesWith(other.pass, {
-      "sec-fetch-site": "same-origin",
+    // a browser without Sec-Fetch-Site (Safari before 16.4): its Referer
+    const referred = await capabilitiesWith(pass, {
+      referer: broker + "/haxcms-browser/index.html",
     });
-    assert.equal(notOther.status, 403);
+    assert.equal(referred.status, 200);
+    for (const referer of [OTHER + "/index.html", "not a url", ""]) {
+      const response = await capabilitiesWith(pass, { referer });
+      assert.equal(response.status, 403, referer);
+    }
   }),
 );
 
