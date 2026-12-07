@@ -1,27 +1,31 @@
 /**
- * Publish a site from the browser (haxtheweb/issues#3341).
+ * Publish a site from the browser (haxtheweb/issues#3341, #3422).
+ *
+ * The dialog shows every place a site can go as a card (waypoint-cards.js):
+ * Make's built-in supported list (waypoints.json) and a host connected by
+ * its web address. "Waypoint" is the developer's word for such a place
+ * (https://github.com/haxtheweb/waypoint-schema); people see each place's
+ * own name, what it can do, who runs it and who certifies it, and "Launch"
+ * for going live. A place this tab is connected to is lit; picking any
+ * other shows what it is and a Connect button.
+ *
+ * Two kinds of place:
+ * - Native: it answers the Waypoint spec's API (publish-waypoint.js). Surge
+ *   is one, through this deployment's own bridge (api/waypoints/surge.js),
+ *   as is any host connected by address. Connecting opens the place's own
+ *   approval page; the pass that comes back is kept in this tab's memory.
+ *   A connected place whose definition offers a preview (capabilities and
+ *   endpoints.preview) also shows Preview before Launch: a private copy
+ *   opened in a new tab, which never changes what is live.
+ * - Adapter: a host the page calls straight from the browser with its own
+ *   code (publish-hosts.js: GitHub Pages, GitLab Pages, Codeberg Pages,
+ *   Netlify, Vercel), offered when this deployment has its sign-in set up.
+ *   Connecting is signing in (auth.js).
  *
  * The Worker packs the site (runtime/publish.cjs: the files the HAX CLI
- * publishes, as a gzipped tarball). This page sends that to the publish
- * broker on the same deployment (api/), which passes it to Surge and streams
- * Surge's progress back. Where there is no broker (the GitHub Pages copy,
- * forks that have not deployed one) the dialog says so and points to
- * Download site and the HAX CLI.
- *
- * Surge credentials: a pasted token, or an email and password the broker
- * turns into a token once. The token is kept in this page's memory only and
- * is gone when the tab closes. The address last used for each site is
- * remembered in this browser (localStorage) as a convenience.
- *
- * Other hosts (GitHub Pages, GitLab Pages, Codeberg Pages, Netlify,
- * Vercel) are offered when the broker has their sign-in set up: the page
- * signs in through auth.js and publishes straight to them from the browser
- * (publish-hosts.js), with no size limit of ours.
- *
- * A host that follows the Waypoint spec is always offered: it answers this
- * page directly and needs no broker, so it works on every copy of the page
- * (publish-waypoint.js). "Waypoint" is the developer's word for a
- * destination; the dialog shows the host's own name and never that word.
+ * publishes) and the site itself is never changed. Remembered in this
+ * browser (localStorage), as a convenience: the place last used for each
+ * site and the name used there. Never a password, token or pass.
  *
  * shell.js creates this with HaxcmsPublish({ send, isRunning, auth }),
  * where send talks to the Worker and auth is HaxcmsAuth.
@@ -29,74 +33,11 @@
 (function () {
   "use strict";
 
-  const DOMAIN_KEY = "haxcms-browser:publish-domains";
   const HOST_KEY = "haxcms-browser:publish-hosts";
+  const CUSTOM = "waypoint";
 
   function byId(id) {
     return document.getElementById(id);
-  }
-
-  // same rules as the broker's validDomain (api/_lib/broker.js)
-  function cleanDomain(value) {
-    const domain = String(value || "")
-      .trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, "")
-      .replace(/\/.*$/, "")
-      .replace(/\.$/, "");
-    if (domain.length < 4 || domain.length > 253) {
-      return null;
-    }
-    const labels = domain.split(".");
-    if (labels.length < 2) {
-      return null;
-    }
-    for (const label of labels) {
-      if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) {
-        return null;
-      }
-    }
-    if (/^\d+$/.test(labels[labels.length - 1])) {
-      return null;
-    }
-    return domain;
-  }
-
-  function rememberedDomains() {
-    try {
-      const value = JSON.parse(
-        globalThis.localStorage.getItem(DOMAIN_KEY) || "{}",
-      );
-      return value && typeof value === "object" ? value : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function rememberDomain(site, domain) {
-    try {
-      const all = rememberedDomains();
-      all[site] = domain;
-      globalThis.localStorage.setItem(DOMAIN_KEY, JSON.stringify(all));
-    } catch (e) {
-      // storage can be off; this is only a convenience
-    }
-  }
-
-  // a new address for a first publish: the site's name plus a few random
-  // characters, so it does not collide with someone else's site
-  function suggestDomain(name) {
-    const base =
-      String(name)
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 40) || "hax-site";
-    const suffix = Array.from(
-      globalThis.crypto.getRandomValues(new Uint8Array(3)),
-      (byte) => byte.toString(16).padStart(2, "0"),
-    ).join("");
-    return base + "-" + suffix + ".surge.sh";
   }
 
   function formatBytes(bytes) {
@@ -106,55 +47,7 @@
     return Math.max(1, Math.round(bytes / 1024)) + " KB";
   }
 
-  // Read a newline-delimited JSON stream, calling onLine for each object.
-  async function readLines(response, onLine) {
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffered = "";
-    for (;;) {
-      const { done, value } = await reader.read();
-      buffered += decoder.decode(value || new Uint8Array(), {
-        stream: !done,
-      });
-      let newline;
-      while ((newline = buffered.indexOf("\n")) !== -1) {
-        const line = buffered.slice(0, newline).trim();
-        buffered = buffered.slice(newline + 1);
-        if (line) {
-          try {
-            onLine(JSON.parse(line));
-          } catch (e) {
-            // not JSON: ignore the line
-          }
-        }
-      }
-      if (done) {
-        break;
-      }
-    }
-    const rest = buffered.trim();
-    if (rest) {
-      try {
-        onLine(JSON.parse(rest));
-      } catch (e) {
-        // not JSON
-      }
-    }
-  }
-
-  async function errorMessage(response, fallback) {
-    try {
-      const body = await response.json();
-      if (body && typeof body.error === "string") {
-        return body.error;
-      }
-    } catch (e) {
-      // not JSON
-    }
-    return fallback + " (" + response.status + ")";
-  }
-
-  // per site: the host last published to and the name used there
+  // per site: the place last launched to and the name used there
   function rememberedHosts() {
     try {
       const value = JSON.parse(
@@ -176,13 +69,22 @@
     }
   }
 
-  function safeHttpsUrl(value) {
+  function webUrl(value) {
     try {
       const url = new URL(String(value));
-      return url.protocol === "https:" ? url.href : "";
+      return /^https?:$/.test(url.protocol) ? url : null;
     } catch (e) {
-      return "";
+      return null;
     }
+  }
+
+  function anchor(href, text) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = text;
+    return link;
   }
 
   globalThis.HaxcmsPublish = function HaxcmsPublish(options) {
@@ -191,250 +93,353 @@
     const auth = options.auth;
     const hostsApi = globalThis.HaxcmsPublishHosts;
     const waypointApi = globalThis.HaxcmsPublishWaypoint;
+    const cards = globalThis.HaxcmsWaypointCards;
 
     const button = byId("publish-button");
     const dialog = byId("publish");
     const form = byId("publish-form");
     const none = byId("publish-none");
     const offlineNote = byId("publish-offline");
-    // the last broker check could not reach the network at all
-    let unreachable = false;
     const fields = byId("publish-fields");
     const siteSelect = byId("publish-site");
-    const domainInput = byId("publish-domain");
-    const tokenInput = byId("publish-token");
-    const tokenCommand = byId("publish-token-command");
-    const emailInput = byId("publish-email");
-    const passwordInput = byId("publish-password");
-    const tokenPart = byId("publish-auth-token");
-    const passwordPart = byId("publish-auth-password");
-    const choices = byId("publish-auth-choices");
-    const signedIn = byId("publish-signed-in");
-    const signedInText = byId("publish-signed-in-text");
-    const forget = byId("publish-forget");
-    const status = byId("publish-status");
-    const limit = byId("publish-limit");
-    const submit = byId("publish-submit");
-    const cancel = byId("publish-cancel");
+    const cardList = byId("publish-cards");
     const hostSelect = byId("publish-host");
-    const hostAbout = byId("publish-host-about");
-    const surgePart = byId("publish-surge");
+    const aboutPanel = byId("publish-about");
+    const connectButton = byId("publish-connect");
+    const disconnectButton = byId("publish-disconnect");
+    const ownLink = byId("publish-own");
     const accountPart = byId("publish-account-host");
     const nameInput = byId("publish-name");
     const hostAccountText = byId("publish-host-account-text");
-    const hostSignOut = byId("publish-host-signout");
     const waypointPart = byId("publish-waypoint");
+    const addressPart = byId("publish-waypoint-address-part");
     const waypointAddress = byId("publish-waypoint-address");
     const waypointName = byId("publish-waypoint-name");
-    // the hosts this page can publish to now: [{ id, label, about, provider }]
-    let hosts = [];
-    // the host the person last picked in this dialog (not one it opened on)
-    let chosenHost = "";
+    const waypointNameHelp = byId("publish-waypoint-name-help");
+    const status = byId("publish-status");
+    const submit = byId("publish-submit");
+    const previewButton = byId("publish-preview");
+    const cancel = byId("publish-cancel");
 
-    // the broker on this deployment, if there is one
-    const brokerBase = new URL("/api/", globalThis.location.origin);
-    let broker = null;
-    // Surge credentials for this tab: { token, email }
-    let surge = null;
+    // the places this page can launch to now:
+    // [{ id, kind: "native" | "adapter", source, provider, info, certified,
+    //    maxBytes, preview, installUrl }]
+    let hosts = [];
+    let chosen = "";
     let sites = [];
     let busy = false;
+    // the place and site the name fields were last filled for: they are
+    // filled again only when either changes, never over what was typed
+    let filledFor = "";
+    // what a busy dialog is doing: "Launching…", "Previewing…" or
+    // "Connecting…"
+    let doing = "";
+    let supported = null;
 
     function setStatus(text, state) {
       status.textContent = text;
       status.dataset.state = state || "";
     }
 
-    function authMode() {
-      const checked = form.querySelector('input[name="publish-auth"]:checked');
-      return checked ? checked.value : "token";
-    }
-
-    function showAuth() {
-      signedIn.hidden = !surge;
-      choices.hidden = !!surge;
-      if (surge) {
-        signedInText.textContent = surge.email
-          ? "Publishing as " + surge.email + "."
-          : "Publishing with the token you gave.";
-      }
-      const mode = authMode();
-      tokenPart.hidden = mode !== "token";
-      passwordPart.hidden = mode !== "password";
-    }
-
-    function showTokenCommand() {
-      const domain = cleanDomain(domainInput.value) || "example.surge.sh";
-      tokenCommand.textContent = "surge tokens add --domain " + domain;
-    }
-
-    function setBusy(value) {
-      busy = value;
-      submit.disabled = value;
-      siteSelect.disabled = value;
-      domainInput.disabled = value;
-      cancel.disabled = value;
-      hostSelect.disabled = value;
-      nameInput.disabled = value;
-      waypointAddress.disabled = value;
-      waypointName.disabled = value;
-      showSubmit();
-    }
-
-    // "Launch" is the network's word for going live, wherever the site goes
-    function showSubmit() {
-      submit.textContent = busy ? "Launching…" : "Launch";
-    }
-
-    function chooseSite() {
-      const site = sites.find((item) => item.name === siteSelect.value);
-      if (!site) {
-        domainInput.value = "";
-        return;
-      }
-      domainInput.value =
-        cleanDomain(rememberedDomains()[site.name]) ||
-        cleanDomain(site.domain) ||
-        suggestDomain(site.name);
-      showTokenCommand();
-    }
-
     function currentHost() {
-      return hosts.find((host) => host.id === hostSelect.value) || null;
+      return hosts.find((host) => host.id === chosen) || null;
     }
 
-    function showHostAccount() {
+    function isConnected(host) {
+      if (!host) {
+        return false;
+      }
+      if (host.kind === "adapter") {
+        return !!auth && auth.signedIn(host.provider);
+      }
+      return !!host.source && waypointApi.connected(host.source);
+    }
+
+    function setBusy(value, label) {
+      busy = value;
+      doing = value ? label || "Launching…" : "";
+      for (const control of [
+        submit,
+        previewButton,
+        siteSelect,
+        cancel,
+        nameInput,
+        waypointAddress,
+        waypointName,
+        connectButton,
+        disconnectButton,
+      ]) {
+        control.disabled = value;
+      }
+      for (const radio of cardList.querySelectorAll("input")) {
+        radio.disabled = value;
+      }
+      showActions();
+    }
+
+    // Launch when connected; until then the picked place shows Connect
+    function showActions() {
       const host = currentHost();
-      if (!host || host.id === "surge" || host.id === "waypoint") {
-        return;
+      const ready = isConnected(host);
+      submit.textContent = busy && doing === "Launching…" ? doing : "Launch";
+      submit.disabled = busy || !ready;
+      // Preview only where the place offers it, once connected
+      previewButton.hidden = !(
+        host &&
+        host.kind === "native" &&
+        host.preview &&
+        ready
+      );
+      previewButton.textContent =
+        busy && doing === "Previewing…" ? doing : "Preview";
+      previewButton.disabled = busy || !ready;
+      connectButton.hidden = !host || ready;
+      disconnectButton.hidden = !host || !ready;
+      if (host && busy && doing !== "Launching…" && doing !== "Previewing…") {
+        connectButton.textContent = doing;
+      } else if (host) {
+        connectButton.textContent =
+          "Connect " +
+          (host.id === CUSTOM && !host.source ? "a host" : host.info.name);
+        disconnectButton.textContent =
+          host.kind === "adapter" ? "Use another account" : "Disconnect";
       }
-      const session = auth.session(host.provider);
-      const profile = session && session.profile;
-      hostAccountText.textContent = session
-        ? "Publishing as " +
-          ((profile && (profile.login || profile.name)) || "your account") +
-          " on " +
-          auth.label(host.provider) +
-          "."
-        : "You'll be asked to sign in to " +
-          auth.label(host.provider) +
-          " when you publish.";
-      hostSignOut.hidden = !session;
     }
 
-    function chooseHost() {
-      const host = currentHost();
-      const isWaypoint = !!host && host.id === "waypoint";
-      const isSurge = !isWaypoint && (!host || host.id === "surge");
-      surgePart.hidden = !isSurge;
-      accountPart.hidden = isSurge || isWaypoint;
-      waypointPart.hidden = !isWaypoint;
-      limit.hidden = !(isSurge && broker && broker.maxBytes);
-      hostAbout.textContent = host ? host.about : "";
-      showSubmit();
-      if (isWaypoint) {
-        const kept = waypointApi.remembered();
-        waypointName.value =
-          waypointApi.cleanName(kept.names && kept.names[siteSelect.value]) ||
-          waypointApi.suggestName(siteSelect.value);
-        if (!waypointAddress.value) {
-          waypointAddress.value = waypointApi.cleanAddress(kept.address) || "";
-        }
-      } else if (!isSurge) {
-        const remembered = rememberedHosts()[siteSelect.value];
-        nameInput.value =
-          remembered && remembered.host === host.id && remembered.name
-            ? remembered.name
-            : hostsApi.slugName(siteSelect.value);
-        showHostAccount();
-      }
-      setStatus("", "");
-    }
-
-    // asked each time the dialog opens: the answer is small, and a broker
-    // that was out a moment ago, or whose limits changed, is seen again
-    async function checkBroker() {
-      unreachable = false;
-      try {
-        const response = await fetch(new URL("status", brokerBase), {
-          cache: "no-store",
-        });
-        const body = response.ok ? await response.json() : null;
-        broker =
-          body && body.broker === 1 && body.publish && body.publish.surge
-            ? { maxBytes: Number(body.publish.surge.maxBytes) || 0 }
-            : false;
-      } catch (e) {
-        // fetch only throws when there is no answer at all (a copy without
-        // a broker answers 404 and does not land here)
-        broker = false;
-        unreachable = true;
-      }
-      return broker;
-    }
-
-    async function open() {
-      setStatus("", "");
-      const found = await checkBroker();
-      // offline: no host can be reached, so offer none and say why
-      const offline = navigator.onLine === false || unreachable;
-      const providers = auth && !offline ? await auth.list() : [];
-      hosts = [];
-      if (found) {
-        hosts.push({
-          id: "surge",
-          label: "Surge",
-          about:
-            "Free, at an address you pick ending in .surge.sh. Goes through this HAXcms's publish service.",
-        });
-      }
-      for (const provider of providers) {
-        if (
-          provider.uses.indexOf("publish") !== -1 &&
-          hostsApi &&
-          Object.prototype.hasOwnProperty.call(hostsApi.HOSTS, provider.id)
-        ) {
-          const host = hostsApi.HOSTS[provider.id];
-          hosts.push({
-            id: provider.id,
-            label: host.label,
-            about: host.about,
-            provider: host.provider,
-            installUrl: provider.installUrl || "",
-          });
-        }
-      }
-      // a Waypoint answers this page directly: no broker and no sign-in set
-      // up on this deployment, only a connection
-      if (waypointApi && !offline) {
-        hosts.push({
-          id: "waypoint",
-          // the name of the host last launched to, once there is one
-          label:
-            String(waypointApi.remembered().name || "").slice(0, 60) ||
-            "A host you connect by address",
-          about:
-            "Launch the site at a host you connect to by its web address, such as one your organization runs. It serves a static copy, and you can add your own domain there. You keep editing here.",
-        });
-      }
-      const previousHost = chosenHost;
+    function drawCards() {
+      cards.render(
+        cardList,
+        hosts.map((host) => ({
+          id: host.id,
+          info: host.info,
+          certified: host.certified,
+          connected: isConnected(host),
+          note: host.id === CUSTOM && !host.source ? "Needs an address" : "",
+        })),
+        chosen,
+        (id) => {
+          chosen = id;
+          hostSelect.value = id;
+          showHost();
+        },
+      );
       hostSelect.textContent = "";
       for (const host of hosts) {
         const option = document.createElement("option");
         option.value = host.id;
-        option.textContent = host.label;
+        option.textContent = host.info.name;
         hostSelect.append(option);
+      }
+      hostSelect.value = chosen;
+    }
+
+    function showHostAccount(host) {
+      const session = auth.session(host.provider);
+      const profile = session && session.profile;
+      hostAccountText.textContent = session
+        ? "Launching as " +
+          ((profile && (profile.login || profile.name)) || "your account") +
+          " on " +
+          auth.label(host.provider) +
+          "."
+        : "Connect to sign in to " + auth.label(host.provider) + ".";
+    }
+
+    // the picked place: its About panel and the fields it needs
+    function showHost(keepStatus) {
+      const host = currentHost();
+      drawCards();
+      if (!host) {
+        return;
+      }
+      cards.about(
+        aboutPanel,
+        Object.assign({}, host, {
+          info: Object.assign({}, host.info),
+        }),
+      );
+      if (host.maxBytes) {
+        const note = document.createElement("p");
+        note.className = "publish-help";
+        note.textContent =
+          "Takes sites up to " +
+          formatBytes(host.maxBytes) +
+          " once packed. For bigger sites, use Download site and publish with the HAX CLI, which has no size limit.";
+        aboutPanel.append(note);
+      }
+      const site = siteSelect.value;
+      const fill = filledFor !== host.id + "|" + site;
+      filledFor = host.id + "|" + site;
+      const remembered = rememberedHosts()[site];
+      const kept =
+        remembered && remembered.host === host.id ? remembered.name : "";
+      accountPart.hidden = host.kind !== "adapter";
+      waypointPart.hidden = host.kind !== "native";
+      addressPart.hidden = host.id !== CUSTOM;
+      ownLink.hidden = host.id !== CUSTOM;
+      if (host.kind === "adapter") {
+        if (fill) {
+          nameInput.value = kept || hostsApi.slugName(site);
+        }
+        showHostAccount(host);
+      } else {
+        if (fill) {
+          waypointName.value =
+            waypointApi.cleanName(
+              kept ||
+                (host.source && waypointApi.rememberedName(host.source, site)),
+            ) || waypointApi.suggestName(site);
+        }
+        waypointNameHelp.textContent =
+          host.id === "surge"
+            ? "A name becomes name.surge.sh; or enter a domain you pointed at Surge. Launching to the same name again replaces what is there."
+            : "The name becomes the site's web address on that host. Launching to a name you already have replaces what is there.";
+        if (host.id === CUSTOM && !waypointAddress.value) {
+          waypointAddress.value =
+            waypointApi.cleanAddress(waypointApi.remembered().address) || "";
+        }
+      }
+      if (!keepStatus) {
+        setStatus("", "");
+      }
+      showActions();
+    }
+
+    async function loadSupported() {
+      if (supported) {
+        return supported;
+      }
+      const response = await fetch(
+        new URL("waypoints.json", globalThis.location.href),
+        { cache: "no-cache" },
+      );
+      const body = response.ok ? await response.json() : null;
+      supported = body && Array.isArray(body.waypoints) ? body.waypoints : [];
+      return supported;
+    }
+
+    // a host connected by its address: what it said about itself last time,
+    // or what this card is for
+    async function customHost() {
+      const address = waypointApi.cleanAddress(
+        waypointApi.remembered().address,
+      );
+      if (address) {
+        try {
+          const found = await waypointApi.describe(address);
+          return {
+            id: CUSTOM,
+            kind: "native",
+            source: found.source,
+            info: found.info,
+            certified: "",
+            maxBytes: found.maxBytes,
+            preview: found.preview,
+          };
+        } catch (e) {
+          // not answering now: offer the empty card
+        }
+      }
+      return {
+        id: CUSTOM,
+        kind: "native",
+        source: "",
+        info: waypointApi.summary(
+          {
+            identity: {
+              name: "A host you connect by address",
+              description:
+                "Launch to a host you connect to by its web address, such as one your organization runs. You keep editing here.",
+            },
+            capabilities: {
+              authenticate: { available: true },
+              broadcast: { available: true },
+            },
+          },
+          "",
+        ),
+        certified: "",
+        maxBytes: 0,
+      };
+    }
+
+    // Can the web server be reached at all? A copy without a broker answers
+    // 404 here, which is fine; only no answer means there's no connection
+    // (an offline copy can still serve this page and its lists).
+    async function reachable() {
+      if (navigator.onLine === false) {
+        return false;
+      }
+      try {
+        await fetch(new URL("/api/status", globalThis.location.origin), {
+          cache: "no-store",
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function open() {
+      setStatus("", "");
+      filledFor = "";
+      const offline = !(await reachable());
+      hosts = [];
+      if (!offline) {
+        let list = [];
+        try {
+          list = await loadSupported();
+        } catch (e) {
+          list = [];
+        }
+        const providers = auth ? await auth.list() : [];
+        for (const entry of list) {
+          if (!entry || typeof entry.id !== "string") {
+            continue;
+          }
+          if (typeof entry.definition === "string") {
+            try {
+              const found = await waypointApi.describe(entry.definition);
+              hosts.push({
+                id: entry.id,
+                kind: "native",
+                source: found.source,
+                info: found.info,
+                certified: String(entry.certified || ""),
+                maxBytes: found.maxBytes,
+                preview: found.preview,
+              });
+            } catch (e) {
+              // not set up on this copy (Surge needs this deployment's
+              // bridge): not offered
+            }
+          } else if (
+            entry.definition &&
+            providers.some(
+              (provider) =>
+                provider.id === entry.id &&
+                provider.uses.indexOf("publish") !== -1,
+            ) &&
+            hostsApi &&
+            Object.prototype.hasOwnProperty.call(hostsApi.HOSTS, entry.id)
+          ) {
+            const provider = providers.find((p) => p.id === entry.id);
+            hosts.push({
+              id: entry.id,
+              kind: "adapter",
+              provider: hostsApi.HOSTS[entry.id].provider,
+              info: waypointApi.summary(entry.definition, ""),
+              certified: String(entry.certified || ""),
+              installUrl: (provider && provider.installUrl) || "",
+            });
+          }
+        }
+        hosts.push(await customHost());
       }
       const available = hosts.length > 0;
       offlineNote.hidden = !offline;
-      none.hidden = available || offline;
+      none.hidden = true;
       fields.hidden = !available;
-      limit.hidden = !(found && found.maxBytes);
-      if (found && found.maxBytes) {
-        limit.textContent =
-          "Free publishing from the browser takes sites up to " +
-          formatBytes(found.maxBytes) +
-          " once packed (text, pages and a few images). For bigger sites, use Download site in the dashboard and publish with the HAX CLI, which has no size limit.";
-      }
       submit.hidden = !available;
       if (available) {
         try {
@@ -464,224 +469,68 @@
             "",
           );
         } else {
-          chooseSite();
-          const remembered = rememberedHosts()[siteSelect.value];
-          const pick =
-            (remembered && hosts.some((h) => h.id === remembered.host)
-              ? remembered.host
-              : "") ||
-            (hosts.some((h) => h.id === previousHost) ? previousHost : "") ||
-            hosts[0].id;
-          hostSelect.value = pick;
-          chooseHost();
+          pickForSite();
         }
-        showAuth();
       }
       dialog.showModal();
       (available && sites.length ? siteSelect : cancel).focus();
     }
 
-    async function getToken() {
-      if (surge) {
-        return surge.token;
-      }
-      if (authMode() === "token") {
-        const token = tokenInput.value.trim();
-        if (!/^[A-Za-z0-9._-]{8,512}$/.test(token)) {
-          throw new Error("Paste a Surge token to publish.");
-        }
-        surge = { token, email: "" };
-        tokenInput.value = "";
-        return token;
-      }
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
-      if (!email || !password) {
-        throw new Error("Enter your Surge email and password.");
-      }
-      setStatus("Signing in to Surge…", "busy");
-      const response = await fetch(new URL("surge/token", brokerBase), {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      passwordInput.value = "";
-      if (!response.ok) {
-        throw new Error(await errorMessage(response, "Could not sign in"));
-      }
-      const body = await response.json();
-      surge = { token: body.token, email: body.email || email };
-      return surge.token;
+    // the place this site went last, else the one picked in this dialog,
+    // else the first connected one, else the first
+    function pickForSite() {
+      const remembered = rememberedHosts()[siteSelect.value];
+      const has = (id) => hosts.some((host) => host.id === id);
+      chosen =
+        (remembered && has(remembered.host) ? remembered.host : "") ||
+        (has(chosen) ? chosen : "") ||
+        (hosts.find((host) => isConnected(host)) || {}).id ||
+        hosts[0].id;
+      showHost();
     }
 
-    // Send the packed site through the broker. Surge does not accept
-    // requests from browsers (no CORS headers), so there is no way around
-    // the broker's size limit from here: bigger sites are stopped before
-    // any upload with a way forward.
-    async function deploy(domain, token, packed) {
-      if (broker.maxBytes && packed.byteLength > broker.maxBytes) {
-        throw new Error(
-          "This site is " +
-            formatBytes(packed.byteLength) +
-            " packed, over the " +
-            formatBytes(broker.maxBytes) +
-            " that can be published from the browser. Use Download site in the dashboard, then publish the folder with the HAX CLI (hax site site:surge), which has no size limit.",
-        );
-      }
-      const response = await fetch(
-        new URL(
-          "surge/deploy?domain=" + encodeURIComponent(domain),
-          brokerBase,
-        ),
-        {
-          method: "PUT",
-          headers: {
-            authorization: "Bearer " + token,
-            "content-type": "application/gzip",
-          },
-          body: packed,
-        },
-      );
-      if (!response.ok) {
-        if (response.status === 401) {
-          surge = null;
-          showAuth();
-        }
-        throw new Error(await errorMessage(response, "Publishing failed"));
-      }
-      let live = false;
-      let failure = "";
-      await readLines(response, (line) => {
-        if (!line || typeof line !== "object") {
-          return;
-        }
-        if (line.type === "info") {
-          live = true;
-        } else if (line.type === "error" || line.type === "fail") {
-          failure =
-            (Array.isArray(line.messages) && line.messages.join(" ")) ||
-            line.message ||
-            line.msg ||
-            "Surge stopped the publish";
-        } else if (line.type) {
-          setStatus("Publishing… (" + String(line.type) + ")", "busy");
-        }
-      });
-      if (failure) {
-        throw new Error(String(failure));
-      }
-      if (!live) {
-        throw new Error(
-          "Surge ended without saying the site is live. Try again.",
-        );
-      }
-    }
-
-    // publish to a host that signs in (publish-hosts.js)
-    async function publishToHost(host) {
-      const site = siteSelect.value;
-      const name = nameInput.value.trim();
-      if (!site) {
-        setStatus("Pick a site to publish.", "error");
-        siteSelect.focus();
+    // Connect: sign in at the picked place. Anything that opens a window
+    // runs before the first await, or the browser blocks it.
+    async function connect() {
+      const host = currentHost();
+      if (!host || busy) {
         return;
       }
-      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(name)) {
-        setStatus(
-          "Enter a name with letters, numbers, dots, dashes or underscores.",
-          "error",
-        );
-        nameInput.focus();
-        return;
-      }
-      // the sign-in popup has to open straight from the click, before any
-      // waiting, or the browser blocks it
-      const signingIn = auth.signedIn(host.provider)
-        ? null
-        : auth.signIn(host.provider);
-      setBusy(true);
-      try {
-        if (signingIn) {
+      if (host.kind === "adapter") {
+        const signingIn = auth.signIn(host.provider);
+        setBusy(true, "Connecting…");
+        try {
           setStatus("Signing in to " + auth.label(host.provider) + "…", "busy");
           await signingIn;
-          showHostAccount();
+          setStatus("Connected to " + host.info.name + ".", "ready");
+        } catch (error) {
+          setStatus(String((error && error.message) || error), "error");
+        } finally {
+          setBusy(false);
+          showHost(true);
         }
-        setStatus("Gathering the files of " + site + "…", "busy");
-        const gathered = await send("siteFiles", { name: site });
-        const result = await hostsApi.publish(host.id, {
-          auth,
-          name,
-          files: gathered.files,
-          status: (text) => setStatus(text, "busy"),
-        });
-        rememberHost(site, host.id, name);
-        status.textContent = "";
-        status.dataset.state = "ready";
-        const href = safeHttpsUrl(result.url);
-        if (href) {
-          const link = document.createElement("a");
-          link.href = href;
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.textContent = href;
-          status.append("Published. Your site will be at ", link, ". ");
-        } else {
-          status.append("Published. ");
-        }
-        if (result.note) {
-          status.append(result.note);
-        }
-      } catch (error) {
-        setStatus(String((error && error.message) || error), "error");
-        const installUrl = safeHttpsUrl(host.installUrl);
-        if (error && error.action === "install-github-app" && installUrl) {
-          const link = document.createElement("a");
-          link.href = installUrl;
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.textContent = "Install the HAX app on GitHub";
-          status.append(" ", link);
-        }
-      } finally {
-        setBusy(false);
-        showHostAccount();
-      }
-    }
-
-    // launch at a host that follows the Waypoint spec (publish-waypoint.js)
-    async function publishToWaypoint() {
-      const site = sites.find((item) => item.name === siteSelect.value);
-      const origin = waypointApi.cleanAddress(waypointAddress.value);
-      const name = waypointApi.cleanName(waypointName.value);
-      if (!site) {
-        setStatus("Pick a site to launch.", "error");
-        siteSelect.focus();
         return;
       }
-      if (!origin) {
-        setStatus(
-          "Enter the host's web address, like https://sites.example.edu.",
-          "error",
-        );
-        waypointAddress.focus();
-        return;
-      }
-      if (!name) {
-        setStatus(
-          "Enter a site name: 3 to 40 characters, a lowercase letter, then lowercase letters, numbers or hyphens.",
-          "error",
-        );
-        waypointName.focus();
-        return;
+      let source = host.source;
+      if (host.id === CUSTOM) {
+        const address = waypointApi.cleanAddress(waypointAddress.value);
+        if (!address) {
+          setStatus(
+            "Enter the host's web address, like https://sites.example.edu.",
+            "error",
+          );
+          waypointAddress.focus();
+          return;
+        }
+        source = waypointApi.definitionAddress(address);
       }
       if (!waypointApi.supported()) {
         setStatus(
-          "This browser cannot launch to that host from here. Use Download site, then send the file on the host's own pages.",
+          "This browser cannot connect from here. Use Download site, then send the file on the host's own pages.",
           "error",
         );
         return;
       }
-      // opened now, while the click is fresh, or the browser blocks it
       const opened = waypointApi.openWindow();
       if (!opened) {
         setStatus(
@@ -690,54 +539,25 @@
         );
         return;
       }
-      setBusy(true);
+      setBusy(true, "Connecting…");
       try {
-        const result = await waypointApi.publish({
-          send,
-          site,
-          origin,
-          name,
+        const found = await waypointApi.connect({
+          source,
           setStatus,
           popup: opened.popup,
           id: opened.id,
         });
-        let address = null;
-        try {
-          const url = new URL(result.link);
-          // only ever a link to a web page
-          address = /^https?:$/.test(url.protocol) ? url : null;
-        } catch (e) {
-          address = null;
+        if (host.id === CUSTOM) {
+          Object.assign(host, {
+            source: found.source,
+            info: found.info,
+            maxBytes: found.maxBytes,
+            preview: found.preview,
+          });
+        } else {
+          host.preview = found.preview;
         }
-        if (!address) {
-          throw new Error(
-            "Launched, but " +
-              result.name +
-              " did not say where. Look at My sites on " +
-              origin +
-              ".",
-          );
-        }
-        rememberHost(site.name, "waypoint", name);
-        status.textContent = "";
-        status.dataset.state = "ready";
-        const link = document.createElement("a");
-        link.href = address.href;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = address.origin + address.pathname;
-        const manage = document.createElement("a");
-        manage.href = origin + "/";
-        manage.target = "_blank";
-        manage.rel = "noopener";
-        manage.textContent = "My sites";
-        status.append(
-          "Launched. Your site is live at ",
-          link,
-          ". To add your own domain or put back an earlier version, use ",
-          manage,
-          " at " + result.name + ".",
-        );
+        setStatus("Connected to " + found.name + ".", "ready");
       } catch (error) {
         setStatus(String((error && error.message) || error), "error");
       } finally {
@@ -747,72 +567,234 @@
           // already gone
         }
         setBusy(false);
+        showHost(true);
+        if (!status.dataset.state || status.dataset.state === "ready") {
+          submit.focus();
+        }
       }
     }
 
-    async function publish(event) {
-      event.preventDefault();
+    function disconnect() {
       const host = currentHost();
-      if (busy || !host) {
+      if (!host || busy) {
         return;
       }
-      if (host.id === "waypoint") {
-        publishToWaypoint();
-        return;
+      if (host.kind === "adapter") {
+        auth.signOut(host.provider);
+      } else {
+        waypointApi.disconnect(host.source);
       }
-      if (host.id !== "surge") {
-        publishToHost(host);
-        return;
+      showHost();
+      connectButton.focus();
+    }
+
+    function launched(href, note) {
+      status.textContent = "";
+      status.dataset.state = "ready";
+      const url = webUrl(href);
+      if (url) {
+        status.append(
+          "Launched. Your site is live at ",
+          anchor(url.href, url.origin + url.pathname),
+          ". ",
+        );
+      } else {
+        status.append("Launched. ");
       }
-      if (!broker) {
-        return;
+      if (note) {
+        status.append(note);
       }
+    }
+
+    // launch to a host that signs in (publish-hosts.js)
+    async function launchToAdapter(host) {
       const site = siteSelect.value;
-      const domain = cleanDomain(domainInput.value);
-      if (!site) {
-        setStatus("Pick a site to publish.", "error");
-        siteSelect.focus();
-        return;
-      }
-      if (!domain) {
+      const name = nameInput.value.trim();
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(name)) {
         setStatus(
-          "Enter an address like my-site.surge.sh (letters, numbers and hyphens).",
+          "Enter a name with letters, numbers, dots, dashes or underscores.",
           "error",
         );
-        domainInput.focus();
+        nameInput.focus();
         return;
       }
       setBusy(true);
       try {
-        const token = await getToken();
-        showAuth();
-        setStatus("Packing " + site + "…", "busy");
-        const packed = await send("packSite", { name: site });
+        setStatus("Gathering the files of " + site + "…", "busy");
+        const gathered = await send("siteFiles", { name: site });
+        const result = await hostsApi.publish(host.id, {
+          auth,
+          name,
+          files: gathered.files,
+          status: (text) => setStatus(text, "busy"),
+        });
+        rememberHost(site, host.id, name);
+        launched(result.url, result.note);
+      } catch (error) {
+        setStatus(String((error && error.message) || error), "error");
+        const installUrl = webUrl(host.installUrl);
+        if (
+          error &&
+          error.action === "install-github-app" &&
+          installUrl &&
+          installUrl.protocol === "https:"
+        ) {
+          status.append(
+            " ",
+            anchor(installUrl.href, "Install the HAX app on GitHub"),
+          );
+        }
+      } finally {
+        setBusy(false);
+        showActions();
+      }
+    }
+
+    // the site name typed for a Waypoint, or null after saying what is wrong
+    function waypointSiteName() {
+      const name = waypointApi.cleanName(waypointName.value);
+      if (!name) {
         setStatus(
-          "Sending " +
-            packed.files +
-            " files (" +
-            formatBytes(packed.body.byteLength) +
-            ") to Surge…",
-          "busy",
+          "Enter a site name: 3 to 40 characters, a lowercase letter, then lowercase letters, numbers or hyphens; or a whole domain.",
+          "error",
         );
-        await deploy(domain, token, packed.body);
-        rememberDomain(site, domain);
+        waypointName.focus();
+      }
+      return name;
+    }
+
+    // Preview at a Waypoint that offers it: a private copy in a new tab.
+    // The tab is opened here, in the click, or the browser blocks it; it is
+    // cut off from this page before it goes anywhere, and only sent to an
+    // address previewLink allows. What is live is never changed.
+    async function previewAtWaypoint() {
+      const host = currentHost();
+      if (
+        busy ||
+        !host ||
+        host.kind !== "native" ||
+        !host.preview ||
+        !isConnected(host) ||
+        !siteSelect.value
+      ) {
+        return;
+      }
+      const site = sites.find((item) => item.name === siteSelect.value);
+      const name = waypointSiteName();
+      if (!name) {
+        return;
+      }
+      let tab = null;
+      try {
+        tab = globalThis.open("", "_blank");
+      } catch (e) {
+        tab = null;
+      }
+      if (tab) {
+        try {
+          tab.opener = null;
+          tab.document.title = "Preview";
+          tab.document.body.textContent = "Getting the preview ready…";
+        } catch (e) {
+          // a blank tab is enough
+        }
+      }
+      const closeTab = () => {
+        if (tab) {
+          try {
+            tab.close();
+          } catch (e) {
+            // already gone
+          }
+        }
+      };
+      setBusy(true, "Previewing…");
+      setStatus("Getting ready to preview…", "busy");
+      try {
+        const result = await waypointApi.preview({
+          send,
+          site,
+          source: host.source,
+          name,
+          setStatus,
+        });
+        if (!result.link) {
+          closeTab();
+          throw new Error(
+            result.name +
+              " made a preview, but at an address this page does not open.",
+          );
+        }
+        // the person may have closed the waiting tab: then the link below
+        // is enough
+        if (tab && !tab.closed) {
+          tab.location.replace(result.link);
+        }
+        const url = new URL(result.link);
         status.textContent = "";
         status.dataset.state = "ready";
-        const link = document.createElement("a");
-        // domain is a checked hostname (cleanDomain), which encoding leaves
-        // as it is; encoding keeps it from ever being more than a host
-        link.href = "https://" + encodeURIComponent(domain) + "/";
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "https://" + domain;
-        status.append("Published. Your site is live at ", link, ".");
+        status.append(
+          "Preview ready at ",
+          anchor(url.href, url.origin + url.pathname),
+          ". ",
+          result.expires ? result.expires + " " : "",
+          "The host keeps a preview separate from the live site.",
+        );
+      } catch (error) {
+        closeTab();
+        setStatus(String((error && error.message) || error), "error");
+      } finally {
+        setBusy(false);
+        showHost(true);
+      }
+    }
+
+    // launch to a Waypoint this tab is connected to (publish-waypoint.js)
+    async function launchToWaypoint(host) {
+      const site = sites.find((item) => item.name === siteSelect.value);
+      const name = waypointSiteName();
+      if (!name) {
+        return;
+      }
+      setBusy(true);
+      setStatus("Getting ready to launch…", "busy");
+      try {
+        const result = await waypointApi.launch({
+          send,
+          site,
+          source: host.source,
+          name,
+          setStatus,
+        });
+        rememberHost(site.name, host.id, name);
+        if (!webUrl(result.link)) {
+          throw new Error(
+            "Launched, but " + result.name + " did not say where.",
+          );
+        }
+        launched(result.link, "");
       } catch (error) {
         setStatus(String((error && error.message) || error), "error");
       } finally {
         setBusy(false);
-        showAuth();
+        showHost(true);
+      }
+    }
+
+    function launch(event) {
+      event.preventDefault();
+      const host = currentHost();
+      if (busy || !host || !siteSelect.value) {
+        return;
+      }
+      if (!isConnected(host)) {
+        connectButton.focus();
+        return;
+      }
+      if (host.kind === "adapter") {
+        launchToAdapter(host);
+      } else {
+        launchToWaypoint(host);
       }
     }
 
@@ -821,33 +803,26 @@
         open();
       }
     });
-    form.addEventListener("submit", publish);
-    form.addEventListener("change", (event) => {
-      if (event.target.name === "publish-auth") {
-        showAuth();
+    form.addEventListener("submit", launch);
+    // with Preview and Launch both offered, Enter in a field picks neither
+    form.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Enter" &&
+        !previewButton.hidden &&
+        event.target &&
+        event.target.tagName === "INPUT"
+      ) {
+        event.preventDefault();
       }
     });
-    siteSelect.addEventListener("change", () => {
-      chooseSite();
-      chooseHost();
-    });
+    siteSelect.addEventListener("change", pickForSite);
     hostSelect.addEventListener("change", () => {
-      chosenHost = hostSelect.value;
-      chooseHost();
+      chosen = hostSelect.value;
+      showHost();
     });
-    hostSignOut.addEventListener("click", () => {
-      const host = currentHost();
-      if (host && host.provider) {
-        auth.signOut(host.provider);
-        showHostAccount();
-      }
-    });
-    domainInput.addEventListener("input", showTokenCommand);
-    forget.addEventListener("click", () => {
-      surge = null;
-      showAuth();
-      (authMode() === "token" ? tokenInput : emailInput).focus();
-    });
+    connectButton.addEventListener("click", connect);
+    previewButton.addEventListener("click", previewAtWaypoint);
+    disconnectButton.addEventListener("click", disconnect);
     cancel.addEventListener("click", () => dialog.close());
     dialog.addEventListener("cancel", (event) => {
       if (busy) {
@@ -855,8 +830,6 @@
       }
     });
     dialog.addEventListener("close", () => {
-      tokenInput.value = "";
-      passwordInput.value = "";
       button.focus();
     });
 

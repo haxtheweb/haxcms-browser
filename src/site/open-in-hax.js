@@ -15,6 +15,16 @@
  *   import { openInHax } from "https://browser.hax.cloud/open-in-hax.js";
  *   const result = await openInHax({ getSite, title, generator });
  *
+ * A Kit supplier can say which of its Kits the site came from, and HAX shows
+ * the supplier's name, logo and what the Kit does when it asks
+ * (https://github.com/haxtheweb/kit-schema). The supplier definition must
+ * be on the page's own origin:
+ *
+ *   await openInHax({ getSite, title, generator,
+ *     kit: { supplier: location.origin + "/.well-known/kit-supplier.json", id: "homepage" } });
+ *
+ * or the element's kit-supplier and kit-id attributes.
+ *
  * getSite resolves the site as a HAXcms site zip (a Blob or ArrayBuffer):
  * what HAXcms's Download site gives, site.json with pages/ and files/ beside
  * it. The tab it opens asks the person before it takes anything; the zip is
@@ -63,6 +73,7 @@ function isMessage(data, type) {
  * @param {() => Promise<Blob|ArrayBuffer>|Blob|ArrayBuffer} options.getSite the site zip
  * @param {string} [options.title] the site's title, shown when HAX asks
  * @param {{name: string, url: string}|string} [options.generator] who made it
+ * @param {{supplier: string, id: string}} [options.kit] the Kit it came from
  * @param {string} [options.target] the HAX to open (default: where this file came from)
  * @returns {Promise<{ok: boolean, name?: string, error?: string}>}
  */
@@ -79,6 +90,16 @@ export function openInHax(options) {
           { name: globalThis.document.title, url: globalThis.location.href },
           opts.generator || {},
         );
+  // the Kit it came from: a supplier definition address and a Kit id
+  const kit =
+    opts.kit &&
+    typeof opts.kit.supplier === "string" &&
+    typeof opts.kit.id === "string"
+      ? {
+          supplier: new URL(opts.kit.supplier, globalThis.location.href).href,
+          id: opts.kit.id,
+        }
+      : null;
   // opened now, inside the click, so it is not blocked
   const tab = globalThis.open(target.href, "_blank");
   if (!tab) {
@@ -138,15 +159,21 @@ export function openInHax(options) {
           return;
         }
         send(
-          message("offer", {
-            generator: {
-              name: String(generator.name || ""),
-              url: String(generator.url || ""),
-            },
-            title: String(opts.title || ""),
-            format: "haxcms-zip",
-            size: blob.size,
-          }),
+          message(
+            "offer",
+            Object.assign(
+              {
+                generator: {
+                  name: String(generator.name || ""),
+                  url: String(generator.url || ""),
+                },
+                title: String(opts.title || ""),
+                format: "haxcms-zip",
+                size: blob.size,
+              },
+              kit ? { kit } : {},
+            ),
+          ),
         );
       } else if (isMessage(data, "consent")) {
         if (data.allowed === true) {
@@ -166,7 +193,7 @@ export function openInHax(options) {
 }
 
 /**
- * <open-in-hax site-title="" generator="" target="">: a button that runs
+ * <open-in-hax site-title="" generator="" target="" kit-supplier="" kit-id="">: a button that runs
  * openInHax with its getSite property, and fires "open-in-hax-result"
  * (detail: the result). Its text can be replaced through the default slot.
  */
@@ -198,6 +225,13 @@ export class OpenInHax extends HTMLElement {
         getSite: this.getSite,
         title: this.getAttribute("site-title") || "",
         generator: this.getAttribute("generator") || undefined,
+        kit:
+          this.getAttribute("kit-supplier") && this.getAttribute("kit-id")
+            ? {
+                supplier: this.getAttribute("kit-supplier"),
+                id: this.getAttribute("kit-id"),
+              }
+            : undefined,
         target: this.getAttribute("target") || undefined,
       });
     } finally {

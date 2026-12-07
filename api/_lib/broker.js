@@ -19,7 +19,7 @@
  * - Passwords and tokens are never written to a log, a response header or an
  *   error message.
  * - Routes that reach a publishing service are rate limited per caller, and
- *   the token route per account as well (api/_lib/limit.js).
+ *   the Surge sign-in per account as well (api/_lib/limit.js).
  */
 
 // Vercel refuses request bodies over 4.5 MB; stop a little before that with
