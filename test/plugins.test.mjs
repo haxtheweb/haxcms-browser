@@ -98,8 +98,11 @@ test("every tip's picture ships with the host page and is served offline", () =>
   }
 });
 
-test("a haxcms-nodejs without the plugin platform gets nothing", () => {
-  assert.deepEqual(shipped.installShippedPlugins({ pluginSystem: {} }), []);
+test("a haxcms-nodejs without the plugin platform gets nothing", async () => {
+  assert.deepEqual(
+    await shipped.installShippedPlugins({ pluginSystem: {} }),
+    [],
+  );
 });
 
 // with the haxcms-nodejs this builds against, when it has the platform
@@ -138,16 +141,35 @@ test(
       pluginSystem.rescan();
       fs.rmSync(haxcmsRoot, { recursive: true, force: true });
     });
-    pluginSystem.configure({ root: haxcmsRoot, configDir, pinned: true });
-    const ids = shipped.installShippedPlugins({
+    pluginSystem.configure({ root: haxcmsRoot });
+    const ids = await shipped.installShippedPlugins({
       pluginSystem,
       sourceDir: path.join(root, "plugins"),
       root: haxcmsRoot,
-      configDir,
       basePath: "/haxcms-browser/app/s1/",
       features: { folder: true },
     });
     assert.deepEqual(ids, ["browser-notifications"]);
+    // locked on by the deployment config, and told about this tab in its
+    // record on the plugin entity, in the system config folder
+    assert.deepEqual(
+      JSON.parse(
+        fs.readFileSync(
+          path.join(configDir, "plugins", "plugins.yaml"),
+          "utf8",
+        ),
+      ),
+      { version: 1, locked: ["browser-notifications"] },
+    );
+    assert.deepEqual(
+      JSON.parse(
+        fs.readFileSync(
+          path.join(configDir, "plugins", "browser-notifications.json"),
+          "utf8",
+        ),
+      ).settings,
+      { features: { folder: true }, tipsPath: "/haxcms-browser/tips/" },
+    );
     // its folder went in without its code
     assert.ok(
       fs.existsSync(

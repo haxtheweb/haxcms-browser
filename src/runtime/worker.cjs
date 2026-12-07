@@ -409,11 +409,10 @@ const handlers = {
     state.HAXCMS = HAXCMS;
     // the plugins this build ships (src/runtime/plugins.cjs), locked on and
     // told what this tab can do; haxcms-nodejs's loader does the rest
-    state.plugins = installShippedPlugins({
+    state.plugins = await installShippedPlugins({
       pluginSystem: require("haxcms-nodejs/lib/plugins/pluginSystem.js"),
       sourceDir: "/haxcms-browser/plugins",
       root: HAXCMS.HAXCMS_ROOT,
-      configDir: HAXCMS.configDirectory,
       basePath: HAXCMS.basePath,
       features: features || {},
     });
