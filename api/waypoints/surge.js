@@ -26,15 +26,29 @@
  * Rules this file keeps, beside api/_lib/broker.js:
  * - Off (404) unless HAX_OAUTH_STATE_SECRET is set: codes, passes and jobs
  *   are sealed with it (api/_lib/seal.js), and nothing is stored here.
- * - The approval page only returns to a redirect_uri on this deployment's
- *   own origin or HAX_BROKER_ALLOWED_ORIGINS, and never writes request data
- *   into its HTML except as escaped form values. It is the only place a
+ * - The approval page only returns to the page's return page,
+ *   <folder>/waypoint-callback.html with no query, on this deployment's own
+ *   origin or HAX_BROKER_ALLOWED_ORIGINS, and never writes request data into
+ *   its HTML except as escaped form values. It takes response_type=code and
+ *   an S256 challenge only. It is the only place a
  *   Surge password is typed; it is sent to Surge once and not kept.
- * - A code lasts two minutes and works only with its PKCE verifier and
- *   redirect_uri; a pass lasts an hour. Both hold the Surge token sealed,
- *   so the page never sees it.
+ * - A code lasts a minute, works once, and only with its PKCE verifier
+ *   (43 to 128 characters, RFC 7636) and redirect_uri, and only from the
+ *   origin of that redirect_uri. Used codes are remembered as digests until
+ *   they expire, in this function instance's memory only (like limit.js),
+ *   so the once is per instance. A pass
+ *   lasts fifteen minutes. Both hold the Surge token sealed, so the page
+ *   never sees it, and the origin they were issued to.
+ * - A request with a pass is answered only from the origin the pass was
+ *   issued to, GETs included, and that origin must still be allowed.
+ *   Browsers leave Origin off same-origin GETs, so a request without one is
+ *   taken as this deployment's own origin only when the browser says it is
+ *   same-origin (Sec-Fetch-Site, which a page can't set); otherwise it is
+ *   refused.
  * - Outbound calls go only to surge.surge.sh, with the validated domain as
  *   the path.
+ * - What Surge says when it fails is cut to MAX_ERROR characters before it
+ *   is sealed into a job id, so an id stays short enough to be an address.
  */
 const crypto = require("node:crypto");
 const {
@@ -55,9 +69,35 @@ const sealed = require("../_lib/seal.js");
 
 const BASE = "/api/waypoints/surge";
 const SURGE = "https://surge.surge.sh/";
-const CODE_S = 120;
-const PASS_S = 60 * 60;
+const CODE_S = 60;
+const PASS_S = 15 * 60;
 const JOB_S = 60 * 60;
+const MAX_ERROR = 500;
+const RETURN_PAGE = "waypoint-callback.html";
+
+// codes already exchanged: digest -> when it expires. Memory only, per
+// function instance, dropped once expired.
+const usedCodes = new Map();
+const MAX_USED = 5000;
+
+// true the first time a code is spent here, false after
+function spend(code) {
+  const now = Date.now();
+  for (const [key, until] of usedCodes) {
+    if (until <= now) {
+      usedCodes.delete(key);
+    }
+  }
+  const key = crypto.createHash("sha256").update(String(code)).digest("hex");
+  if (usedCodes.has(key)) {
+    return false;
+  }
+  if (usedCodes.size >= MAX_USED) {
+    usedCodes.delete(usedCodes.keys().next().value);
+  }
+  usedCodes.set(key, now + CODE_S * 1000);
+  return true;
+}
 
 // the route under BASE: from the rewrite's ?route=, else the path itself
 function routeOf(req) {
@@ -147,12 +187,24 @@ function escapeHtml(value) {
   );
 }
 
-// where an approval may return to: a page on this deployment, or on an
-// origin it was told to answer
+// where an approval may return to: the page's return page (in the folder
+// the page is served from, which is the root or a path such as GitHub
+// Pages'), on this deployment or on an origin it was told to answer
 function returnAllowed(req, value) {
   try {
-    const url = new URL(String(value));
-    if (url.username || url.password || url.hash) {
+    const text = String(value);
+    const url = new URL(text);
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.href !== text ||
+      !/^(\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*\/waypoint-callback\.html$/.test(
+        url.pathname,
+      ) ||
+      url.pathname.split("/").pop() !== RETURN_PAGE
+    ) {
       return null;
     }
     const origins = allowedOrigins(req).concat([ownOrigin(req)]);
@@ -169,6 +221,7 @@ function approvalParams(source) {
   const method = String(get("code_challenge_method") || "");
   const state = String(get("state") || "");
   if (
+    get("response_type") !== "code" ||
     method !== "S256" ||
     !/^[A-Za-z0-9_-]{43}$/.test(challenge) ||
     !/^[A-Za-z0-9_-]{8,128}$/.test(state)
@@ -231,6 +284,7 @@ function approvalForm(params, error) {
       ? '<p class="error" role="alert">' + escapeHtml(error) + "</p>"
       : "") +
     '<form method="post">' +
+    hidden("response_type", "code") +
     hidden("redirect_uri", params.redirect) +
     hidden("state", params.state) +
     hidden("code_challenge", params.challenge) +
@@ -293,13 +347,29 @@ async function surgeToken(email, password) {
   };
 }
 
-// the pass on a request, opened: { token, email }, or null
+// the pass on a request, opened: { token, email, origin }, or null
 function passOf(req) {
   const match = /^Bearer\s+(\S+)$/i.exec(
     String(req.headers.authorization || ""),
   );
   const value = match ? sealed.open("pass", match[1]) : null;
-  return value && validToken(value.token) ? value : null;
+  return value && validToken(value.token) && typeof value.origin === "string"
+    ? value
+    : null;
+}
+
+// The origin a request came from: its Origin header, or, when there is none
+// and the browser says the request is same-origin, this deployment's own
+// origin. "" when neither.
+function requestOrigin(req) {
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && origin) {
+    return origin;
+  }
+  if (req.headers["sec-fetch-site"] === "same-origin") {
+    return ownOrigin(req);
+  }
+  return "";
 }
 
 function job(kind, site, outcome) {
@@ -310,7 +380,7 @@ function job(kind, site, outcome) {
     step: null,
     progress: outcome.progress || [],
     result: outcome.error ? null : outcome.result,
-    error: outcome.error || null,
+    error: outcome.error ? String(outcome.error).slice(0, MAX_ERROR) : null,
   };
   return Object.assign({ id: sealed.seal("job", value, JOB_S) }, value);
 }
@@ -487,6 +557,8 @@ module.exports = async function surgeWaypoint(req, res) {
       page(res, 401, approvalForm(params, got.error));
       return;
     }
+    // the page the code goes back to is the only origin that may exchange
+    // it, and the pass is bound to that origin
     const code = sealed.seal(
       "code",
       {
@@ -494,6 +566,7 @@ module.exports = async function surgeWaypoint(req, res) {
         email: got.email,
         challenge: params.challenge,
         redirect: redirect.href,
+        origin: redirect.origin,
       },
       CODE_S,
     );
@@ -517,8 +590,11 @@ module.exports = async function surgeWaypoint(req, res) {
       input && input.grant_type === "authorization_code"
         ? sealed.open("code", input.code)
         : null;
+    // RFC 7636: 43 to 128 unreserved characters
     const proof =
-      input && typeof input.code_verifier === "string"
+      input &&
+      typeof input.code_verifier === "string" &&
+      /^[A-Za-z0-9._~-]{43,128}$/.test(input.code_verifier)
         ? crypto
             .createHash("sha256")
             .update(input.code_verifier)
@@ -530,14 +606,21 @@ module.exports = async function surgeWaypoint(req, res) {
     } catch (e) {
       redirect = "";
     }
-    if (!grant || grant.challenge !== proof || grant.redirect !== redirect) {
+    if (
+      !grant ||
+      grant.challenge !== proof ||
+      grant.redirect !== redirect ||
+      typeof grant.origin !== "string" ||
+      grant.origin !== req.headers.origin ||
+      !spend(input.code)
+    ) {
       refuse(res, 400, "That approval is invalid or has expired");
       return;
     }
     sendJson(res, 200, {
       access_token: sealed.seal(
         "pass",
-        { token: grant.token, email: grant.email },
+        { token: grant.token, email: grant.email, origin: grant.origin },
         PASS_S,
       ),
       token_type: "Bearer",
@@ -549,6 +632,15 @@ module.exports = async function surgeWaypoint(req, res) {
   const pass = passOf(req);
   if (!pass) {
     refuse(res, 401, "Connect Surge first");
+    return;
+  }
+  const from = requestOrigin(req);
+  if (
+    !from ||
+    from !== pass.origin ||
+    allowedOrigins(req).indexOf(from) === -1
+  ) {
+    refuse(res, 403, "This pass only works from the page it was issued to");
     return;
   }
 

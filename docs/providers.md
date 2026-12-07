@@ -183,7 +183,7 @@ The broker signs a five-minute client secret from that key for each sign-in. App
 
 ## Surge (publishing): no setup
 
-Surge works without registering anything: people paste a Surge token or sign in with their Surge email and password. Surge's API doesn't accept requests from browsers, so this one does go through the broker (`api/surge/*`), and Vercel's request-size limit caps it at about 4 MB per site. The dialog says so and points bigger sites to the HAX CLI or the other hosts.
+Surge works without registering anything: people connect on the Surge bridge's own approval page with their Surge email and password, and the page only ever gets a sealed pass. Surge's API doesn't accept requests from browsers, so this one does go through the broker (`api/waypoints/surge.js`, which needs `HAX_OAUTH_STATE_SECRET`), and Vercel's request-size limit caps it at about 4 MB per site. The dialog says so and points bigger sites to the HAX CLI or the other hosts.
 
 ## Nextcloud and other WebDAV servers: set up on the server
 
