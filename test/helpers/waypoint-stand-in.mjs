@@ -4,8 +4,15 @@
 // code for a pass (with the PKCE proof checked), the capabilities check, the
 // person's account, setting a name aside, launching, how a job is going and
 // a site's address. It is launch-only, like the spec's sample-campus
-// example. It answers pages of one allowed origin only, the way a host
-// answers the websites its operator listed.
+// example, unless `preview` is set: then it also offers a private preview
+// (haxtheweb/waypoint-schema#7), served at /previews/<name>/. It answers
+// pages of one allowed origin only, the way a host answers the websites its
+// operator listed.
+//
+// Preview options: `preview: true` declares it and lists endpoints.preview;
+// "declared" declares it without listing it; "listed" lists it without
+// declaring it. `previewUrl(origin, name)` gives the address the job returns,
+// and `previewExpires` its expiry (null leaves it out).
 //
 // The approval page answers by itself (a person would sign in and press
 // Allow or Decline): `decline` makes it come back with access_denied.
@@ -36,7 +43,12 @@ export function startWaypoint(allowedOrigin, options = {}) {
     openers: [],
     jobs: new Map(),
     polls: 0,
+    previews: [],
+    previewVisits: [],
   };
+  const declarePreview =
+    options.preview === true || options.preview === "declared";
+  const listPreview = options.preview === true || options.preview === "listed";
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     const origin = "http://127.0.0.1:" + server.address().port;
@@ -85,7 +97,7 @@ export function startWaypoint(allowedOrigin, options = {}) {
             },
             beam: { available: false },
             broadcast: { available: true },
-            preview: { available: false },
+            preview: { available: declarePreview },
             privateBroadcast: { available: false },
             liveRuntime: { available: false },
             addresses: { modes: ["requested-name", "own-domain"] },
@@ -109,6 +121,10 @@ export function startWaypoint(allowedOrigin, options = {}) {
             cancel: origin + "/api/v1/jobs/{id}/cancel",
           },
         };
+        if (listPreview) {
+          definition.endpoints.preview =
+            origin + "/api/v1/sites/{name}/preview";
+        }
         if (!options.closed) {
           definition.connect = {
             authorize: origin + "/connect/authorize",
@@ -154,6 +170,16 @@ export function startWaypoint(allowedOrigin, options = {}) {
             JSON.stringify(redirect.href) +
             "); });</script>",
         );
+        return;
+      }
+      const shown = /^\/previews\/([a-z0-9-]+)\/$/.exec(url.pathname);
+      if (shown && req.method === "GET") {
+        state.previewVisits.push({
+          name: shown[1],
+          key: url.searchParams.get("k"),
+        });
+        res.setHeader("content-type", "text/html; charset=utf-8");
+        res.end("<!doctype html><title>Preview</title><p>A preview</p>");
         return;
       }
       if (url.pathname === "/saw-opener") {
@@ -336,6 +362,30 @@ export function startWaypoint(allowedOrigin, options = {}) {
             state.failBuild,
           ),
         });
+        return;
+      }
+      if (site[2] === "/preview" && req.method === "POST") {
+        if (!listPreview) {
+          json(404, { error: "Not found" });
+          return;
+        }
+        state.previews.push({
+          name,
+          type: req.headers["content-type"],
+          body,
+        });
+        const result = {
+          site: name,
+          url: options.previewUrl
+            ? options.previewUrl(origin, name)
+            : origin + "/previews/" + name + "/?k=4f9a1c7e2b",
+          release: "26.11.0-u1234abcd",
+          live: false,
+        };
+        if (options.previewExpires !== null) {
+          result.expires = options.previewExpires || "2026-12-05T17:00:00Z";
+        }
+        json(202, { job: startJob("preview", name, result) });
         return;
       }
       if (!site[2] && req.method === "GET") {

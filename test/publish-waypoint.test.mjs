@@ -154,3 +154,118 @@ test("this tab is not connected anywhere until a pass comes back", () => {
   waypoint.disconnect("https://sites.example.edu");
   assert.equal(waypoint.connected("https://sites.example.edu"), false);
 });
+
+// a definition with or without preview, read through a stand-in fetch
+async function describeWith(change) {
+  const origin = "https://labs.example.edu";
+  const body = {
+    waypoint: 1,
+    kind: "native",
+    identity: { name: "Sample Lab Host" },
+    capabilities: {
+      authenticate: { available: true, methods: ["oauth2-pkce"] },
+      broadcast: { available: true },
+      preview: { available: false },
+    },
+    status: { health: origin + "/healthz" },
+    connect: {
+      authorize: origin + "/connect/authorize",
+      token: origin + "/connect/token",
+      capabilities: origin + "/api/v1/account/capabilities",
+    },
+    endpoints: {
+      site: origin + "/api/v1/sites/{name}",
+      broadcast: origin + "/api/v1/sites/{name}/broadcast",
+      jobs: origin + "/api/v1/jobs/{id}",
+    },
+  };
+  change(body, origin);
+  const before = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    json: async () => body,
+  });
+  try {
+    return await waypoint.describe(origin);
+  } finally {
+    globalThis.fetch = before;
+  }
+}
+
+test("Preview is offered only when the definition declares it and lists where", async () => {
+  const none = await describeWith(() => {});
+  assert.equal(none.preview, false);
+  assert.equal(none.endpoints.preview, undefined);
+  const both = await describeWith((body, origin) => {
+    body.capabilities.preview = { available: true };
+    body.endpoints.preview = origin + "/api/v1/sites/{name}/preview";
+  });
+  assert.equal(both.preview, true);
+  assert.equal(
+    both.endpoints.preview,
+    "https://labs.example.edu/api/v1/sites/{name}/preview",
+  );
+  const declaredOnly = await describeWith((body) => {
+    body.capabilities.preview = { available: true };
+  });
+  assert.equal(declaredOnly.preview, false);
+  const listedOnly = await describeWith((body, origin) => {
+    body.endpoints.preview = origin + "/api/v1/sites/{name}/preview";
+  });
+  assert.equal(listedOnly.preview, false);
+  assert.equal(listedOnly.endpoints.preview, undefined);
+  // like every other address, it must be on the definition's own origin
+  await assert.rejects(
+    describeWith((body) => {
+      body.capabilities.preview = { available: true };
+      body.endpoints.preview = "https://evil.example/{name}/preview";
+    }),
+    /cannot use/,
+  );
+});
+
+test("a preview's address is opened only when https on the host's own name or one under it", () => {
+  const link = waypoint.previewLink;
+  const home = "https://labs.example.edu";
+  for (const allowed of [
+    "https://labs.example.edu/previews/intro-lab/?k=4f9a1c7e2b",
+    "https://intro-lab.preview.labs.example.edu/?k=4f9a1c7e2b",
+  ]) {
+    assert.equal(link(allowed, home), allowed, allowed);
+  }
+  for (const refused of [
+    "http://intro-lab.preview.labs.example.edu/",
+    "https://evil.example/?k=1",
+    "https://labs.example.edu.evil.example/",
+    "https://evillabs.example.edu/",
+    "https://labs.example.edu:8443/",
+    "https://user:pw@labs.example.edu/",
+    "javascript:alert(1)",
+    "",
+    null,
+  ]) {
+    assert.equal(link(refused, home), "", String(refused));
+  }
+  // plain http only for a host on this computer
+  assert.equal(
+    link("http://127.0.0.1:8080/previews/x/", "http://127.0.0.1:8080"),
+    "http://127.0.0.1:8080/previews/x/",
+  );
+  assert.equal(
+    link("http://x.waypoint.localhost:8080/", "http://waypoint.localhost:8080"),
+    "http://x.waypoint.localhost:8080/",
+  );
+  assert.equal(
+    link("http://127.0.0.1:9999/previews/x/", "http://127.0.0.1:8080"),
+    "",
+  );
+});
+
+test("a preview's expiry is said in plain words, or not at all", () => {
+  const text = waypoint.expiresText;
+  assert.match(text("2026-12-05T17:00:00Z"), /2026/);
+  assert.doesNotMatch(text("2026-12-05T17:00:00Z"), /T17|Z$/);
+  for (const value of ["", "tomorrow", null, undefined, 5]) {
+    assert.equal(text(value), "", String(value));
+  }
+});
