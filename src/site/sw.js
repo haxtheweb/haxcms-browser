@@ -88,6 +88,8 @@ const HOST_FILES = [
   "icon-512.png",
   "icon-maskable-512.png",
   "apple-touch-icon.png",
+  // pictures for the browser's own tips (src/runtime/notifications.cjs)
+  "tips/save-to-folder.webp",
 ];
 // always from the web server, whatever this file is doing: the way out
 // (reset.html), and the lists an offline copy is checked against

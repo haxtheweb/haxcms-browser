@@ -5,7 +5,7 @@
  * { id, ok, result } or { id, ok: false, error } out. Messages are handled
  * one at a time, in order.
  *
- *   boot        { snapshot, root, basePath, origin, storage }
+ *   boot        { snapshot, root, basePath, origin, storage, features }
  *                                   load the data snapshot into the volume and
  *                                   start haxcms-nodejs (the full Express app,
  *                                   embedded) with root as its HAXcms root.
@@ -23,7 +23,12 @@
  *                                   storage (remote.cjs), signed in with
  *                                   tokens the page sends on request (see
  *                                   "token-request" below); without either
- *                                   sites only live in memory
+ *                                   sites only live in memory.
+ *                                   features is what this tab can do
+ *                                   ({ folder: true } where a folder can be
+ *                                   picked), for its shipped plugins
+ *                                   (plugins.cjs); resolves with
+ *                                   plugins: the ids handed over
  *   request     { method, url, headers, body, binary }
  *                                   send one HTTP request through the app;
  *                                   resolves { status, statusText, headers,
@@ -104,6 +109,7 @@ const path = require("path");
 const http = require("http");
 const { DirectoryStorage } = require("./storage.cjs");
 const publish = require("./publish.cjs");
+const { installShippedPlugins } = require("./plugins.cjs");
 const { createRemoteRoot } = require("./remote.cjs");
 
 const DEFAULT_ORIGIN = "http://localhost";
@@ -117,6 +123,8 @@ const state = {
   credentials: null,
   // a move into a folder that already holds sites (beginMerge)
   merge: null,
+  // the shipped plugins handed to haxcms-nodejs at boot (plugins.cjs)
+  plugins: [],
 };
 
 const READ_ONLY_METHODS = ["GET", "HEAD", "OPTIONS"];
@@ -277,7 +285,7 @@ async function renderedPages(HAXCMS, name) {
 }
 
 const handlers = {
-  async boot({ snapshot, root, basePath, origin, storage }) {
+  async boot({ snapshot, root, basePath, origin, storage, features }) {
     if (state.HAXCMS) {
       throw new Error("already booted");
     }
@@ -297,6 +305,8 @@ const handlers = {
     }
     process.env.HAXCMS_ROOT = haxcmsRoot + "/";
     process.env.HAXCMS_EMBEDDED = "1";
+    // where this backend runs, for the plugin platform (spec/14)
+    process.env.HAXCMS_TARGET = "browser";
     process.env.HAXCMS_DISABLE_JWT_CHECKS = "true";
     // a site zip (Open in HAX, haxtheweb/issues#3405) can carry the site's own
     // code; servers leave this off, here HAXcms serves only this tab's person
@@ -329,6 +339,16 @@ const handlers = {
     }
     state.app = appModule.app;
     state.HAXCMS = HAXCMS;
+    // the plugins this build ships (src/runtime/plugins.cjs), locked on and
+    // told what this tab can do; haxcms-nodejs's loader does the rest
+    state.plugins = installShippedPlugins({
+      pluginSystem: require("haxcms-nodejs/lib/plugins/pluginSystem.js"),
+      sourceDir: "/haxcms-browser/plugins",
+      root: HAXCMS.HAXCMS_ROOT,
+      configDir: HAXCMS.configDirectory,
+      basePath: HAXCMS.basePath,
+      features: features || {},
+    });
     let loaded = null;
     const handle = await handleFor(storage);
     if (handle) {
@@ -340,6 +360,7 @@ const handlers = {
       mode: HAXCMS.runtimeServerMode || "multisite",
       bootMs: Math.round(performance.now() - start),
       unavailable: unavailableModules(),
+      plugins: state.plugins,
     };
   },
   async request({ method, url, headers, body, binary }) {

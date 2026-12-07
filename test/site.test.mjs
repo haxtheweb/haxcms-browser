@@ -239,6 +239,53 @@ test("Details says what is unavailable and what only partly works here", async (
   assert.match(rows["Limited here"], /allow requests from other websites/);
 });
 
+test("the shipped plugin loads in the Worker and changes the tip pool", async () => {
+  const { plugins, tips } = await frame.evaluate(async () => {
+    const s = globalThis.appSettings;
+    const get = async (url) => {
+      const response = await fetch(url, {
+        headers: {
+          authorization: "Bearer " + s.jwt,
+          "x-haxcms-user-token": s.userToken,
+        },
+      });
+      return response.status === 200 ? (await response.json()).data : null;
+    };
+    return {
+      plugins: await get("system/api/v1/plugins"),
+      tips: await get("system/api/v1/notifications/tips"),
+    };
+  });
+  // a haxcms-nodejs without the plugin platform has no registry to show
+  if (!plugins) {
+    return;
+  }
+  // the registry is the list of entries (the plugin engine's GET /system/api/v1/plugins)
+  const items = Array.isArray(plugins) ? plugins : plugins.items;
+  const entry = items.find((p) => p.id === "browser-notifications");
+  assert.ok(entry, "browser-notifications is installed");
+  assert.equal(entry.status, "active", entry.reason);
+  assert.equal(entry.enabled, true);
+  const ids = tips.items.map((t) => t.uuid);
+  assert.ok(
+    !ids.includes("4c7d2a9e-8b61-4f0a-9d3e-2f5b6c1a7e84"),
+    "no Page history tip",
+  );
+  // the tips only reach the pool once the front-end build has What's New's
+  // types (the release after app-hax's pipeline lands), and the folder tip
+  // only where the host page can pick a folder
+  const canPickFolder = await host.evaluate(
+    () => typeof globalThis.showDirectoryPicker === "function",
+  );
+  if (tips.types.length && canPickFolder) {
+    const folder = tips.items.find(
+      (t) => t.uuid === "2ce035c0-be67-49e5-8718-eb581dcf031d",
+    );
+    assert.ok(folder, "the Save to a folder tip is in the pool");
+    assert.equal(folder.visual.src, "/haxcms-browser/tips/save-to-folder.webp");
+  }
+});
+
 test("a site can be created, opened and saved to, all inside the browser", async () => {
   // the dashboard's own create-site call, made from the dashboard page
   const created = await frame.evaluate(async (name) => {

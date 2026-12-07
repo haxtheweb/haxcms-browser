@@ -136,27 +136,30 @@ module.exports = stub;
 const haxcmsBrowserPlugin = {
   name: "haxcms-browser",
   setup(build) {
-    // haxtheweb/issues#3352: the static page renderer is newer than some
-    // haxcms-nodejs versions this builds against; without it the bundle gets
-    // an empty module and Publish packs the ghpages.html shell, as before.
-    build.onResolve({ filter: /^haxcms-nodejs\/lib\/staticPages\.js$/ }, () =>
-      fs.existsSync(path.join(SRC, "lib", "staticPages.js"))
-        ? { path: path.join(SRC, "lib", "staticPages.js") }
-        : { path: "staticPages.js", namespace: "optional-missing" },
+    // Modules newer than some haxcms-nodejs versions this builds against;
+    // without one the bundle gets an empty module and what needs it does
+    // without, as before:
+    // - staticPages.js (haxtheweb/issues#3352): Publish packs the
+    //   ghpages.html shell
+    // - plugins/pluginSystem.js (haxtheweb/issues#3172): the plugin
+    //   platform; without it the shipped plugins are not handed over
+    const OPTIONAL = new Set(["staticPages.js", "plugins/pluginSystem.js"]);
+    build.onResolve(
+      { filter: /^haxcms-nodejs\/lib\/([A-Za-z]+\/)?[A-Za-z]+\.js$/ },
+      (args) => {
+        const file = args.path.slice("haxcms-nodejs/lib/".length);
+        if (OPTIONAL.has(file) && !fs.existsSync(path.join(SRC, "lib", file))) {
+          return { path: file, namespace: "optional-missing" };
+        }
+        // shims reach a haxcms-nodejs module (the one the bundle already has)
+        // with "haxcms-nodejs/lib/<file>.js"
+        return { path: path.join(SRC, "lib", file) };
+      },
     );
     build.onLoad({ filter: /.*/, namespace: "optional-missing" }, () => ({
       loader: "js",
       contents: "module.exports = {};",
     }));
-    // shims reach a haxcms-nodejs module (the one the bundle already has)
-    // with "haxcms-nodejs/lib/<file>.js"
-    build.onResolve(
-      { filter: /^haxcms-nodejs\/lib\/[A-Za-z]+\.js$/ },
-      (args) =>
-        args.path === "haxcms-nodejs/lib/staticPages.js"
-          ? undefined
-          : { path: path.join(SRC, args.path.slice("haxcms-nodejs/".length)) },
-    );
     // One stream implementation for everything. Several packages bring
     // their own old copy of Node's streams (readable-stream 2 and 3); mixed
     // with the Worker's "stream" they break when one pipes into the other
@@ -279,6 +282,39 @@ function snapshot() {
     if (fs.existsSync(file)) {
       add(file);
     }
+  }
+  // What's New and the tip pool, which the notifications endpoint reads
+  // from the front-end build (haxtheweb/issues#3172); small, unlike the rest
+  const whatsNew = path.join(
+    SRC,
+    "public/build/es6/node_modules/@haxtheweb/app-hax/lib/whats-new",
+  );
+  for (const name of ["whats-new.json", "tips.json"]) {
+    if (fs.existsSync(path.join(whatsNew, name))) {
+      add(path.join(whatsNew, name));
+    }
+  }
+  // the plugins this build ships (src/runtime/plugins.cjs), without their
+  // code, which is bundled: the Worker copies them into the system contrib
+  // tier at boot
+  const shipped = path.join(root, "plugins");
+  const addPlugin = (abs) => {
+    const rel = path.relative(shipped, abs).split(path.sep);
+    if (["src", "tests", "node_modules"].includes(rel[1])) {
+      return;
+    }
+    if (fs.statSync(abs).isDirectory()) {
+      for (const name of fs.readdirSync(abs)) {
+        addPlugin(path.join(abs, name));
+      }
+      return;
+    }
+    out["/haxcms-browser/plugins/" + rel.join("/")] = fs
+      .readFileSync(abs)
+      .toString("base64");
+  };
+  for (const id of fs.existsSync(shipped) ? fs.readdirSync(shipped) : []) {
+    addPlugin(path.join(shipped, id));
   }
   for (const name of fs.readdirSync(path.join(SRC, "lib"))) {
     if (/\.(json|ya?ml)$/.test(name)) {
