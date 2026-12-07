@@ -871,6 +871,236 @@ body > a.skip-link[href]:focus {
 #handoff-title {
   overflow-wrap: anywhere;
 }
+/* Launch: every place a site can go, as cards (waypoint-cards.js). A place
+   this tab is connected to is lit (a green edge and "Connected"); the picked
+   card has a yellow outline. Colors meet 4.5:1 on the card's tile. */
+#publish {
+  width: min(720px, calc(100vw - 32px));
+}
+.wp-picker {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.wp-picker legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.wp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
+}
+.wp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--details-line);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--details-tile);
+  font-weight: 400;
+  cursor: pointer;
+}
+.wp-card[data-connected="true"] {
+  border-color: var(--ok);
+}
+.wp-card:has(.wp-radio:checked) {
+  outline: 2px solid var(--bar-link);
+  outline-offset: 1px;
+}
+.wp-card:has(.wp-radio:focus-visible) {
+  outline: 3px solid var(--bar-fg);
+  outline-offset: 2px;
+}
+.wp-card:has(.wp-radio:disabled) {
+  cursor: progress;
+}
+/* the radio stays in the page for keyboards and screen readers; the card
+   itself shows which is picked */
+.wp-radio {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.wp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.wp-logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--details-bg);
+}
+.wp-letter {
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--bar-link);
+}
+.wp-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.wp-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.wp-owner {
+  color: var(--details-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.wp-state {
+  align-self: flex-start;
+  color: var(--details-muted);
+  font-size: 12px;
+}
+.wp-chips,
+.wp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.wp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--details-line);
+  border-radius: 999px;
+  font-size: 12px;
+}
+.wp-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wp-chip.wp-connected {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.wp-cost {
+  padding: 2px 0;
+  color: var(--details-muted);
+  font-size: 12px;
+}
+.wp-trust {
+  color: var(--ok);
+}
+.wp-trust.wp-untrusted {
+  color: var(--wait);
+}
+.wp-about {
+  padding: 10px 12px;
+  border: 1px solid var(--details-line);
+  border-radius: 6px;
+}
+.wp-about:empty {
+  display: none;
+}
+.publish .wp-about h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.wp-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+}
+.publish .wp-facts dt {
+  font-weight: 600;
+}
+.publish .wp-facts dd {
+  margin: 0;
+  color: var(--details-muted);
+}
+.wp-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.publish .wp-links a:any-link,
+.publish .wp-connect a:any-link {
+  color: var(--bar-link);
+}
+.wp-connect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+.publish-waypoint,
+.publish-waypoint-address {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (max-width: 480px) {
+  .wp-facts {
+    grid-template-columns: 1fr;
+  }
+  .publish .wp-facts dd {
+    margin-bottom: 6px;
+  }
+}
+@media (forced-colors: active) {
+  .wp-card,
+  .wp-chip {
+    border: 1px solid CanvasText;
+  }
+  .wp-card:has(.wp-radio:checked) {
+    outline: 3px solid Highlight;
+  }
+}
+/* Open in HAX: the Kit a site came from, when its supplier says (handoff.js) */
+.kit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--details-line);
+  border-radius: 6px;
+  background: var(--details-tile);
+}
+.kit-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.publish .kit-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.publish .kit-by,
+.publish .kit-description {
+  color: var(--details-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 
 /* the Future Traveler's era: a small nod on the buttons that publish and
    save. The network bar sets --hax-traveler-era-accent on the page while he is

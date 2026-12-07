@@ -19,6 +19,7 @@ import zlib from "node:zlib";
 import puppeteer from "puppeteer-core";
 import { startPagesServer } from "./helpers/pages-server.mjs";
 import { redirectHosts, redirectSurge } from "./helpers/surge-stand-in.mjs";
+import { startWaypoint } from "./helpers/waypoint-stand-in.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "smoke-site";
@@ -1385,18 +1386,42 @@ test("Download site's link saves the zip when clicked, as the dashboard does", a
 
 // ---- publishing (haxtheweb/issues#3341) --------------------------------
 
-test("without a publish broker, Publish points to Download site and the CLI", async () => {
+test("without a publish broker, Launch offers a host you connect by address, which needs none", async () => {
   await host.bringToFront();
   await host.click("#publish-button");
-  await host.waitForFunction(() => document.getElementById("publish").open, {
-    timeout: 10000,
-  });
+  await host.waitForFunction(
+    () =>
+      document.getElementById("publish").open &&
+      document.querySelectorAll("#publish-cards .wp-card").length > 0,
+    { timeout: 10000 },
+  );
   const shown = await host.evaluate(() => ({
     none: !document.getElementById("publish-none").hidden,
     fields: !document.getElementById("publish-fields").hidden,
     submit: !document.getElementById("publish-submit").hidden,
+    cards: Array.from(
+      document.querySelectorAll("#publish-cards .wp-card"),
+      (card) => card.dataset.id,
+    ),
+    names: Array.from(
+      document.querySelectorAll("#publish-cards .wp-name"),
+      (name) => name.textContent,
+    ),
+    button: document.getElementById("publish-submit").textContent,
+    waypoint: !document.getElementById("publish-waypoint").hidden,
   }));
-  assert.deepEqual(shown, { none: true, fields: false, submit: false });
+  // Surge needs this deployment's bridge and the hosts people sign in to its
+  // sign-in service; a host by address answers the page directly
+  assert.deepEqual(shown, {
+    none: false,
+    fields: true,
+    submit: true,
+    cards: ["waypoint"],
+    // people see what it is, never the developer's word for it
+    names: ["A host you connect by address"],
+    button: "Launch",
+    waypoint: true,
+  });
   await host.click("#publish-cancel");
   assert.equal(
     await host.evaluate(() => document.getElementById("publish").open),
@@ -1404,66 +1429,12 @@ test("without a publish broker, Publish points to Download site and the CLI", as
   );
 });
 
-test("Publish states the size limit and stops bigger sites before uploading", async () => {
+test("Surge, through this deployment's bridge: a card, connected in its own window, then launched", async () => {
   const require = createRequire(import.meta.url);
-  const deploy = require("../api/surge/deploy.js");
-  let uploads = 0;
-  server.setApi((req, res) => {
-    const pathname = new URL(req.url, "http://x").pathname;
-    if (pathname === "/api/status") {
-      res.setHeader("content-type", "application/json");
-      res.end(
-        JSON.stringify({ broker: 1, publish: { surge: { maxBytes: 1024 } } }),
-      );
-      return;
-    }
-    if (pathname === "/api/surge/deploy") {
-      uploads++;
-      deploy(req, res);
-      return;
-    }
-    res.statusCode = 404;
-    res.end();
-  });
-  try {
-    await host.bringToFront();
-    await host.click("#publish-button");
-    await host.waitForFunction(
-      () =>
-        document.getElementById("publish").open &&
-        !document.getElementById("publish-limit").hidden,
-      { timeout: 15000 },
-    );
-    assert.match(
-      await host.$eval("#publish-limit", (el) => el.textContent),
-      /up to 1 KB.*HAX CLI/,
-    );
-    await host.select("#publish-site", SITE);
-    await host.$eval("#publish-domain", (el) => {
-      el.value = "too-big.surge.sh";
-    });
-    await host.type("#publish-token", "token0123456789");
-    await host.click("#publish-submit");
-    await host.waitForFunction(
-      () => document.getElementById("publish-status").dataset.state === "error",
-      { timeout: 60000 },
-    );
-    assert.match(
-      await host.$eval("#publish-status", (el) => el.textContent),
-      /over the 1 KB.*hax site site:surge/,
-    );
-    assert.equal(uploads, 0);
-    // forget the token so the next test starts signed out
-    await host.click("#publish-forget");
-    await host.click("#publish-cancel");
-  } finally {
-    server.setApi(null);
-  }
-});
-
-test("Publish packs the site and sends it through the broker to Surge", async () => {
-  const require = createRequire(import.meta.url);
-  // a stand-in for the Surge API
+  const secretBefore = process.env.HAX_OAUTH_STATE_SECRET;
+  process.env.HAX_OAUTH_STATE_SECRET = "a".repeat(40);
+  // a stand-in for the Surge API: a token for an email and password, then
+  // the upload
   const received = [];
   const surge = http.createServer((req, res) => {
     const chunks = [];
@@ -1475,6 +1446,13 @@ test("Publish packs the site and sends it through the broker to Surge", async ()
         authorization: req.headers.authorization,
         body: Buffer.concat(chunks),
       });
+      if (req.url === "/token") {
+        res.setHeader("content-type", "application/json");
+        res.end(
+          JSON.stringify({ email: "me@example.org", token: "token0123456789" }),
+        );
+        return;
+      }
       res.setHeader("content-type", "application/x-ndjson");
       res.end('{"type":"progress"}\n{"type":"info"}\n');
     });
@@ -1483,23 +1461,56 @@ test("Publish packs the site and sends it through the broker to Surge", async ()
   const restoreFetch = redirectSurge(
     "http://127.0.0.1:" + surge.address().port,
   );
-  const routes = {
-    "/api/status": require("../api/status.js"),
-    "/api/surge/token": require("../api/surge/token.js"),
-    "/api/surge/deploy": require("../api/surge/deploy.js"),
-  };
+  require("../api/_lib/limit.js").resetLimits();
+  const bridge = require("../api/waypoints/surge.js");
   server.setApi((req, res) => {
-    const route = routes[new URL(req.url, "http://x").pathname];
-    if (!route) {
-      res.statusCode = 404;
-      res.end();
+    if (
+      new URL(req.url, "http://x").pathname.startsWith("/api/waypoints/surge")
+    ) {
+      Promise.resolve(bridge(req, res)).catch((e) => {
+        res.statusCode = 500;
+        res.end(String(e));
+      });
       return;
     }
-    Promise.resolve(route(req, res)).catch((e) => {
-      res.statusCode = 500;
-      res.end(String(e));
-    });
+    res.statusCode = 404;
+    res.end();
   });
+  // the approval window is the bridge's own page: sign in to Surge, Allow
+  let approval = null;
+  const respond = async (target) => {
+    if (target.type() !== "page") {
+      return;
+    }
+    const page = await target.page();
+    if (!page) {
+      return;
+    }
+    for (let i = 0; i < 240; i++) {
+      let where = "";
+      try {
+        where = page.url();
+      } catch (e) {
+        return;
+      }
+      if (where.includes("/api/waypoints/surge/connect/authorize")) {
+        await page.waitForSelector("#email", { timeout: 15000 });
+        approval = await page.evaluate(() => ({
+          title: document.title,
+          heading: document.querySelector("h1").textContent,
+          labels: Array.from(document.querySelectorAll("label"), (l) =>
+            l.textContent.trim(),
+          ),
+        }));
+        await page.type("#email", "me@example.org");
+        await page.type("#password", "a password");
+        await page.click('button[value="allow"]');
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  };
+  browser.on("targetcreated", respond);
   const unpacked = fs.mkdtempSync(path.join(os.tmpdir(), "haxcms-publish-"));
   try {
     await host.bringToFront();
@@ -1507,7 +1518,7 @@ test("Publish packs the site and sends it through the broker to Surge", async ()
     await host.waitForFunction(
       (site) =>
         document.getElementById("publish").open &&
-        !document.getElementById("publish-fields").hidden &&
+        document.querySelector('#publish-cards .wp-card[data-id="surge"]') &&
         Array.from(document.querySelectorAll("#publish-site option")).some(
           (option) => option.value === site,
         ),
@@ -1515,47 +1526,74 @@ test("Publish packs the site and sends it through the broker to Surge", async ()
       SITE,
     );
     await host.select("#publish-site", SITE);
-    // a first publish suggests a free address made from the site's name
-    assert.match(
-      await host.$eval("#publish-domain", (el) => el.value),
-      new RegExp("^" + SITE + "-[0-9a-f]{6}\\.surge\\.sh$"),
-    );
-    await host.$eval("#publish-domain", (el) => {
-      el.value = "smoke-test.surge.sh";
+    await host.click('#publish-cards .wp-card[data-id="surge"]');
+    // the card: its name, who runs it and through whom, what it can do, its
+    // cost and who certifies it; not connected yet, so Launch waits
+    const card = await host.evaluate(() => {
+      const el = document.querySelector(
+        '#publish-cards .wp-card[data-id="surge"]',
+      );
+      return {
+        connected: el.dataset.connected,
+        text: el.innerText,
+        launch: document.getElementById("publish-submit").disabled,
+        connect: !document.getElementById("publish-connect").hidden,
+        about: document.getElementById("publish-about").innerText,
+      };
     });
-    await host.type("#publish-token", "token0123456789");
-    await host.click("#publish-submit");
-    await host.waitForFunction(
-      () =>
-        ["ready", "error"].includes(
-          document.getElementById("publish-status").dataset.state,
-        ),
-      { timeout: 60000 },
+    assert.equal(card.connected, "false");
+    assert.match(card.text, /Surge/);
+    assert.match(card.text, /By Surge, through HAXTheWeb/);
+    assert.match(card.text, /Sign in/);
+    assert.match(card.text, /Launch/);
+    assert.match(card.text, /Free, with paid plans/);
+    assert.match(card.text, /Certified by hax\.cloud/);
+    assert.equal(card.launch, true);
+    assert.equal(card.connect, true);
+    assert.match(card.about, /You can take it down yourself/);
+    assert.match(card.about, /up to 4\.0 MB/);
+    assert.doesNotMatch(card.text + card.about, DEVELOPER_WORDS);
+
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.match(connected.text, /Connected to Surge/);
+    assert.equal(approval.heading, "Connect Surge to HAX");
+    assert.deepEqual(approval.labels, ["Email", "Password"]);
+    assert.equal(
+      await host.$eval(
+        '#publish-cards .wp-card[data-id="surge"]',
+        (el) => el.dataset.connected,
+      ),
+      "true",
     );
-    const result = await host.evaluate(() => ({
-      state: document.getElementById("publish-status").dataset.state,
-      text: document.getElementById("publish-status").textContent,
-      link: (document.querySelector("#publish-status a") || {}).href,
-      signedIn: !document.getElementById("publish-signed-in").hidden,
-      stored: JSON.stringify(Object.assign({}, globalThis.localStorage)),
-    }));
+    await host.$eval("#publish-waypoint-name", (el) => {
+      el.value = "smoke-test";
+    });
+    await host.click("#publish-submit");
+    const result = await waypointStatus();
     assert.equal(result.state, "ready", result.text);
     assert.equal(result.link, "https://smoke-test.surge.sh/");
-    // the token stays in this tab's memory: not in storage
-    assert.equal(result.signedIn, true);
-    assert.match(result.stored, /smoke-test\.surge\.sh/);
+    // the Surge token and the pass stay in the bridge's seal and this tab's
+    // memory: never in storage
+    assert.match(result.stored, /smoke-test/);
     assert.doesNotMatch(result.stored, /token0123456789/);
 
-    assert.equal(received.length, 1);
-    assert.equal(received[0].method, "PUT");
-    assert.equal(received[0].url, "/smoke-test.surge.sh");
+    assert.equal(received.length, 2);
+    assert.equal(received[0].url, "/token");
     assert.equal(
       received[0].authorization,
+      "Basic " + Buffer.from("me@example.org:a password").toString("base64"),
+    );
+    assert.equal(received[1].method, "PUT");
+    assert.equal(received[1].url, "/smoke-test.surge.sh");
+    assert.equal(
+      received[1].authorization,
       "Basic " + Buffer.from("token:token0123456789").toString("base64"),
     );
     // what Surge got is the site, as the HAX CLI publishes it
     const archive = path.join(unpacked, "site.tar.gz");
-    fs.writeFileSync(archive, received[0].body);
+    fs.writeFileSync(archive, received[1].body);
     const extracted = spawnSync("tar", ["-xzf", archive, "-C", unpacked], {
       encoding: "utf8",
     });
@@ -1605,16 +1643,712 @@ test("Publish packs the site and sends it through the broker to Surge", async ()
       fs.readFileSync(path.join(unpacked, "llms-full.txt"), "utf8"),
       served.text,
     );
-    await host.click("#publish-cancel");
+    // Disconnect forgets the pass: the card goes dark again
+    await host.click("#publish-disconnect");
+    assert.equal(
+      await host.$eval(
+        '#publish-cards .wp-card[data-id="surge"]',
+        (el) => el.dataset.connected,
+      ),
+      "false",
+    );
+    await leaveWaypoint();
   } finally {
+    browser.off("targetcreated", respond);
     server.setApi(null);
     restoreFetch();
     surge.close();
     fs.rmSync(unpacked, { recursive: true, force: true });
+    if (secretBefore === undefined) {
+      delete process.env.HAX_OAUTH_STATE_SECRET;
+    } else {
+      process.env.HAX_OAUTH_STATE_SECRET = secretBefore;
+    }
   }
 });
 
 // ---- signing in (haxtheweb/issues#3341) ------------------------------------
+
+// --- A host that follows the Waypoint spec --------------------------------
+// "Waypoint" is the developer's word; people are shown the host's own name.
+
+async function chooseWaypoint(address, name) {
+  await host.bringToFront();
+  await host.click("#publish-button");
+  await host.waitForFunction(
+    (site) =>
+      document.getElementById("publish").open &&
+      Array.from(document.querySelectorAll("#publish-site option")).some(
+        (option) => option.value === site,
+      ) &&
+      document.querySelector('#publish-cards .wp-card[data-id="waypoint"]'),
+    { timeout: 15000 },
+    SITE,
+  );
+  await host.select("#publish-site", SITE);
+  await host.click('#publish-cards .wp-card[data-id="waypoint"]');
+  await host.$eval(
+    "#publish-waypoint-address",
+    (el, value) => {
+      el.value = value;
+    },
+    address,
+  );
+  if (name) {
+    await setWaypointName(name);
+  }
+}
+
+function setWaypointName(name) {
+  return host.$eval(
+    "#publish-waypoint-name",
+    (el, value) => {
+      el.value = value;
+    },
+    name,
+  );
+}
+
+// Connect, then (when that worked) Launch; the last status either way
+async function connectAndLaunch() {
+  await host.click("#publish-connect");
+  const connected = await waypointStatus();
+  if (connected.state !== "ready") {
+    return connected;
+  }
+  await host.click("#publish-submit");
+  return waypointStatus();
+}
+
+async function waypointStatus(timeout = 60000) {
+  // a click starts a new status; wait for the one that ends it
+  await host.waitForFunction(
+    () =>
+      ["ready", "error"].includes(
+        document.getElementById("publish-status").dataset.state,
+      ) &&
+      !document.getElementById("publish-submit").textContent.includes("…") &&
+      !document.getElementById("publish-preview").textContent.includes("…"),
+    // by time, not animation frames: a new tab (Preview's) can hide this page
+    { timeout, polling: 250 },
+  );
+  return host.evaluate(() => ({
+    state: document.getElementById("publish-status").dataset.state,
+    text: document.getElementById("publish-status").textContent,
+    link: (document.querySelector("#publish-status a") || {}).href,
+    // everything a person can read in the dialog
+    shown: document.getElementById("publish").innerText,
+    stored: JSON.stringify(Object.assign({}, globalThis.localStorage)),
+  }));
+}
+
+// back to how the dialog opens, for the tests that follow
+async function leaveWaypoint() {
+  await host.evaluate(() => {
+    // the host last used is remembered per site, and so is its name; forget
+    // both so later tests open on the host they expect
+    globalThis.localStorage.removeItem("haxcms-browser:publish-hosts");
+    globalThis.localStorage.removeItem("haxcms-browser:publish-waypoint");
+  });
+  await host.click("#publish-cancel");
+}
+
+const DEVELOPER_WORDS = /Waypoint|\bbeam|\bbroadcast/i;
+
+test("Launch to a host by address: what is typed is checked before any window opens", async () => {
+  await chooseWaypoint("", "");
+  assert.deepEqual(
+    await host.evaluate(() => ({
+      waypoint: !document.getElementById("publish-waypoint").hidden,
+      address: !document.getElementById("publish-waypoint-address-part").hidden,
+      account: !document.getElementById("publish-account-host").hidden,
+      button: document.getElementById("publish-submit").textContent,
+      // nothing to launch to until it is connected
+      launch: document.getElementById("publish-submit").disabled,
+      connect: !document.getElementById("publish-connect").hidden,
+      own: !document.getElementById("publish-own").hidden,
+    })),
+    {
+      waypoint: true,
+      address: true,
+      account: false,
+      button: "Launch",
+      launch: true,
+      connect: true,
+      own: true,
+    },
+  );
+  const about = await host.$eval("#publish-about", (el) => el.innerText);
+  // a host nobody vouches for says so
+  assert.match(about, /isn't on a list this HAX trusts/);
+  // the developer's words are never shown
+  assert.doesNotMatch(
+    await host.$eval("#publish", (el) => el.innerText),
+    DEVELOPER_WORDS,
+  );
+  const pagesBefore = (await browser.pages()).length;
+  for (const address of ["", "http://sites.example.edu", "ftp://x.example"]) {
+    await host.$eval(
+      "#publish-waypoint-address",
+      (el, value) => {
+        el.value = value;
+      },
+      address,
+    );
+    await host.click("#publish-connect");
+    const result = await waypointStatus();
+    assert.equal(result.state, "error");
+    assert.match(result.text, /host's web address/);
+  }
+  assert.equal((await browser.pages()).length, pagesBefore);
+  await leaveWaypoint();
+});
+
+test("Launch to a host by address: allowed in its own window, the name is set aside and the site goes live", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin);
+  const unpacked = fs.mkdtempSync(path.join(os.tmpdir(), "haxcms-waypoint-"));
+  const pagesBefore = (await browser.pages()).length;
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.match(connected.text, /Connected to Sample Campus Sites\./);
+    // the card now says who it is, and is lit
+    const card = await host.$eval(
+      '#publish-cards .wp-card[data-id="waypoint"]',
+      (el) => ({ connected: el.dataset.connected, text: el.innerText }),
+    );
+    assert.equal(card.connected, "true");
+    assert.match(card.text, /Sample Campus Sites/);
+    assert.match(card.text, /By Sample Campus/);
+    assert.match(card.text, /Not certified/);
+    // a name the host can't use is stopped here, before anything is sent
+    for (const refused of ["Not A Name", "ab", "ends-with-"]) {
+      await setWaypointName(refused);
+      await host.click("#publish-submit");
+      const result = await waypointStatus();
+      assert.equal(result.state, "error");
+      assert.match(result.text, /site name/);
+    }
+    assert.equal(waypoint.state.uploads.length, 0);
+    await setWaypointName("my-course");
+    await host.click("#publish-submit");
+    const result = await waypointStatus();
+    assert.equal(result.state, "ready", result.text);
+    assert.equal(result.link, waypoint.url + "/sites/my-course/");
+    assert.match(result.text, /Launched\. Your site is live at /);
+    assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
+
+    // the approval window: this origin's own page, from the web server (never
+    // relayed to HAXcms), and gone again
+    assert.ok(
+      server.requests.includes("GET /haxcms-browser/waypoint-callback.html"),
+    );
+    assert.equal((await browser.pages()).length, pagesBefore);
+    // the host's page could not reach the page that opened the window
+    assert.deepEqual(waypoint.state.openers, ["none"]);
+
+    // asked once what this account can do, when launching
+    assert.equal(waypoint.state.checks, 1);
+    // the name was not taken there, so it was set aside, once
+    assert.deepEqual(waypoint.state.created, ["my-course"]);
+    // one upload: the packed site, to the spec's broadcast endpoint
+    assert.ok(
+      waypoint.state.requests.some(
+        (request) =>
+          request.method === "POST" &&
+          request.path === "/api/v1/sites/my-course/broadcast",
+      ),
+    );
+    // the approval was asked for the way the spec says
+    assert.deepEqual(waypoint.state.responseTypes, ["code"]);
+    assert.equal(waypoint.state.uploads.length, 1);
+    const upload = waypoint.state.uploads[0];
+    assert.equal(upload.name, "my-course");
+    assert.equal(upload.type, "application/gzip");
+    assert.match(upload.key, /^[A-Za-z0-9_-]{16,100}$/);
+    assert.ok(waypoint.state.polls >= 2);
+    const archive = path.join(unpacked, "site.tar.gz");
+    fs.writeFileSync(archive, upload.body);
+    const extracted = spawnSync("tar", ["-xzf", archive, "-C", unpacked], {
+      encoding: "utf8",
+    });
+    assert.equal(extracted.status, 0, extracted.stderr);
+    assert.ok(fs.existsSync(path.join(unpacked, "site.json")));
+    assert.ok(fs.existsSync(path.join(unpacked, "pages")));
+
+    // every call was this page talking to the host directly
+    assert.ok(
+      waypoint.state.requests
+        .filter(
+          (request) =>
+            request.path.startsWith("/api/v1/") ||
+            request.path === "/connect/token",
+        )
+        .every((request) => request.origin === origin),
+    );
+
+    // the address, the host's name and the site name are remembered; the
+    // code and the pass never are
+    assert.match(result.stored, /my-course/);
+    assert.ok(result.stored.includes(waypoint.url));
+    assert.match(result.stored, /Sample Campus Sites/);
+    assert.doesNotMatch(result.stored, /wpc_/);
+    for (const pass of waypoint.state.passes) {
+      assert.equal(result.stored.includes(pass), false);
+    }
+    // next time the card names the host, and this tab is still connected
+    await host.click("#publish-cancel");
+    await host.click("#publish-button");
+    await host.waitForFunction(
+      () => {
+        const card = document.querySelector(
+          '#publish-cards .wp-card[data-id="waypoint"]',
+        );
+        return (
+          document.getElementById("publish").open &&
+          card &&
+          card.innerText.includes("Sample Campus Sites") &&
+          card.dataset.connected === "true"
+        );
+      },
+      { timeout: 15000 },
+    );
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+    fs.rmSync(unpacked, { recursive: true, force: true });
+  }
+});
+
+test("Launch to a host by address: a name the person already has is launched to again, not set aside twice", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, { sites: ["my-course"] });
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    const result = await connectAndLaunch();
+    assert.equal(result.state, "ready", result.text);
+    assert.deepEqual(waypoint.state.created, []);
+    assert.equal(waypoint.state.uploads.length, 1);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
+test("Launch to a host by address: nothing is sent when it is declined, down, closed, full, too big, or the build fails", async () => {
+  const origin = new URL(server.url).origin;
+  const cases = [
+    [{}, (w) => (w.state.decline = true), /declined at Sample Campus Sites/, 0],
+    // its health address says it is down: stop before anyone signs in
+    [{ down: true }, null, /Sample Campus Sites is not answering right now/, 0],
+    [
+      { closed: true },
+      null,
+      /Sample Campus Sites does not take sites sent from other websites/,
+      0,
+    ],
+    [
+      { sites: ["one", "two"] },
+      null,
+      /already has 2 sites, which is the limit/,
+      0,
+    ],
+    // over what anyone gets: stopped before anything is sent
+    [{ maxBytes: 100 }, null, /over the .* Sample Campus Sites accepts\./, 0],
+    // over what this account gets, which the host says after sign-in
+    [
+      { accountBytes: 100 },
+      null,
+      /over the .* Sample Campus Sites accepts for your account/,
+      0,
+    ],
+    [
+      { failBuild: 'Page home links to "gone", which is not in the site' },
+      null,
+      /links to "gone"/,
+      1,
+    ],
+  ];
+  for (const [options, before, pattern, uploads] of cases) {
+    const waypoint = await startWaypoint(origin, options);
+    try {
+      if (before) {
+        before(waypoint);
+      }
+      await chooseWaypoint(waypoint.url, "my-course");
+      const result = await connectAndLaunch();
+      assert.equal(result.state, "error", result.text);
+      assert.match(result.text, pattern);
+      assert.doesNotMatch(result.text, DEVELOPER_WORDS);
+      assert.equal(waypoint.state.uploads.length, uploads);
+      await host.evaluate(() => {
+        const button = document.getElementById("publish-disconnect");
+        if (!button.hidden) {
+          button.click();
+        }
+      });
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+// Preview (haxtheweb/waypoint-schema#7): a host that offers it gets a
+// Preview button before Launch once connected
+
+function previewShown() {
+  return host.evaluate(() => {
+    const preview = document.getElementById("publish-preview");
+    const launch = document.getElementById("publish-submit");
+    return {
+      shown: !preview.hidden,
+      before: !!(
+        preview.compareDocumentPosition(launch) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+      ),
+      text: preview.textContent.trim(),
+    };
+  });
+}
+
+// click Preview and wait for how it ends; resolves the status and the tab
+// it opened, if one is still open
+async function clickPreview() {
+  await host.evaluate(() => {
+    document.getElementById("publish-status").dataset.state = "";
+  });
+  const opened = new Promise((resolve) => {
+    const seen = (target) => {
+      if (target.type() === "page") {
+        browser.off("targetcreated", seen);
+        resolve(target);
+      }
+    };
+    browser.on("targetcreated", seen);
+    setTimeout(() => {
+      browser.off("targetcreated", seen);
+      resolve(null);
+    }, 60000);
+  });
+  await host.click("#publish-preview");
+  const result = await waypointStatus();
+  return { result, opened };
+}
+
+test("Preview: shown only for a host that declares it and lists where, never for others", async () => {
+  const origin = new URL(server.url).origin;
+  for (const preview of [undefined, "declared", "listed"]) {
+    const waypoint = await startWaypoint(origin, { preview });
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      assert.equal((await previewShown()).shown, false, String(preview));
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      assert.equal((await previewShown()).shown, false, String(preview));
+      await host.click("#publish-disconnect");
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+test("Preview: the site goes to the host's preview address and the preview opens in a new tab; nothing goes live", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, { preview: true });
+  const pagesBefore = (await browser.pages()).length;
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    // not before connecting
+    assert.equal((await previewShown()).shown, false);
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.deepEqual(await previewShown(), {
+      shown: true,
+      before: true,
+      text: "Preview",
+    });
+    const { result, opened } = await clickPreview();
+    assert.equal(result.state, "ready", result.text);
+    assert.match(result.text, /^Preview ready at /);
+    assert.match(result.text, /It works until /);
+    assert.match(
+      result.text,
+      /The host keeps a preview separate from the live site\./,
+    );
+    assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
+    assert.equal(
+      result.link,
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    // sent to the preview address only: nothing was launched
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal(waypoint.state.previews[0].name, "my-course");
+    assert.equal(waypoint.state.previews[0].type, "application/gzip");
+    assert.equal(waypoint.state.uploads.length, 0);
+    assert.ok(
+      !waypoint.state.requests.some((request) =>
+        request.path.endsWith("/broadcast"),
+      ),
+    );
+    // the new tab is at the preview, and cannot reach this page
+    const target = await opened;
+    assert.ok(target, "a tab opened");
+    const tab = await target.page();
+    await tab.waitForFunction(
+      (where) => location.href === where,
+      { timeout: 15000 },
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    assert.equal(await tab.evaluate(() => window.opener), null);
+    assert.equal(waypoint.state.previewVisits.length, 1);
+    await tab.close();
+    await host.bringToFront();
+    // Launch still goes straight to live
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click("#publish-submit");
+    const launched = await waypointStatus();
+    assert.equal(launched.state, "ready", launched.text);
+    assert.match(launched.text, /Launched\. Your site is live at /);
+    assert.equal(waypoint.state.uploads.length, 1);
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal((await browser.pages()).length, pagesBefore);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
+test("Preview: a job that isn't a preview, or says it went live, is an error", async () => {
+  const origin = new URL(server.url).origin;
+  for (const [options, pattern] of [
+    [{ previewKind: "broadcast" }, /gave an answer this page cannot use/],
+    [{ previewKind: "build" }, /gave an answer this page cannot use/],
+    [{ previewLive: true }, /launched the site instead of previewing it/],
+  ]) {
+    const waypoint = await startWaypoint(
+      origin,
+      Object.assign({ preview: true }, options),
+    );
+    const pagesBefore = (await browser.pages()).length;
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      const { result } = await clickPreview();
+      assert.equal(result.state, "error", result.text);
+      assert.match(result.text, pattern);
+      assert.equal(waypoint.state.previewVisits.length, 0);
+      for (let i = 0; i < 40; i++) {
+        if ((await browser.pages()).length === pagesBefore) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.equal((await browser.pages()).length, pagesBefore);
+      await host.bringToFront();
+      await host.click("#publish-disconnect");
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+test("Preview: Enter in the name field launches nothing; a closed waiting tab still gets the link, and a past expiry says so", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, {
+    preview: true,
+    previewExpires: "2020-01-01T00:00:00Z",
+  });
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.equal((await previewShown()).shown, true);
+    // Enter in the name field picks neither Preview nor Launch
+    await host.focus("#publish-waypoint-name");
+    await host.keyboard.press("Enter");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(waypoint.state.uploads.length, 0);
+    assert.equal(waypoint.state.previews.length, 0);
+    assert.equal(
+      await host.evaluate(() => document.getElementById("publish").open),
+      true,
+    );
+    // the person closes the waiting tab straight away
+    const closeIt = async (target) => {
+      if (target.type() !== "page") {
+        return;
+      }
+      browser.off("targetcreated", closeIt);
+      const page = await target.page();
+      if (page) {
+        await page.close();
+      }
+    };
+    browser.on("targetcreated", closeIt);
+    const { result } = await clickPreview();
+    browser.off("targetcreated", closeIt);
+    assert.equal(result.state, "ready", result.text);
+    assert.match(result.text, /^Preview ready at /);
+    assert.match(result.text, /It has already expired\./);
+    assert.doesNotMatch(result.text, /works until/);
+    assert.equal(
+      result.link,
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal(waypoint.state.uploads.length, 0);
+    await host.bringToFront();
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
+test("Preview: an address on another host, or not https, is not opened", async () => {
+  const origin = new URL(server.url).origin;
+  for (const address of ["https://evil.example/p/", "http://example.org/p/"]) {
+    const waypoint = await startWaypoint(origin, {
+      preview: true,
+      previewUrl: () => address,
+      previewExpires: null,
+    });
+    const pagesBefore = (await browser.pages()).length;
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      const { result } = await clickPreview();
+      assert.equal(result.state, "error", result.text);
+      assert.match(result.text, /address this page does not open/);
+      assert.equal(result.link, undefined);
+      assert.equal(waypoint.state.previews.length, 1);
+      // the tab opened for it is closed again, never sent there
+      for (let i = 0; i < 40; i++) {
+        if ((await browser.pages()).length === pagesBefore) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      const urls = (await browser.pages()).map((page) => page.url());
+      assert.equal(urls.length, pagesBefore, urls.join(" "));
+      assert.ok(!urls.some((where) => where.startsWith(address)));
+      await host.bringToFront();
+      await host.click("#publish-disconnect");
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+// Against a host running on this computer (scripts/local.sh up in the
+// waypoint repo): set WAYPOINT_URL, for example http://waypoint.localhost:8080.
+// It must list this page's origin (http://127.0.0.1) and offer its
+// development sign-in.
+test(
+  "Launch to a real host on this computer: sign in, allow, and the site is served",
+  { skip: process.env.WAYPOINT_URL ? false : "set WAYPOINT_URL to run" },
+  async () => {
+    const address = process.env.WAYPOINT_URL;
+    const name = "e2e-" + Date.now().toString(36);
+    const email = "e2e-" + Date.now().toString(36) + "@example.org";
+    // the approval window is the real host: sign in, then press Allow
+    const respond = async (target) => {
+      if (target.type() !== "page") {
+        return;
+      }
+      const page = await target.page();
+      if (!page) {
+        return;
+      }
+      for (let i = 0; i < 480; i++) {
+        let where = "";
+        try {
+          where = page.url();
+        } catch (e) {
+          return;
+        }
+        if (where.startsWith(address + "/auth/login")) {
+          await page.waitForSelector("#email", { timeout: 15000 });
+          await page.type("#email", email);
+          await Promise.all([
+            page.waitForNavigation({ timeout: 15000 }),
+            page.click('button[type="submit"]'),
+          ]);
+        } else if (where.startsWith(address + "/connect/authorize")) {
+          await page.waitForSelector('button[value="allow"]', {
+            timeout: 15000,
+          });
+          await page.click('button[value="allow"]');
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    };
+    browser.on("targetcreated", respond);
+    try {
+      await chooseWaypoint(address, name);
+      await host.click("#publish-connect");
+      const connected = await waypointStatus(150000);
+      assert.equal(connected.state, "ready", connected.text);
+      await host.click("#publish-submit");
+      // a real build takes a while; say where it stopped if it never ends
+      const until = Date.now() + 150000;
+      for (;;) {
+        const now = await host.evaluate(() => ({
+          state: document.getElementById("publish-status").dataset.state,
+          text: document.getElementById("publish-status").textContent,
+        }));
+        if (now.state === "ready" || now.state === "error") {
+          break;
+        }
+        if (Date.now() > until) {
+          const open = (await browser.pages()).map((page) => page.url());
+          throw new Error(
+            "still launching: " + now.text + " | windows: " + open.join(" , "),
+          );
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      const result = await waypointStatus();
+      assert.equal(result.state, "ready", result.text);
+      assert.match(result.text, /Launched\. Your site is live at /);
+      assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
+      const live = new URL(result.link);
+      assert.ok(live.hostname.startsWith(name + "."), result.link);
+      // the host really serves it: the site's outline and its home page
+      const outline = await fetch(new URL("site.json", live));
+      assert.equal(outline.status, 200);
+      const items = (await outline.json()).items;
+      assert.ok(Array.isArray(items) && items.length > 0);
+      const home = await fetch(live);
+      assert.equal(home.status, 200);
+      assert.match(await home.text(), /<haxcms-site-builder/);
+      assert.doesNotMatch(result.stored, /wpc_/);
+      await leaveWaypoint();
+    } finally {
+      browser.off("targetcreated", respond);
+    }
+  },
+);
 
 test("Sign in runs the provider in a popup and fills in new sites' author", async () => {
   // the real broker routes, with GitHub's sign-in page and token endpoint
