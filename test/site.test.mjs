@@ -1977,8 +1977,11 @@ test("Preview: the site goes to the host's preview address and the preview opens
     const { result, opened } = await clickPreview();
     assert.equal(result.state, "ready", result.text);
     assert.match(result.text, /^Preview ready at /);
-    assert.match(result.text, /It works until .*2026/);
-    assert.match(result.text, /Nothing live was changed\./);
+    assert.match(result.text, /It works until /);
+    assert.match(
+      result.text,
+      /The host keeps a preview separate from the live site\./,
+    );
     assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
     assert.equal(
       result.link,
@@ -2018,6 +2021,97 @@ test("Preview: the site goes to the host's preview address and the preview opens
     assert.equal(waypoint.state.uploads.length, 1);
     assert.equal(waypoint.state.previews.length, 1);
     assert.equal((await browser.pages()).length, pagesBefore);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
+test("Preview: a job that isn't a preview, or says it went live, is an error", async () => {
+  const origin = new URL(server.url).origin;
+  for (const [options, pattern] of [
+    [{ previewKind: "broadcast" }, /gave an answer this page cannot use/],
+    [{ previewKind: "build" }, /gave an answer this page cannot use/],
+    [{ previewLive: true }, /launched the site instead of previewing it/],
+  ]) {
+    const waypoint = await startWaypoint(
+      origin,
+      Object.assign({ preview: true }, options),
+    );
+    const pagesBefore = (await browser.pages()).length;
+    try {
+      await chooseWaypoint(waypoint.url, "my-course");
+      await host.click("#publish-connect");
+      const connected = await waypointStatus();
+      assert.equal(connected.state, "ready", connected.text);
+      const { result } = await clickPreview();
+      assert.equal(result.state, "error", result.text);
+      assert.match(result.text, pattern);
+      assert.equal(waypoint.state.previewVisits.length, 0);
+      for (let i = 0; i < 40; i++) {
+        if ((await browser.pages()).length === pagesBefore) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.equal((await browser.pages()).length, pagesBefore);
+      await host.bringToFront();
+      await host.click("#publish-disconnect");
+      await leaveWaypoint();
+    } finally {
+      waypoint.close();
+    }
+  }
+});
+
+test("Preview: Enter in the name field launches nothing; a closed waiting tab still gets the link, and a past expiry says so", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, {
+    preview: true,
+    previewExpires: "2020-01-01T00:00:00Z",
+  });
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    const connected = await waypointStatus();
+    assert.equal(connected.state, "ready", connected.text);
+    assert.equal((await previewShown()).shown, true);
+    // Enter in the name field picks neither Preview nor Launch
+    await host.focus("#publish-waypoint-name");
+    await host.keyboard.press("Enter");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(waypoint.state.uploads.length, 0);
+    assert.equal(waypoint.state.previews.length, 0);
+    assert.equal(
+      await host.evaluate(() => document.getElementById("publish").open),
+      true,
+    );
+    // the person closes the waiting tab straight away
+    const closeIt = async (target) => {
+      if (target.type() !== "page") {
+        return;
+      }
+      browser.off("targetcreated", closeIt);
+      const page = await target.page();
+      if (page) {
+        await page.close();
+      }
+    };
+    browser.on("targetcreated", closeIt);
+    const { result } = await clickPreview();
+    browser.off("targetcreated", closeIt);
+    assert.equal(result.state, "ready", result.text);
+    assert.match(result.text, /^Preview ready at /);
+    assert.match(result.text, /It has already expired\./);
+    assert.doesNotMatch(result.text, /works until/);
+    assert.equal(
+      result.link,
+      waypoint.url + "/previews/my-course/?k=4f9a1c7e2b",
+    );
+    assert.equal(waypoint.state.previews.length, 1);
+    assert.equal(waypoint.state.uploads.length, 0);
+    await host.bringToFront();
     await host.click("#publish-disconnect");
     await leaveWaypoint();
   } finally {

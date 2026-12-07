@@ -12,7 +12,8 @@
 // Preview options: `preview: true` declares it and lists endpoints.preview;
 // "declared" declares it without listing it; "listed" lists it without
 // declaring it. `previewUrl(origin, name)` gives the address the job returns,
-// and `previewExpires` its expiry (null leaves it out).
+// and `previewExpires` its expiry (null leaves it out; an hour from now if
+// not given). `previewKind` and `previewLive` change what the job says.
 //
 // The approval page answers by itself (a person would sign in and press
 // Allow or Decline): `decline` makes it come back with access_denied.
@@ -383,9 +384,16 @@ export function startWaypoint(allowedOrigin, options = {}) {
           live: false,
         };
         if (options.previewExpires !== null) {
-          result.expires = options.previewExpires || "2026-12-05T17:00:00Z";
+          result.expires =
+            options.previewExpires ||
+            new Date(Date.now() + 60 * 60 * 1000).toISOString();
         }
-        json(202, { job: startJob("preview", name, result) });
+        if (options.previewLive) {
+          result.live = true;
+        }
+        json(202, {
+          job: startJob(options.previewKind || "preview", name, result),
+        });
         return;
       }
       if (!site[2] && req.method === "GET") {

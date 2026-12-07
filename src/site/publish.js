@@ -725,7 +725,9 @@
               " made a preview, but at an address this page does not open.",
           );
         }
-        if (tab) {
+        // the person may have closed the waiting tab: then the link below
+        // is enough
+        if (tab && !tab.closed) {
           tab.location.replace(result.link);
         }
         const url = new URL(result.link);
@@ -735,8 +737,8 @@
           "Preview ready at ",
           anchor(url.href, url.origin + url.pathname),
           ". ",
-          result.expires ? "It works until " + result.expires + ". " : "",
-          "Nothing live was changed.",
+          result.expires ? result.expires + " " : "",
+          "The host keeps a preview separate from the live site.",
         );
       } catch (error) {
         closeTab();
@@ -802,6 +804,17 @@
       }
     });
     form.addEventListener("submit", launch);
+    // with Preview and Launch both offered, Enter in a field picks neither
+    form.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Enter" &&
+        !previewButton.hidden &&
+        event.target &&
+        event.target.tagName === "INPUT"
+      ) {
+        event.preventDefault();
+      }
+    });
     siteSelect.addEventListener("change", pickForSite);
     hostSelect.addEventListener("change", () => {
       chosen = hostSelect.value;

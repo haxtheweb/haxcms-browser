@@ -361,6 +361,15 @@
       }
       found[key] = String(from[key]);
     }
+    // a preview address that is the launch address would put a preview live
+    const filled = (template) =>
+      String(template || "")
+        .replace("{name}", "name")
+        .replace("{id}", "id")
+        .replace("{beam}", "beam");
+    if (found.preview && filled(found.preview) === filled(found.broadcast)) {
+      throw new Error(name + " gave an answer this page cannot use.");
+    }
     return {
       name,
       source: address,
@@ -408,8 +417,9 @@
     return url.href;
   }
 
-  // when a preview stops working, in plain words, or "" if not given
-  function expiresText(value) {
+  // when a preview stops working, as a sentence: "It works until …." or
+  // "It has already expired.", or "" if not given or not a date
+  function expiryNote(value, now) {
     if (typeof value !== "string" || !value) {
       return "";
     }
@@ -417,14 +427,19 @@
     if (isNaN(when.getTime())) {
       return "";
     }
+    if (when.getTime() <= (typeof now === "number" ? now : Date.now())) {
+      return "It has already expired.";
+    }
+    let text;
     try {
-      return when.toLocaleString(undefined, {
+      text = when.toLocaleString(undefined, {
         dateStyle: "medium",
         timeStyle: "short",
       });
     } catch (e) {
-      return when.toString();
+      text = when.toString();
     }
+    return "It works until " + text + ".";
   }
 
   // Is the host up? Asked before anything is packed or anyone signs in.
@@ -831,9 +846,25 @@
           : " is checking and building the site…"),
       setStatus,
     );
-    // a job of another kind than asked for is not taken as this one
-    if (done && typeof done.kind === "string" && done.kind !== kind) {
+    // a job of another kind than asked for is not taken as this one; a
+    // preview's job must say it is one
+    if (
+      done &&
+      (kind === "preview"
+        ? done.kind !== "preview"
+        : typeof done.kind === "string" && done.kind !== kind)
+    ) {
       throw new Error(waypoint.name + " gave an answer this page cannot use.");
+    }
+    if (
+      kind === "preview" &&
+      done &&
+      done.result &&
+      done.result.live === true
+    ) {
+      throw new Error(
+        waypoint.name + " launched the site instead of previewing it.",
+      );
     }
     return { waypoint, result: (done && done.result) || {}, authorization };
   }
@@ -867,14 +898,14 @@
    * Preview one site at a Waypoint this tab is connected to, where it
    * offers that: a private copy, never what is live. ctx as for launch().
    * Resolves with { link, expires, name }: the preview's address if this
-   * page may open it (previewLink), else "", and when it stops working, in
-   * plain words, else "".
+   * page may open it (previewLink), else "", and when it stops working as
+   * a sentence (expiryNote), else "".
    */
   async function preview(ctx) {
     const { waypoint, result } = await sendSite(ctx, "preview");
     return {
       link: previewLink(result && result.url, waypoint.origin),
-      expires: expiresText(result && result.expires),
+      expires: expiryNote(result && result.expires),
       name: waypoint.name,
     };
   }
@@ -911,7 +942,7 @@
     launch,
     preview,
     previewLink,
-    expiresText,
+    expiryNote,
     publish,
   };
 

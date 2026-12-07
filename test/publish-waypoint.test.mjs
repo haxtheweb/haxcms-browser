@@ -214,6 +214,19 @@ test("Preview is offered only when the definition declares it and lists where", 
   });
   assert.equal(listedOnly.preview, false);
   assert.equal(listedOnly.endpoints.preview, undefined);
+  // a preview address that is the launch address is refused
+  for (const preview of [
+    "https://labs.example.edu/api/v1/sites/{name}/broadcast",
+    "https://labs.example.edu/api/v1/sites/name/broadcast",
+  ]) {
+    await assert.rejects(
+      describeWith((body) => {
+        body.capabilities.preview = { available: true };
+        body.endpoints.preview = preview;
+      }),
+      /cannot use/,
+    );
+  }
   // like every other address, it must be on the definition's own origin
   await assert.rejects(
     describeWith((body) => {
@@ -262,10 +275,16 @@ test("a preview's address is opened only when https on the host's own name or on
 });
 
 test("a preview's expiry is said in plain words, or not at all", () => {
-  const text = waypoint.expiresText;
-  assert.match(text("2026-12-05T17:00:00Z"), /2026/);
-  assert.doesNotMatch(text("2026-12-05T17:00:00Z"), /T17|Z$/);
+  const note = waypoint.expiryNote;
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  assert.match(
+    note("2026-12-05T17:00:00Z", now),
+    /^It works until .*2026.*\.$/,
+  );
+  assert.doesNotMatch(note("2026-12-05T17:00:00Z", now), /T17|Z\.$/);
+  // one in the past says so instead
+  assert.equal(note("2026-11-30T17:00:00Z", now), "It has already expired.");
   for (const value of ["", "tomorrow", null, undefined, 5]) {
-    assert.equal(text(value), "", String(value));
+    assert.equal(note(value, now), "", String(value));
   }
 });
