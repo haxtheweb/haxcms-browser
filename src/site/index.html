@@ -390,6 +390,17 @@
               aria-describedby="publish-waypoint-name-help"
             />
             <p class="publish-help" id="publish-waypoint-name-help"></p>
+            <div class="publish-copies" id="publish-copies" hidden>
+              <h3 class="publish-copies-title">Copies kept there</h3>
+              <p class="publish-help">
+                Save a copy keeps the site there without making it live. Open
+                one to keep working on it here as a new site.
+              </p>
+              <button type="button" id="publish-copies-show">
+                Show copies
+              </button>
+              <ul class="publish-copies-list" id="publish-copies-list"></ul>
+            </div>
           </div>
 
           <div class="wp-connect">
@@ -410,6 +421,7 @@
         <p class="publish-status" id="publish-status" role="status"></p>
         <div class="publish-actions">
           <button type="button" id="publish-cancel">Close</button>
+          <button type="button" id="publish-store" hidden>Save a copy</button>
           <button type="button" id="publish-preview" hidden>Preview</button>
           <button type="submit" id="publish-submit" class="primary">
             Launch
@@ -520,6 +532,7 @@
     <script src="./auth.js"></script>
     <script src="./publish-hosts.js"></script>
     <script src="./publish-waypoint.js"></script>
+    <script src="./site-archive.js"></script>
     <script src="./waypoint-cards.js"></script>
     <script src="./publish.js"></script>
     <script src="./accounts.js"></script>

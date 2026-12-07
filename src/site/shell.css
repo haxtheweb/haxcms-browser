@@ -571,6 +571,33 @@ body > a.skip-link[href]:focus {
 .publish-help {
   font-size: 13px;
 }
+.publish-copies {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.publish-copies-title {
+  font-size: 15px;
+  margin: 0;
+}
+.publish-copies > button {
+  justify-self: start;
+}
+.publish-copies-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.publish-copies-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
 .publish code {
   overflow-wrap: anywhere;
   font-size: 13px;

@@ -74,6 +74,7 @@ const HOST_FILES = [
   "publish.js",
   "publish-hosts.js",
   "publish-waypoint.js",
+  "site-archive.js",
   "waypoint-cards.js",
   "waypoints.json",
   "kit-suppliers.json",

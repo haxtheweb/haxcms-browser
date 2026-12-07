@@ -2259,6 +2259,228 @@ test("Preview: an address on another host, or not https, is not opened", async (
   }
 });
 
+// Keeping copies (capabilities.beam with endpoints.beams and beam): Save a
+// copy stores the site without making it live, and a kept copy can be
+// opened here as a new site, through the same import as Open in HAX
+
+function storeShown() {
+  return host.evaluate(() => {
+    const store = document.getElementById("publish-store");
+    const launch = document.getElementById("publish-submit");
+    return {
+      shown: !store.hidden,
+      copies: !document.getElementById("publish-copies").hidden,
+      before: !!(
+        store.compareDocumentPosition(launch) & Node.DOCUMENT_POSITION_FOLLOWING
+      ),
+      text: store.textContent.trim(),
+    };
+  });
+}
+
+// wait for a busy dialog to settle and give its status
+async function settled() {
+  await host.waitForFunction(
+    () =>
+      ["ready", "error"].includes(
+        document.getElementById("publish-status").dataset.state,
+      ) && !document.getElementById("publish-store").disabled,
+    { timeout: 60000, polling: 250 },
+  );
+  return host.evaluate(() => ({
+    state: document.getElementById("publish-status").dataset.state,
+    text: document.getElementById("publish-status").textContent,
+    shown: document.getElementById("publish").innerText,
+    copies: Array.from(
+      document.querySelectorAll("#publish-copies-list li"),
+    ).map((li) => li.textContent),
+  }));
+}
+
+test("Save a copy: offered only where the place keeps copies, once connected", async () => {
+  const origin = new URL(server.url).origin;
+  const plain = await startWaypoint(origin);
+  try {
+    await chooseWaypoint(plain.url, "my-course");
+    await host.click("#publish-connect");
+    assert.equal((await waypointStatus()).state, "ready");
+    const plainShown = await storeShown();
+    assert.equal(plainShown.shown, false);
+    assert.equal(plainShown.copies, false);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    plain.close();
+  }
+  const keeps = await startWaypoint(origin, { store: true });
+  try {
+    await chooseWaypoint(keeps.url, "my-course");
+    assert.equal((await storeShown()).shown, false, "not before connecting");
+    await host.click("#publish-connect");
+    assert.equal((await waypointStatus()).state, "ready");
+    assert.deepEqual(await storeShown(), {
+      shown: true,
+      copies: true,
+      before: true,
+      text: "Save a copy",
+    });
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    keeps.close();
+  }
+});
+
+test("Save a copy keeps the site there without launching it, and the copy opens here as a new site", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, { store: true });
+  const frameBefore = await host.evaluate(
+    () => document.querySelector("iframe").contentWindow.location.href,
+  );
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    assert.equal((await waypointStatus()).state, "ready");
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click("#publish-store");
+    const saved = await settled();
+    assert.equal(saved.state, "ready", saved.text);
+    assert.match(saved.text, /^Saved a copy at Sample Campus Sites\./);
+    assert.match(saved.text, /Nothing went live/);
+    assert.doesNotMatch(saved.shown, DEVELOPER_WORDS);
+    // kept, never launched
+    assert.equal(waypoint.state.beams.length, 1);
+    assert.equal(waypoint.state.beams[0].type, "application/gzip");
+    assert.ok(waypoint.state.beams[0].key);
+    assert.equal(waypoint.state.uploads.length, 0);
+    // the list shows it, with a button that names it for screen readers
+    assert.equal(saved.copies.length, 1);
+    const label = await host.$eval("#publish-copies-list button", (button) =>
+      button.getAttribute("aria-label"),
+    );
+    assert.match(label, /^Open the copy from /);
+    // open it: a new site, made through HAXcms's import, in the editor
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click("#publish-copies-list button");
+    await host.waitForFunction(
+      (before) => {
+        const inner = document.querySelector("iframe");
+        try {
+          const doc = inner.contentDocument;
+          return (
+            doc.location.href !== before &&
+            /\/_sites\/[^/]+\/$/.test(doc.location.pathname) &&
+            !!doc.querySelector("haxcms-site-builder")
+          );
+        } catch (e) {
+          return false;
+        }
+      },
+      { timeout: 60000 },
+      frameBefore,
+    );
+    const opened = await host.evaluate(() => ({
+      path: document.querySelector("iframe").contentDocument.location.pathname,
+      dialogOpen: document.getElementById("publish").open,
+      status: document.getElementById("publish-status").textContent,
+    }));
+    assert.equal(opened.dialogOpen, false);
+    assert.match(opened.status, /^Opened the copy from .* as /);
+    // what the host keeps is unchanged, and nothing was launched
+    assert.equal(waypoint.state.beams.length, 1);
+    assert.equal(waypoint.state.uploads.length, 0);
+    // the new site has the original's pages
+    const pages = await host.evaluate(async (where) => {
+      const base = where.replace(/[^/]+\/$/, "");
+      const name = where.match(/_sites\/([^/]+)\/$/)[1];
+      const read = async (site) =>
+        (await (await fetch(base + site + "/site.json")).json()).items
+          .map((item) => item.title)
+          .sort();
+      return { copy: await read(name), name };
+    }, opened.path);
+    assert.ok(pages.copy.length > 0, "the copy has pages");
+    assert.notEqual(pages.name, SITE, "a new site, not the original");
+  } finally {
+    waypoint.close();
+    // back to the site the other tests use
+    await host.evaluate((href) => {
+      document.querySelector("iframe").contentWindow.location.assign(href);
+    }, frameBefore);
+    await host.waitForFunction(
+      (href) => {
+        try {
+          const doc = document.querySelector("iframe").contentDocument;
+          return doc.location.href === href && doc.readyState === "complete";
+        } catch (e) {
+          return false;
+        }
+      },
+      { timeout: 30000 },
+      frameBefore,
+    );
+    await host.evaluate(() => {
+      globalThis.localStorage.removeItem("haxcms-browser:publish-hosts");
+      globalThis.localStorage.removeItem("haxcms-browser:publish-waypoint");
+    });
+  }
+});
+
+test("A kept copy that isn't safe to unpack is refused, and nothing is made", async () => {
+  const origin = new URL(server.url).origin;
+  // a tar with a path out of the site, gzipped: what a broken or hostile
+  // host might hand back
+  const header = Buffer.alloc(512);
+  header.write("../escape.html", 0);
+  header.write("0000644\0", 100);
+  header.write("0000000\0", 108);
+  header.write("0000000\0", 116);
+  header.write("00000000000\0", 124);
+  header.write("00000000000\0", 136);
+  header.fill(32, 148, 156);
+  header.write("0", 156);
+  header.write("ustar\0" + "00", 257);
+  let sum = 0;
+  for (const b of header) sum += b;
+  header.write(sum.toString(8).padStart(6, "0") + "\0 ", 148);
+  const unsafe = zlib.gzipSync(Buffer.concat([header, Buffer.alloc(1024)]));
+  const waypoint = await startWaypoint(origin, {
+    store: true,
+    copyBody: () => unsafe,
+  });
+  const frameBefore = await host.evaluate(
+    () => document.querySelector("iframe").contentWindow.location.href,
+  );
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    assert.equal((await waypointStatus()).state, "ready");
+    await host.click("#publish-store");
+    assert.equal((await settled()).state, "ready");
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click("#publish-copies-list button");
+    const refused = await settled();
+    assert.equal(refused.state, "error", refused.text);
+    assert.match(refused.text, /won't write/);
+    assert.equal(
+      await host.evaluate(
+        () => document.querySelector("iframe").contentWindow.location.href,
+      ),
+      frameBefore,
+    );
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+  }
+});
+
 // Against a host running on this computer (scripts/local.sh up in the
 // waypoint repo): set WAYPOINT_URL, for example http://waypoint.localhost:8080.
 // It must list this page's origin (http://127.0.0.1) and offer its

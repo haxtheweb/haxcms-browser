@@ -458,7 +458,7 @@
         return;
       }
       try {
-        const name = await importSite(blob);
+        const name = await importSite(blob, offer.title);
         finish({ ok: true, name });
         options.openPage(name, "");
       } catch (error) {
@@ -473,8 +473,10 @@
       }
     }
 
-    // the zip through HAXcms's import, then a new site from what it read
-    async function importSite(blob) {
+    // the zip through HAXcms's import, then a new site from what it read.
+    // fallbackTitle names it when the zip's site.json has no title. Also
+    // used for a copy pulled back from a Waypoint (importZip, below).
+    async function importSite(blob, fallbackTitle) {
       const form = new FormData();
       form.append("file", blob, "site.zip");
       // let the browser write the multipart body and its boundary
@@ -500,14 +502,14 @@
         throw error;
       }
       const about = read.site && typeof read.site === "object" ? read.site : {};
-      const name = text(read.filename, 200) || offer.title || "my-site";
+      const name = text(read.filename, 200) || fallbackTitle || "my-site";
       const make = async (theme) => {
         const site = {
           name,
           // the site's own title (createSite keeps it as plain text), else
           // the one the person was shown when asked
-          title: text(about.title, 200) || offer.title || "",
-          description: text(about.description, 500) || offer.title,
+          title: text(about.title, 200) || fallbackTitle || "",
+          description: text(about.description, 500) || fallbackTitle,
         };
         if (theme) {
           site.theme = theme;
@@ -574,6 +576,25 @@
     });
 
     return {
+      /**
+       * Import a site zip the way Open in HAX does (HAXcms's own import and
+       * create routes, so it is checked and sanitized like any import) and
+       * resolve the new site's name. Used for copies pulled back from a
+       * Waypoint (publish.js). title names it when its site.json has none.
+       */
+      importZip(blob, title) {
+        if (!(blob instanceof Blob) || blob.size > MAX_BYTES) {
+          return Promise.reject(new Error("That site is too large to open."));
+        }
+        if (!options.canSave()) {
+          return Promise.reject(
+            new Error(
+              "HAX is open in another tab, which saves your sites. Close it and try again.",
+            ),
+          );
+        }
+        return importSite(blob, String(title || "").slice(0, 200));
+      },
       /**
        * Reads ?handoff=1 once and takes it out of the address. With an
        * opener, says ready and waits for its offer. True when a handoff

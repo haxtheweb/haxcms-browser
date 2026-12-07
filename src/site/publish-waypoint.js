@@ -341,6 +341,12 @@
     if (info.can.preview && body.endpoints.preview) {
       wanted.push([body.endpoints, "preview", true]);
     }
+    // keeping a copy there: store it (beams), list them (beams) and pull
+    // one back (beam), all three or none
+    if (info.can.beam && body.endpoints.beams && body.endpoints.beam) {
+      wanted.push([body.endpoints, "beams", true]);
+      wanted.push([body.endpoints, "beam", true]);
+    }
     for (const [from, key, required] of wanted) {
       if (!required && (from[key] === undefined || from[key] === null)) {
         continue;
@@ -384,6 +390,8 @@
       info,
       endpoints: found,
       preview: !!found.preview,
+      // keeps copies that can be pulled back here (endpoints.beams + beam)
+      store: !!(found.beams && found.beam),
       // what anyone gets without signing in; the account's own limits come
       // from the capabilities check
       maxBytes: Number(body.limits && body.limits.siteBytes) || 0,
@@ -737,6 +745,9 @@
     if (kind === "preview" && !waypoint.preview) {
       throw new Error(waypoint.name + " does not offer a preview.");
     }
+    if (kind === "beam" && !waypoint.store) {
+      throw new Error(waypoint.name + " does not keep copies.");
+    }
     const authorization = "Bearer " + passes[waypoint.source].token;
     await checkHealth(waypoint);
     setStatus("Packing " + site.name + "…", "busy");
@@ -829,7 +840,10 @@
     );
     const sent = await answer(
       await fetch(
-        waypoint.endpoints[kind].replace("{name}", encodeURIComponent(name)),
+        waypoint.endpoints[kind === "beam" ? "beams" : kind].replace(
+          "{name}",
+          encodeURIComponent(name),
+        ),
         {
           method: "POST",
           headers: {
@@ -850,7 +864,9 @@
       waypoint.name +
         (kind === "preview"
           ? " is checking and building a preview…"
-          : " is checking and building the site…"),
+          : kind === "beam"
+            ? " is checking and keeping a copy…"
+            : " is checking and building the site…"),
       setStatus,
     );
     // a job of another kind than asked for is not taken as this one; a
@@ -917,6 +933,99 @@
     };
   }
 
+  // a stored copy's id, as the spec writes them
+  function cleanCopyId(value) {
+    const id = String(value || "");
+    return /^[A-Za-z0-9_.-]{1,128}$/.test(id) ? id : null;
+  }
+
+  /**
+   * Keep a copy of one site at a Waypoint this tab is connected to, where it
+   * keeps copies (capabilities.beam with endpoints.beams and beam). Nothing
+   * goes live. ctx as for launch(). Resolves with { id, name }: the stored
+   * copy's id and what the host calls itself.
+   */
+  async function store(ctx) {
+    const { waypoint, result } = await sendSite(ctx, "beam");
+    const id = cleanCopyId(result && result.beam);
+    if (!id) {
+      throw new Error(waypoint.name + " gave an answer this page cannot use.");
+    }
+    return { id, name: waypoint.name };
+  }
+
+  /**
+   * The copies of a site a connected Waypoint keeps, newest first:
+   * [{ id, created, bytes, live, note }]. ctx: { source, name }.
+   */
+  async function copies(ctx) {
+    const waypoint = await describe(ctx.source);
+    if (!waypoint.store || !connected(waypoint.source)) {
+      return [];
+    }
+    const listed = await answer(
+      await fetch(
+        waypoint.endpoints.beams.replace(
+          "{name}",
+          encodeURIComponent(ctx.name),
+        ),
+        {
+          headers: {
+            authorization: "Bearer " + passes[waypoint.source].token,
+          },
+        },
+      ),
+      "Could not ask " + waypoint.name + " which copies it keeps",
+    );
+    const text = (value, max) =>
+      typeof value === "string" ? value.slice(0, max) : "";
+    return (Array.isArray(listed.beams) ? listed.beams : [])
+      .filter((item) => item && cleanCopyId(item.id))
+      .slice(0, 50)
+      .map((item) => ({
+        id: item.id,
+        created: text(item.created, 40),
+        bytes: Number(item.bytes) || 0,
+        live: item.live === true,
+        note: text(item.note, 280),
+      }));
+  }
+
+  /**
+   * Pull one stored copy back: its site archive (a gzipped tar) as an
+   * ArrayBuffer, refused past maxBytes. ctx: { source, name, id, maxBytes }.
+   */
+  async function fetchCopy(ctx) {
+    const waypoint = await describe(ctx.source);
+    const id = cleanCopyId(ctx.id);
+    if (!waypoint.store || !id) {
+      throw new Error(waypoint.name + " does not keep that copy.");
+    }
+    if (!connected(waypoint.source)) {
+      throw new Error("Connect to " + waypoint.name + " first.");
+    }
+    const response = await fetch(
+      waypoint.endpoints.beam
+        .replace("{name}", encodeURIComponent(ctx.name))
+        .replace("{beam}", encodeURIComponent(id)),
+      {
+        headers: { authorization: "Bearer " + passes[waypoint.source].token },
+      },
+    );
+    if (!response.ok) {
+      await answer(response, "Could not get that copy from " + waypoint.name);
+    }
+    const declared = Number(response.headers.get("content-length")) || 0;
+    if (ctx.maxBytes && declared > ctx.maxBytes) {
+      throw new Error("That copy is too large to open here.");
+    }
+    const body = await response.arrayBuffer();
+    if (ctx.maxBytes && body.byteLength > ctx.maxBytes) {
+      throw new Error("That copy is too large to open here.");
+    }
+    return body;
+  }
+
   // connect if needed, then launch: the old one-step call
   async function publish(ctx) {
     const source = ctx.source || ctx.origin;
@@ -948,6 +1057,10 @@
     connect,
     launch,
     preview,
+    store,
+    copies,
+    fetchCopy,
+    cleanCopyId,
     previewLink,
     expiryNote,
     publish,
