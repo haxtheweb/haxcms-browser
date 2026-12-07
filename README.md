@@ -194,7 +194,7 @@ One kind of Waypoint is a server that builds a static copy of a site and serves 
 
 1. The person picks the card, gives the host's address and presses **Connect**. The page reads the host's Waypoint definition (`/.well-known/waypoint.json`): its name, what it can do and where to call. It stops if the host does not take sites from other websites or if its health address says it is down.
 2. A window opens on `waypoint-callback.html`, a small page of this site, and goes on to the host's own approval page. The person signs in there if needed and presses Allow. Nobody types a password or a token into this page.
-3. The host sends the window back to `waypoint-callback.html` with a one-time code (authorization code with PKCE, no client secret), which the page exchanges for a pass. The pass is kept in this tab's memory until it expires or the person disconnects, and only works from this page's origin. The card is now lit, with the host's own name.
+3. The host sends the window back to `waypoint-callback.html` with a one-time code (authorization code with PKCE, no client secret), which the page exchanges for a pass. The pass is kept in this tab's memory until it expires or the person disconnects. The host decides how long a pass lasts and where it may be used from; Surge's bridge on this deployment ends it after fifteen minutes and only takes it from the page it was issued to. The card is now lit, with the host's own name.
 4. **Launch** asks the host what this account can do now (the capabilities check) and checks the packed site against what anyone gets and the account's own limits.
 5. It sets the name aside on the host if the person has no site of that name, sends the same tarball every other host gets to the host's broadcast address, and waits while the host checks the site, cleans its pages and builds it. The bar shows each step the host reports.
 6. The bar shows the site's address. The site is live.
@@ -219,23 +219,22 @@ Tokens stay in the tab: memory, and `sessionStorage` so a reload doesn't sign pe
 
 Small [Vercel functions](https://vercel.com/docs/functions) deployed with the site. They keep nothing (no database, no files, no logs of what passed through) and only answer the page they are deployed with.
 
-| Route                           | Does                                                                  |
-| ------------------------------- | --------------------------------------------------------------------- |
-| `GET /api/status`               | what this broker can publish to; the page asks before showing Publish |
-| `POST /api/surge/token`         | Surge email and password → token (older copies of the page)           |
-| `PUT /api/surge/deploy?domain=` | tarball + `Authorization: Bearer <token>` → Surge (older copies)      |
-| `/api/waypoints/surge/...`      | Surge as a Waypoint: definition, approval page, pass, launch, jobs    |
-| `GET /api/oauth/providers`      | the sign-in services set up here, public parts only                   |
-| `GET /api/oauth/start`          | the sign-in popup opens here; sends the person to the service         |
-| `GET/POST /api/oauth/callback`  | every service sends people back here; code → tokens, client secret    |
-| `GET /api/oauth/done`           | hands the sealed result to the page that started the sign-in          |
-| `POST /api/oauth/refresh`       | a refresh token → a new access token                                  |
+| Route                          | Does                                                                  |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `GET /api/status`              | what this broker can publish to; the page asks before showing Publish |
+| `/api/waypoints/surge/...`     | Surge as a Waypoint: definition, approval page, pass, launch, jobs    |
+| `/api/surge/token`, `/deploy`  | stubs: 410, telling old copies of the page to reload                  |
+| `GET /api/oauth/providers`     | the sign-in services set up here, public parts only                   |
+| `GET /api/oauth/start`         | the sign-in popup opens here; sends the person to the service         |
+| `GET/POST /api/oauth/callback` | every service sends people back here; code → tokens, client secret    |
+| `GET /api/oauth/done`          | hands the sealed result to the page that started the sign-in          |
+| `POST /api/oauth/refresh`      | a refresh token → a new access token                                  |
 
 Rules it keeps (`api/_lib/broker.js`):
 
 - Only the deployment's own origin, or origins listed in `HAX_BROKER_ALLOWED_ORIGINS` (comma-separated), may call it. It is not a public proxy.
 - Requests only go to fixed addresses written in the code (Surge, each sign-in service's token endpoint); the domain a caller sends is validated as a hostname and used as one path segment, and a provider name only picks from the list.
-- The Surge bridge seals its codes, passes and jobs (AES-256-GCM, a key per purpose derived from `HAX_OAUTH_STATE_SECRET`, `api/_lib/seal.js`), so the page never sees a Surge token and nothing is stored; its approval page only returns to this deployment's own origin or `HAX_BROKER_ALLOWED_ORIGINS`.
+- The Surge bridge seals its codes, passes and jobs (AES-256-GCM, a key per purpose derived from `HAX_OAUTH_STATE_SECRET`, `api/_lib/seal.js`), so the page never sees a Surge token and nothing is stored; it serves this deployment's own page only, not the origins in `HAX_BROKER_ALLOWED_ORIGINS`, and its approval page only returns to `waypoint-callback.html` on that origin. A code lasts a minute and is exchanged once, from the origin it returns to; a pass lasts fifteen minutes and is taken only from that origin, GETs included.
 - A sign-in is finished only when its state matches the signed cookie `api/oauth/start` set in the same browser (`HAX_OAUTH_STATE_SECRET`), and the tokens go back sealed with a key only the page that started it has.
 - Passwords, tokens and client secrets never go into a log, a response header or an error message; `GET /api/oauth/providers` never returns secrets.
 - Sites over 4 MB packed are refused (Vercel functions take at most 4.5 MB). Surge's API sends no CORS headers, so a browser can't reach it without the broker: the dialog states the limit up front and, for bigger sites, stops before uploading and points to Download site and the HAX CLI, which has no size limit.
