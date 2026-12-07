@@ -1,0 +1,24 @@
+# haxcms-browser's own plugin (haxtheweb/haxcms-plugins spec/15): What's New
+# and tips for HAXcms in the browser. Shipped in the browser build only,
+# locked on by haxcms-browser's deployment config, and inactive anywhere else.
+specVersion: "0.1.0"
+id: browser-notifications
+uuid: 0e7676c8-b48e-4eb2-8a63-4cfe6bdb6bf7
+title: What's New in the browser
+description: Hides What's New entries and tips about features HAXcms in the browser lacks (git history) and adds tips about what only the browser can do (saving to a folder).
+version: 26.12.0
+kind: plugin
+category: other
+icon: icons:info-outline
+tags: [browser, tips]
+license: Apache-2.0
+runtimes: [nodejs]
+entry:
+  nodejs: src/nodejs/index.js
+targets: [browser]
+settings: config/settings.schema.json
+staticCapable: true
+privacy:
+  tracking: false
+hooks:
+  - name: announcements.after.read
