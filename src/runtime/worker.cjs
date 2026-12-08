@@ -110,6 +110,18 @@ const http = require("http");
 const { DirectoryStorage } = require("./storage.cjs");
 const publish = require("./publish.cjs");
 const { installShippedPlugins } = require("./plugins.cjs");
+// the core plugins this build ships (CORE in plugins.cjs), bundled: a Worker
+// cannot import a file. One this haxcms-nodejs does not have is an empty
+// module (scripts/build.mjs) and is skipped.
+const CORE_MODULES = {
+  "import-frontmatter": require("haxcms-nodejs/lib/plugins/spec/core-plugins/import-frontmatter/src/nodejs/index.js"),
+  "import-source": require("haxcms-nodejs/lib/plugins/spec/core-plugins/import-source/src/nodejs/index.js"),
+  "importer-astro": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-astro/src/nodejs/index.js"),
+  "importer-cartridge": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-cartridge/src/nodejs/index.js"),
+  "importer-grav": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-grav/src/nodejs/index.js"),
+  "importer-hugo": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-hugo/src/nodejs/index.js"),
+  "importer-jekyll": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-jekyll/src/nodejs/index.js"),
+};
 const { createRemoteRoot } = require("./remote.cjs");
 
 const DEFAULT_ORIGIN = "http://localhost";
@@ -415,6 +427,7 @@ const handlers = {
       root: HAXCMS.HAXCMS_ROOT,
       basePath: HAXCMS.basePath,
       features: features || {},
+      coreModules: CORE_MODULES,
     });
     // kept only when haxcms-nodejs used the folder it was loaded into; then
     // saved right away, so a first visit's config survives a reload

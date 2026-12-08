@@ -182,8 +182,13 @@ test(
       ),
     );
 
-    // on a server it is inactive and changes nothing
-    let [entry] = await pluginSystem.registry(null, { root: haxcmsRoot });
+    // on a server it is inactive and changes nothing. Found by id: the
+    // registry lists haxcms-nodejs's core plugins too (haxtheweb/issues#3364)
+    const entryOf = async () =>
+      (await pluginSystem.registry(null, { root: haxcmsRoot })).find(
+        (e) => e.id === "browser-notifications",
+      );
+    let entry = await entryOf();
     assert.equal(entry.status, "inactive");
     // the engine says why in unmet: not made for the hosted server, it lists browser
     assert.match(
@@ -196,7 +201,7 @@ test(
     // in the browser it is active
     process.env.HAXCMS_TARGET = "browser";
     pluginSystem.rescan();
-    [entry] = await pluginSystem.registry(null, { root: haxcmsRoot });
+    entry = await entryOf();
     assert.equal(entry.status, "active", entry.reason);
     assert.deepEqual(entry.limited, []);
     pool = await notifications.tipPool({ HAXCMS, now: new Date() });
@@ -205,5 +210,64 @@ test(
     const tip = pool.items.find((t) => t.uuid === FOLDER_TIP);
     assert.ok(tip, "the folder tip is in the pool");
     assert.equal(tip.visual.src, "/haxcms-browser/tips/save-to-folder.webp");
+  },
+);
+
+// haxtheweb/issues#3364: the core importer plugins ship too, off until a
+// person enables them; their code is handed over as the Worker does
+test(
+  "through haxcms-nodejs: the core importers are handed over and off until enabled",
+  { skip: hasPlatform ? false : "this haxcms-nodejs has no plugin platform" },
+  async (t) => {
+    const pluginSystem = require(platformFile);
+    const core = path.join(src, "lib", "plugins", "spec", "core-plugins");
+    const coreModules = {};
+    for (const id of shipped.CORE) {
+      const entry = path.join(core, id, "src", "nodejs", "index.js");
+      if (fs.existsSync(entry)) {
+        coreModules[id] = await import(entry);
+      }
+    }
+    if (!coreModules["importer-hugo"]) {
+      t.skip("this haxcms-nodejs carries no importer plugins");
+      return;
+    }
+    const haxcmsRoot = fs.mkdtempSync(
+      path.join(os.tmpdir(), "browser-importers-"),
+    );
+    t.after(() => {
+      delete process.env.HAXCMS_TARGET;
+      pluginSystem.configure({ root: haxcmsRoot });
+      pluginSystem.rescan();
+      fs.rmSync(haxcmsRoot, { recursive: true, force: true });
+    });
+    process.env.HAXCMS_TARGET = "browser";
+    pluginSystem.configure({ root: haxcmsRoot });
+    const ids = await shipped.installShippedPlugins({
+      pluginSystem,
+      sourceDir: path.join(root, "plugins"),
+      root: haxcmsRoot,
+      basePath: "/haxcms-browser/app/s1/",
+      coreModules,
+    });
+    // only the browser's own plugins are locked on
+    assert.deepEqual(ids, ["browser-notifications"]);
+    const registry = await pluginSystem.registry(null, { root: haxcmsRoot });
+    for (const id of shipped.CORE) {
+      const entry = registry.find((e) => e.id === id);
+      assert.ok(entry, id + " is listed");
+      assert.equal(entry.enabled, false, id + " is off until enabled");
+      assert.equal(entry.locked, false, id + " is not locked");
+    }
+    // enabled, dependencies first, it runs with the code handed over
+    for (const id of ["import-frontmatter", "import-source", "importer-hugo"]) {
+      const on = await pluginSystem.enable(null, id, { root: haxcmsRoot });
+      assert.equal(on.status, 200, id + ": " + JSON.stringify(on.body));
+    }
+    const h = await pluginSystem.systemHost({ root: haxcmsRoot, user: null });
+    assert.deepEqual(
+      h.contractImplementers("import.platform").map((row) => row.id),
+      ["importer-hugo"],
+    );
   },
 );
