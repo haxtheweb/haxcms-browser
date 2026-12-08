@@ -143,12 +143,24 @@ const haxcmsBrowserPlugin = {
     //   ghpages.html shell
     // - plugins/pluginSystem.js (haxtheweb/issues#3172): the plugin
     //   platform; without it the shipped plugins are not handed over
+    // - plugins/spec/core-plugins/<id>/src/nodejs/index.js
+    //   (haxtheweb/issues#3364): the core plugins this build ships (CORE in
+    //   src/runtime/plugins.cjs); one this haxcms-nodejs does not carry is
+    //   skipped at boot
     const OPTIONAL = new Set(["staticPages.js", "plugins/pluginSystem.js"]);
+    const CORE_ENTRY =
+      /^plugins\/spec\/core-plugins\/[a-z0-9-]+\/src\/nodejs\/index\.js$/;
     build.onResolve(
-      { filter: /^haxcms-nodejs\/lib\/([A-Za-z]+\/)?[A-Za-z]+\.js$/ },
+      {
+        filter:
+          /^haxcms-nodejs\/lib\/(([A-Za-z]+\/)?[A-Za-z]+|plugins\/spec\/core-plugins\/[a-z0-9-]+\/src\/nodejs\/index)\.js$/,
+      },
       (args) => {
         const file = args.path.slice("haxcms-nodejs/lib/".length);
-        if (OPTIONAL.has(file) && !fs.existsSync(path.join(SRC, "lib", file))) {
+        if (
+          (OPTIONAL.has(file) || CORE_ENTRY.test(file)) &&
+          !fs.existsSync(path.join(SRC, "lib", file))
+        ) {
           return { path: file, namespace: "optional-missing" };
         }
         // shims reach a haxcms-nodejs module (the one the bundle already has)
@@ -320,6 +332,38 @@ function snapshot() {
   };
   for (const id of fs.existsSync(shipped) ? fs.readdirSync(shipped) : []) {
     addPlugin(path.join(shipped, id));
+  }
+  // the core plugins this build ships (CORE in src/runtime/plugins.cjs,
+  // haxtheweb/issues#3364), without their code, where haxcms-nodejs's loader
+  // finds its core plugins: beside the spec's package.json, which says the
+  // spec is there. Only these: a core plugin whose code is not bundled must
+  // not be listed.
+  const spec = path.join(SRC, "lib", "plugins", "spec");
+  const { CORE } = require(path.join(root, "src/runtime/plugins.cjs"));
+  const addCore = (abs, top) => {
+    const rel = path.relative(top, abs).split(path.sep);
+    if (["src", "tests", "node_modules"].includes(rel[0])) {
+      return;
+    }
+    if (fs.statSync(abs).isDirectory()) {
+      for (const name of fs.readdirSync(abs)) {
+        addCore(path.join(abs, name), top);
+      }
+      return;
+    }
+    add(abs);
+  };
+  if (fs.existsSync(path.join(spec, "package.json"))) {
+    const cores = CORE.filter((id) =>
+      fs.existsSync(path.join(spec, "core-plugins", id, "plugin.yaml")),
+    );
+    if (cores.length) {
+      add(path.join(spec, "package.json"));
+      for (const id of cores) {
+        const top = path.join(spec, "core-plugins", id);
+        addCore(top, top);
+      }
+    }
   }
   // lib's data files: JSON and YAML, and markup it reads in whole
   // (viewTransitions.html, haxcms-nodejs#414)

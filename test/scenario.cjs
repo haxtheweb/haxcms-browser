@@ -5,6 +5,8 @@
 // Both run in local mode, like `hax serve`. The outline steps mirror
 // haxcms-nodejs test/_helpers/save-outline-child.cjs, including the failures
 // that must leave site.json untouched.
+const fs = require("node:fs");
+const path = require("node:path");
 const vm = require("node:vm");
 
 const SITE = "parity";
@@ -175,6 +177,81 @@ async function documentSteps(
   return facts;
 }
 
+// The importer plugins (haxtheweb/issues#3364): a core plugin from the plugin
+// spec haxcms-nodejs carries is listed and off until enabled; enabled (its
+// dependencies first, as the Plugins screen does), it is offered to the
+// dashboard and runs through site/import/:platform, and the site is made from
+// its answer. haxcms-browser ships the importers' code itself
+// (src/runtime/plugins.cjs), so both runtimes must give the same results.
+async function importerSteps(adapter, steps, { userHeaders }) {
+  const facts = {};
+  const choices = async () => {
+    const res = await adapter.request(
+      "GET",
+      "/system/api/v1/plugins/contributions",
+      { headers: userHeaders },
+    );
+    const data = dataOf(res);
+    const list = (data.choices && data.choices["import.platform"]) || [];
+    return { status: res.status, ids: list.map((row) => row.id).sort() };
+  };
+  const before = await choices();
+  steps.push({ step: "importers before enabling", status: before.status });
+  facts.importersBefore = before.ids;
+  for (const id of ["import-frontmatter", "import-source", "importer-hugo"]) {
+    const on = await adapter.request(
+      "POST",
+      "/system/api/v1/plugins/" + id + "/enable",
+      { headers: userHeaders, json: {} },
+    );
+    steps.push({ step: "enable " + id, status: on.status });
+  }
+  const after = await choices();
+  steps.push({ step: "importers after enabling", status: after.status });
+  facts.importersAfter = after.ids;
+  const zip = fs.readFileSync(
+    path.join(__dirname, "fixtures", "hugo-field-notes.zip"),
+  );
+  const imported = await adapter.request(
+    "POST",
+    "/system/api/v1/site/import/hugo",
+    {
+      headers: userHeaders,
+      raw: multipart("field-notes.zip", "application/zip", zip),
+    },
+  );
+  steps.push({ step: "import a Hugo zip", status: imported.status });
+  const data = dataOf(imported);
+  facts.importer = data.importer || null;
+  facts.filename = data.filename || null;
+  facts.siteTitle = (data.site && data.site.title) || null;
+  facts.titles = (data.items || []).map((i) => i.title);
+  // staged file locations differ per run; the names they are kept under match
+  facts.files = Object.keys(data.files || {}).sort();
+  const made = await adapter.request("POST", "/system/api/v1/sites", {
+    headers: userHeaders,
+    json: {
+      site: { name: "hugo-import" },
+      build: {
+        type: data.importer,
+        structure: "import",
+        items: data.items || [],
+        files: data.files || {},
+      },
+    },
+  });
+  steps.push({ step: "create the imported site", status: made.status });
+  const madeData = dataOf(made);
+  facts.refusedFiles = (madeData.warnings || []).map((w) => w.file).sort();
+  const manifest = jsonOf(
+    await adapter.request("GET", "/_sites/hugo-import/site.json"),
+  );
+  facts.siteTitles = (manifest.items || []).map((i) => i.title).sort();
+  const pdf = await adapter.request("GET", "/_sites/hugo-import/files/map.pdf");
+  steps.push({ step: "an imported file is served", status: pdf.status });
+  return facts;
+}
+
 async function runScenario(adapter) {
   const steps = [];
   const record = (step, res) => {
@@ -261,6 +338,9 @@ async function runScenario(adapter) {
     siteHeaders,
     pageId: id("A"),
   });
+  const importers = await importerSteps(adapter, steps, {
+    userHeaders: { "x-haxcms-user-token": userToken },
+  });
   // ids are random uuids, so compare the outline by title / parent / order
   const titleOf = Object.fromEntries(
     manifest.items.map((i) => [i.id, i.title]),
@@ -279,7 +359,7 @@ async function runScenario(adapter) {
   const llmsHeadings = String(llmsFull.text)
     .split("\n")
     .filter((line) => /^#{1,2} /.test(line));
-  return { steps, outline: shape, llmsHeadings, documents };
+  return { steps, outline: shape, llmsHeadings, documents, importers };
 }
 
 module.exports = { runScenario };

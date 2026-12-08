@@ -19,6 +19,15 @@
  *
  * haxcms-nodejs does the rest (targets, hooks, the registry), exactly as on
  * a server. A haxcms-nodejs without the plugin platform gets nothing here.
+ *
+ * Core plugins from the plugin spec haxcms-nodejs carries (CORE below,
+ * haxtheweb/issues#3364) ship too, but are not locked on: the build snapshot
+ * puts their folders, without their code, where haxcms-nodejs's loader finds
+ * its core plugins (lib/plugins/spec/core-plugins), so they are listed on the
+ * Plugins screen as available and a person enables them; their entries are
+ * bundled with the Worker and handed over here (opts.coreModules), because a
+ * Worker cannot import a file. A core plugin this haxcms-nodejs does not have
+ * is skipped.
  */
 const fs = require("fs");
 const path = require("path");
@@ -26,6 +35,22 @@ const path = require("path");
 const SHIPPED = {
   "browser-notifications": require("../../plugins/browser-notifications/src/nodejs/index.js"),
 };
+
+/**
+ * Core plugins of the plugin spec this build ships, off until enabled: the
+ * site importers (import.platform) and the helpers they depend on. The build
+ * snapshot (scripts/build.mjs) and the Worker's bundled entries
+ * (src/runtime/worker.cjs) both read this list.
+ */
+const CORE = [
+  "import-frontmatter",
+  "import-source",
+  "importer-astro",
+  "importer-cartridge",
+  "importer-grav",
+  "importer-hugo",
+  "importer-jekyll",
+];
 
 /** what each shipped plugin is told at boot, from what the tab can do */
 const SETTINGS = {
@@ -67,7 +92,8 @@ function copyPluginFolder(from, to) {
  * @param {string} opts.root the HAXcms root
  * @param {string} opts.basePath where the page mounts HAXcms
  * @param {object} [opts.features] what this tab can do ({ folder })
- * @returns {Promise<string[]>} the ids handed over; [] when haxcms-nodejs has no plugin platform
+ * @param {object} [opts.coreModules] bundled entries of the CORE plugins, by id
+ * @returns {Promise<string[]>} the shipped ids locked on; [] when haxcms-nodejs has no plugin platform
  */
 async function installShippedPlugins(opts) {
   const ps = opts.pluginSystem;
@@ -91,6 +117,14 @@ async function installShippedPlugins(opts) {
     );
     ps.provideModule(id, SHIPPED[id]);
   }
+  // core plugins: their folders come with haxcms-nodejs's spec in the
+  // snapshot; only their code is handed over, and they stay off until enabled
+  for (const id of CORE) {
+    const mod = opts.coreModules ? opts.coreModules[id] : null;
+    if (mod && (mod.default || mod.contracts)) {
+      ps.provideModule(id, mod);
+    }
+  }
   // the browser's deployment config: its own plugins are on and stay on
   // (JSON is YAML, so this is a valid plugins.yaml)
   const deployment = ps.deploymentFile();
@@ -111,4 +145,4 @@ async function installShippedPlugins(opts) {
   return ids;
 }
 
-module.exports = { installShippedPlugins, scopeOf, SHIPPED };
+module.exports = { installShippedPlugins, scopeOf, SHIPPED, CORE };

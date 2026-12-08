@@ -29,6 +29,7 @@ const { runScenario } = require("./scenario.cjs");
 let server;
 let browser;
 let page;
+const requested = [];
 
 function send(type, args) {
   return page.evaluate(
@@ -75,6 +76,9 @@ before(async () => {
     timeout: 120000,
   });
   page = await browser.newPage();
+  // every request the page and its Worker make, so a step can show it
+  // reached nothing outside this test's own server
+  page.on("request", (req) => requested.push(req.url()));
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.evaluate(() => {
     const worker = new Worker("/haxcms-worker.js");
@@ -172,6 +176,7 @@ test("HTTP API: browser and Node give the same results", async () => {
   assert.deepEqual(browserResult.outline, nodeResult.outline);
   assert.deepEqual(browserResult.llmsHeadings, nodeResult.llmsHeadings);
   assert.deepEqual(browserResult.documents, nodeResult.documents);
+  assert.deepEqual(browserResult.importers, nodeResult.importers);
   // the scenario has to have worked, not just failed the same way twice
   const status = (name) =>
     browserResult.steps.find((s) => s.step === name).status;
@@ -205,6 +210,35 @@ test("HTTP API: browser and Node give the same results", async () => {
   ]) {
     assert.equal(status(name), 200, name);
   }
+  // the importer plugins run in the browser (haxtheweb/issues#3364): listed
+  // only once enabled, a zip imported, the site made from it
+  for (const name of [
+    "enable import-frontmatter",
+    "enable import-source",
+    "enable importer-hugo",
+    "import a Hugo zip",
+    "create the imported site",
+    "an imported file is served",
+  ]) {
+    assert.equal(status(name), 200, name);
+  }
+  const imp = browserResult.importers;
+  // a zip import fetches nothing: the browser asked only this test's server
+  const origin = `http://127.0.0.1:${server.address().port}/`;
+  assert.deepEqual(
+    requested.filter((url) => !url.startsWith(origin)),
+    [],
+    "nothing outside the test server was requested",
+  );
+  assert.deepEqual(imp.importersBefore, [], "no importer is on at first");
+  assert.deepEqual(imp.importersAfter, ["importer-hugo"]);
+  assert.equal(imp.importer, "importer-hugo");
+  assert.equal(imp.filename, "field-notes", "named after the upload");
+  assert.equal(imp.siteTitle, "Field Notes");
+  assert.equal(imp.titles[0], "Welcome");
+  assert.ok(imp.siteTitles.includes("Second Walk"));
+  // the fixture's images are placeholder bytes: core refuses them
+  assert.deepEqual(imp.refusedFiles, ["logo.png", "ridge.jpg"]);
   const docs = browserResult.documents;
   assert.equal(docs.docxIsZip, true, "html-to-docx gives a .docx");
   assert.equal(docs.docxRoundTrip, true, "docx-to-html reads it back");
