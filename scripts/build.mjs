@@ -270,6 +270,11 @@ function snapshot() {
   };
   add(path.join(SRC, "boilerplate"));
   add(path.join(SRC, "coreConfig"));
+  // the release version HAXCMS.getHAXCMSVersion() reads (System Settings,
+  // Status); without it the browser reports "unknown"
+  if (fs.existsSync(path.join(SRC, ".version"))) {
+    add(path.join(SRC, ".version"));
+  }
   // the OpenAPI specs the API serves and validates against
   if (fs.existsSync(path.join(SRC, "openapi"))) {
     add(path.join(SRC, "openapi"));
