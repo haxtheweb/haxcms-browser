@@ -64,13 +64,13 @@ Or call `openInHax({ getSite, title, generator })` from your own button's click 
 
 **The protocol** (`hax-handoff`, version 1), for anyone writing their own sender. Every message is `{ protocol: "hax-handoff", version: 1, type, ... }`:
 
-| type      | from             | carries                                                                                                                  |
-| --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `ready`   | HAX → the opener | `versions: [1]`                                                                                                          |
-| `offer`   | generator        | `generator: { name, url }`, `title`, `format: "haxcms-zip"`, `size` (bytes), optionally `kit`. Shown in the prompt       |
-| `consent` | HAX              | `allowed: true` or `false`                                                                                               |
-| `payload` | generator        | `data`: the zip as a `Blob` or `ArrayBuffer`                                                                             |
-| `result`  | HAX              | `ok: true, name` or `ok: false, error`: `declined`, `too-large`, `not-a-zip`, `invalid-site`, `timeout`, `import-failed` |
+| type      | from             | carries                                                                                                                                           |
+| --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`   | HAX → the opener | `versions: [1]`                                                                                                                                   |
+| `offer`   | generator        | `generator: { name, url }`, `title`, `format: "haxcms-zip"`, `size` (bytes), optionally `kit` and `lineage`. Shown in the prompt                  |
+| `consent` | HAX              | `allowed: true` or `false`                                                                                                                        |
+| `payload` | generator        | `data`: the zip as a `Blob` or `ArrayBuffer`                                                                                                      |
+| `result`  | HAX              | `ok: true, name` or `ok: false, error`: `declined`, `too-large`, `not-a-zip`, `invalid-site`, `timeout`, `import-failed`, `license-forbids-remix` |
 
 Rules HAX keeps:
 
@@ -83,6 +83,8 @@ Rules HAX keeps:
 Senders should post only to HAX's origin, never `"*"`.
 
 **Saying which Kit a site came from.** A Kit supplier (the GeoCities Generator is one) can add `kit: { supplier, id }` to its offer: the address of its supplier definition, which must be on its own origin, and the Kit's id ([kit-schema](https://github.com/haxtheweb/kit-schema)). With `openInHax`, pass `kit: { supplier: location.origin + "/.well-known/kit-supplier.json", id: "homepage" }`; on the element, set `kit-supplier` and `kit-id`. The prompt then shows the supplier's logo (https only), name and maker, the Kit, what it does as labeled icons (built in your browser, asked you questions, carries its own code, turns on plugins), and whether it is certified. Certified suppliers are listed by origin in `src/site/kit-suppliers.json`. A `kit` pointing at another origin is ignored; a definition that doesn't arrive within a few seconds leaves the prompt as it always was.
+
+**Offering a site for remixing.** A sender can add `lineage` to its offer ([kit-schema, Lineage](https://github.com/haxtheweb/kit-schema/blob/main/SPEC.md#lineage)): the lineage the site arrived with plus a last entry for the site being offered, whose `source` is on the sender's own origin. With `openInHax`, pass `lineage: [...]`. HAX ignores a lineage whose last entry points at another origin. It refuses an offer with `license-forbids-remix`, before asking the person, when the lineage breaks a lineage rule or its last license allows no derivatives (`ND`). Otherwise the prompt shows the last entry's author and license, and says so when any license is ShareAlike (`SA`). The new site keeps the lineage in its `_config/lineage.json`: the offer's when it extends the one the zip already had, and the zip's otherwise. The zip's region and template records and its theme's settings come along too.
 
 **Why this is on here and off on servers.** A site zip can carry the site's own JavaScript (`custom.es6.js`). Here HAXcms runs in the person's own tab and serves only them, so this build turns site zip import on (`HAXCMS_SITE_ZIP_IMPORT=true` in the Worker). haxcms-nodejs and haxcms-php leave it off unless the operator turns it on (`security.siteZipImport`).
 

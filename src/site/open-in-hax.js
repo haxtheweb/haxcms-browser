@@ -74,6 +74,9 @@ function isMessage(data, type) {
  * @param {string} [options.title] the site's title, shown when HAX asks
  * @param {{name: string, url: string}|string} [options.generator] who made it
  * @param {{supplier: string, id: string}} [options.kit] the Kit it came from
+ * @param {Array<Object>} [options.lineage] the site's lineage for remixing:
+ *   what it arrived with plus a last entry for this site, whose source is on
+ *   this page's origin (https://github.com/haxtheweb/kit-schema, Lineage)
  * @param {string} [options.target] the HAX to open (default: where this file came from)
  * @returns {Promise<{ok: boolean, name?: string, error?: string}>}
  */
@@ -99,6 +102,12 @@ export function openInHax(options) {
           supplier: new URL(opts.kit.supplier, globalThis.location.href).href,
           id: opts.kit.id,
         }
+      : null;
+  // the lineage it is offered with, as given (HAX checks it before it takes
+  // the site)
+  const lineage =
+    Array.isArray(opts.lineage) && opts.lineage.length > 0
+      ? JSON.parse(JSON.stringify(opts.lineage))
       : null;
   // opened now, inside the click, so it is not blocked
   const tab = globalThis.open(target.href, "_blank");
@@ -172,6 +181,7 @@ export function openInHax(options) {
                 size: blob.size,
               },
               kit ? { kit } : {},
+              lineage ? { lineage } : {},
             ),
           ),
         );
