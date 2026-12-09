@@ -47,6 +47,7 @@ const CORE = [
   "import-source",
   "importer-astro",
   "importer-cartridge",
+  "importer-elmsln",
   "importer-grav",
   "importer-hugo",
   "importer-jekyll",
