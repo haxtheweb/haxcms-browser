@@ -12,7 +12,7 @@
  *
  * The contract is protocol "hax-handoff", version 1 (README, "Open in HAX"):
  *   ready    this page -> opener     { versions: [1] }
- *   offer    opener                  { generator: { name, url }, title, format: "haxcms-zip", size, kit? }
+ *   offer    opener                  { generator: { name, url }, title, format: "haxcms-zip", size, kit?, lineage? }
  *   consent  this page               { allowed }
  *   payload  opener                  { data: Blob | ArrayBuffer }
  *   result   this page               { ok, name } or { ok: false, error }
@@ -32,6 +32,17 @@
  *   credentials, within KIT_WAIT_MS and KIT_MAX_BYTES; the dialog then shows
  *   its logo (https only), name, the Kit and what it can do as text, and
  *   whether it is certified (kit-suppliers.json). Nothing in it runs.
+ *
+ * - An offer may carry the site's lineage (kit-schema, Lineage;
+ *   haxtheweb/issues#2743). One whose last entry's source is not on the
+ *   sending origin is ignored. One that breaks a lineage rule, or whose last
+ *   license allows no derivatives (ND), is refused with
+ *   license-forbids-remix before the person is asked or anything is taken.
+ *   Otherwise the dialog shows the last entry's author and license as text,
+ *   and says so when any license is ShareAlike (SA). The new site keeps the
+ *   offer's lineage when it extends the one in the zip, and the zip's
+ *   otherwise, so attribution is only ever added to. HAXcms checks it again
+ *   when it saves it.
  *
  * shell.js creates this with HaxcmsHandoff({ request, userTokens, canSave,
  * openPage, notify }), calls take() once at start-up and started() each time
@@ -112,6 +123,152 @@
       return null;
     }
     return { supplier: supplier.origin + supplier.pathname, id };
+  }
+
+  // the lineage rules (kit-schema SPEC.md, Lineage; haxcms-nodejs
+  // lib/lineage.js lineageProblem): null when the entries keep them
+  const LICENSE_ID = /^[A-Za-z0-9][A-Za-z0-9.+-]{0,63}$/;
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const NO_DERIVATIVES = /(^|-)ND(-|$)/i;
+  const SHARE_ALIKE = /(^|-)SA(-|$)/i;
+  const isObject = (value) =>
+    !!value && typeof value === "object" && !Array.isArray(value);
+  function lineageProblem(entries) {
+    if (
+      !Array.isArray(entries) ||
+      entries.length === 0 ||
+      entries.length > 100
+    ) {
+      return "size";
+    }
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      if (
+        !isObject(entry) ||
+        typeof entry.title !== "string" ||
+        !isObject(entry.author) ||
+        typeof entry.author.name !== "string" ||
+        !isObject(entry.license) ||
+        !LICENSE_ID.test(String(entry.license.id)) ||
+        typeof entry.modified !== "boolean" ||
+        typeof entry.date !== "string" ||
+        !DATE.test(entry.date)
+      ) {
+        return "entry";
+      }
+      const addresses = [
+        entry.source,
+        entry.license.url,
+        entry.author.url,
+        isObject(entry.assembledBy) ? entry.assembledBy.url : undefined,
+        isObject(entry.generator) ? entry.generator.url : undefined,
+        isObject(entry.kit) ? entry.kit.supplier : undefined,
+      ];
+      for (let a = 0; a < addresses.length; a++) {
+        if (
+          (a < 2 || addresses[a] !== undefined) &&
+          !webAddress(addresses[a])
+        ) {
+          return "address";
+        }
+      }
+      if (i === 0 && entry.modified !== false) {
+        return "first-modified";
+      }
+      if (i > 0 && NO_DERIVATIVES.test(String(entries[i - 1].license.id))) {
+        return "after-nd";
+      }
+    }
+    return NO_DERIVATIVES.test(String(entries[entries.length - 1].license.id))
+      ? "nd"
+      : null;
+  }
+
+  // an offer's lineage: { entries } to keep, { refused: true } when it may
+  // not be remixed, or null when there is none or it isn't the sender's
+  function lineageOf(value, senderOrigin) {
+    if (!Array.isArray(value) || value.length === 0) {
+      return null;
+    }
+    const last = value[value.length - 1];
+    let source;
+    try {
+      source = new URL(String(isObject(last) ? last.source : ""));
+    } catch (e) {
+      return null;
+    }
+    if (source.origin !== senderOrigin) {
+      return null;
+    }
+    if (lineageProblem(value) !== null) {
+      return { refused: true };
+    }
+    return { entries: JSON.parse(JSON.stringify(value)) };
+  }
+
+  // the same entries, field for field (key order does not matter)
+  function canonical(value) {
+    if (Array.isArray(value)) {
+      return value.map(canonical);
+    }
+    if (isObject(value)) {
+      const out = {};
+      for (const key of Object.keys(value).sort()) {
+        out[key] = canonical(value[key]);
+      }
+      return out;
+    }
+    return value;
+  }
+
+  // what the new site keeps: the offer's lineage when it extends the zip's
+  // (every zip entry, unchanged and in order, at its start), else the zip's
+  function keptLineage(offered, carried) {
+    const zip = Array.isArray(carried) ? carried : [];
+    if (
+      Array.isArray(offered) &&
+      offered.length >= zip.length &&
+      zip.every(
+        (entry, i) =>
+          JSON.stringify(canonical(entry)) ===
+          JSON.stringify(canonical(offered[i])),
+      )
+    ) {
+      return offered;
+    }
+    return zip.length > 0 ? zip : null;
+  }
+
+  // the last entry's author and license, and the ShareAlike notice
+  function showLineage(box, entries) {
+    box.textContent = "";
+    if (!entries) {
+      box.hidden = true;
+      return;
+    }
+    const last = entries[entries.length - 1];
+    const credit = document.createElement("p");
+    credit.append("Made by " + text(last.author.name, 200) + ", licensed ");
+    const license = document.createElement("a");
+    license.href = webAddress(last.license.url);
+    license.rel = "license noopener noreferrer";
+    license.target = "_blank";
+    license.textContent = text(String(last.license.id), 64);
+    credit.append(license, ".");
+    box.append(credit);
+    if (
+      entries.some(
+        (entry) =>
+          isObject(entry.license) && SHARE_ALIKE.test(String(entry.license.id)),
+      )
+    ) {
+      const note = document.createElement("p");
+      note.className = "publish-help";
+      note.textContent =
+        "This is ShareAlike: if you share your remix, share it under the same license and keep the credit to who made it.";
+      box.append(note);
+    }
+    box.hidden = false;
   }
 
   // fetch with a time limit and a size cap; null on any failure
@@ -295,6 +452,7 @@
     const title = byId("handoff-site");
     const details = byId("handoff-details");
     const kitBox = byId("handoff-kit");
+    const lineageBox = byId("handoff-lineage");
     const status = byId("handoff-status");
     const allowButton = byId("handoff-allow");
     const declineButton = byId("handoff-decline");
@@ -389,6 +547,7 @@
           },
           size: Number.isFinite(declared) && declared > 0 ? declared : 0,
           kit: kitOf(data.kit, event.origin),
+          lineage: lineageOf(data.lineage, event.origin),
         };
         if (data.format !== FORMAT) {
           finish({ ok: false, error: "not-a-zip" });
@@ -405,6 +564,16 @@
           );
           return;
         }
+        if (offer.lineage && offer.lineage.refused) {
+          finish({ ok: false, error: "license-forbids-remix" });
+          options.notify(
+            "A site was offered from " +
+              new URL(origin).host +
+              ", but its license does not allow remixing it, so it was not opened.",
+          );
+          return;
+        }
+        showLineage(lineageBox, offer.lineage ? offer.lineage.entries : null);
         if (offer.kit) {
           // ask once what the supplier says about itself; an answer that
           // doesn't come in time leaves the dialog as it always was
@@ -458,7 +627,11 @@
         return;
       }
       try {
-        const name = await importSite(blob, offer.title);
+        const name = await importSite(
+          blob,
+          offer.title,
+          offer.lineage ? offer.lineage.entries : null,
+        );
         finish({ ok: true, name });
         options.openPage(name, "");
       } catch (error) {
@@ -473,10 +646,12 @@
       }
     }
 
-    // the zip through HAXcms's import, then a new site from what it read.
-    // fallbackTitle names it when the zip's site.json has no title. Also
-    // used for a copy pulled back from a Waypoint (importZip, below).
-    async function importSite(blob, fallbackTitle) {
+    // the zip through HAXcms's import, then a new site from what it read,
+    // with the site config its _config kept and its lineage (the offer's
+    // when that extends the zip's). fallbackTitle names it when the zip's
+    // site.json has no title. Also used for a copy pulled back from a
+    // Waypoint (importZip, below).
+    async function importSite(blob, fallbackTitle, offeredLineage) {
       const form = new FormData();
       form.append("file", blob, "site.zip");
       // let the browser write the multipart body and its boundary
@@ -502,6 +677,7 @@
         throw error;
       }
       const about = read.site && typeof read.site === "object" ? read.site : {};
+      const lineage = keptLineage(offeredLineage, read.lineage);
       const name = text(read.filename, 200) || fallbackTitle || "my-site";
       const make = async (theme) => {
         const site = {
@@ -524,14 +700,18 @@
           body: new TextEncoder().encode(
             JSON.stringify({
               site,
-              build: {
-                type: "haxcms",
-                structure: "import",
-                items: read.items,
-                files: read.files || {},
-                // the site's own code (custom theme), staged by the import
-                siteFiles: read.siteFiles || {},
-              },
+              build: Object.assign(
+                {
+                  type: "haxcms",
+                  structure: "import",
+                  items: read.items,
+                  files: read.files || {},
+                  // the site's own code (custom theme), staged by the import
+                  siteFiles: read.siteFiles || {},
+                },
+                isObject(read.config) ? { config: read.config } : {},
+                lineage ? { lineage } : {},
+              ),
             }),
           ).buffer,
         });

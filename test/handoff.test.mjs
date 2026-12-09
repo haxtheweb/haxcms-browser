@@ -123,6 +123,21 @@ function generatorPage(siteUrl) {
       },
     }).then((r) => results.push(r));
   };
+  // a remix offer: the lineage the test gives, its last entry's source on
+  // this origin unless borrowed
+  globalThis.lineageHandoff = (base64, lineage, borrowed) => {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const entries = JSON.parse(JSON.stringify(lineage));
+    entries[entries.length - 1].source = borrowed
+      ? "https://elsewhere.example/site/"
+      : location.origin + "/my-remix/";
+    return openInHax({
+      title: "My 90s page",
+      generator: "Fixture generator",
+      getSite: async () => new Blob([bytes], { type: "application/zip" }),
+      lineage: entries,
+    }).then((r) => results.push(r));
+  };
   globalThis.useSite = (base64, held) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     document.querySelector("open-in-hax").getSite = async () => {
@@ -512,5 +527,223 @@ test("a site from a Kit shows its supplier, what the Kit does and whether it is 
       await tab.close();
       await generator.close();
     }
+  }
+});
+
+// Lineage (haxtheweb/issues#2743, kit-schema SPEC.md "Lineage")
+const ORIGINAL = {
+  title: "Intro to the Web",
+  source: "https://course.example.edu/intro-to-the-web/",
+  author: { name: "Example University", url: "https://example.edu/" },
+  license: {
+    id: "CC-BY-SA-4.0",
+    url: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  modified: false,
+  date: "2026-09-01",
+};
+const REMIX = {
+  title: "My 90s page",
+  source: "(set by the sender)",
+  author: { name: "A <b>Teacher</b>" },
+  license: {
+    id: "CC-BY-SA-4.0",
+    url: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  modified: true,
+  date: "2026-12-01",
+};
+
+// the site zip with what its _config kept: a footer region and the lineage
+// it arrived with
+function remixZip() {
+  return zipStored({
+    "my-90s-page/site.json": JSON.stringify(SITE_JSON),
+    "my-90s-page/pages/home/index.html": "<p>Welcome to my homepage</p>",
+    "my-90s-page/_config/entities/regions.json": JSON.stringify({
+      items: [
+        {
+          id: "r-footer",
+          title: "r-footer",
+          order: 0,
+          location: "regions/r-footer.html",
+          metadata: {
+            region: "footerPrimary",
+            visibility: "everywhere",
+            page: null,
+          },
+        },
+      ],
+    }),
+    "my-90s-page/_config/regions/r-footer.html": "<p>Made with love</p>",
+    "my-90s-page/_config/lineage.json": JSON.stringify({
+      entries: [ORIGINAL],
+    }),
+  });
+}
+
+// a file of a saved site, read from where this tab keeps its sites (the
+// browser's private file system, written after every request), since a
+// site's _config is never served over the web
+async function siteFile(tab, name, file) {
+  return tab.evaluate(
+    async (siteName, relative) => {
+      const want = "/" + siteName + "/" + relative;
+      async function find(dir, at, depth) {
+        for await (const [entry, handle] of dir.entries()) {
+          const here = at + "/" + entry;
+          if (handle.kind === "file" && here.endsWith(want)) {
+            return (await handle.getFile()).text();
+          }
+          if (handle.kind === "directory" && depth < 8) {
+            const found = await find(handle, here, depth + 1);
+            if (found !== null) {
+              return found;
+            }
+          }
+        }
+        return null;
+      }
+      // saved after the request that made the site; give it a moment
+      for (let i = 0; i < 40; i++) {
+        const found = await find(await navigator.storage.getDirectory(), "", 0);
+        if (found !== null) {
+          return found;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return null;
+    },
+    name,
+    file,
+  );
+}
+
+test("a remix shows who made it and its ShareAlike license, and keeps its lineage and site config", async () => {
+  const zip = remixZip().toString("base64");
+  const { generator, tab } = await startHandoff(async (page) => {
+    await page.evaluate(
+      (b64, lineage) => {
+        globalThis.pending = globalThis.lineageHandoff(b64, lineage, false);
+      },
+      zip,
+      [ORIGINAL, REMIX],
+    );
+  });
+  try {
+    await consentShown(tab);
+    const shown = await tab.evaluate(() => {
+      const box = document.getElementById("handoff-lineage");
+      const link = box.querySelector("a");
+      return {
+        hidden: box.hidden,
+        text: box.innerText,
+        bold: box.querySelectorAll("b").length,
+        href: link && link.getAttribute("href"),
+        rel: link && link.rel,
+      };
+    });
+    assert.equal(shown.hidden, false);
+    // the last entry's author and license, as text
+    assert.match(
+      shown.text,
+      /Made by A <b>Teacher<\/b>, licensed CC-BY-SA-4\.0\./,
+    );
+    assert.equal(shown.bold, 0);
+    assert.equal(shown.href, "https://creativecommons.org/licenses/by-sa/4.0/");
+    assert.match(shown.rel, /license/);
+    assert.match(shown.text, /ShareAlike/);
+    await tab.click("#handoff-allow");
+    const done = await result(generator);
+    assert.equal(done.ok, true, JSON.stringify(done));
+    await tab.waitForFunction(
+      () => {
+        const app = document.getElementById("app");
+        return (
+          app.contentWindow &&
+          app.contentWindow.location.pathname.indexOf("/_sites/") !== -1
+        );
+      },
+      { timeout: 60000 },
+    );
+    // the offer's lineage extends the zip's, so it is the one kept
+    const lineage = JSON.parse(
+      await siteFile(tab, done.name, "_config/lineage.json"),
+    );
+    assert.equal(lineage.entries.length, 2);
+    assert.deepEqual(lineage.entries[0], ORIGINAL);
+    assert.equal(lineage.entries[1].author.name, "A <b>Teacher</b>");
+    assert.equal(
+      new URL(lineage.entries[1].source).origin,
+      new URL(generatorUrl).origin,
+    );
+    // the zip's region came along
+    const footer = await siteFile(
+      tab,
+      done.name,
+      "_config/regions/r-footer.html",
+    );
+    assert.match(String(footer), /Made with love/);
+  } finally {
+    await tab.close();
+    await generator.close();
+  }
+});
+
+test("a remix whose license allows no derivatives is refused before anyone is asked", async () => {
+  const zip = remixZip().toString("base64");
+  const nd = Object.assign({}, REMIX, {
+    license: {
+      id: "CC-BY-ND-4.0",
+      url: "https://creativecommons.org/licenses/by-nd/4.0/",
+    },
+  });
+  const { generator, tab } = await startHandoff(async (page) => {
+    await page.evaluate(
+      (b64, lineage) => {
+        globalThis.pending = globalThis.lineageHandoff(b64, lineage, false);
+      },
+      zip,
+      [ORIGINAL, nd],
+    );
+  });
+  try {
+    const done = await result(generator);
+    assert.equal(done.ok, false);
+    assert.equal(done.error, "license-forbids-remix");
+    assert.equal(
+      await tab.evaluate(() => document.getElementById("handoff").open),
+      false,
+    );
+  } finally {
+    await tab.close();
+    await generator.close();
+  }
+});
+
+test("a lineage whose last entry is on another origin is ignored", async () => {
+  const zip = remixZip().toString("base64");
+  const { generator, tab } = await startHandoff(async (page) => {
+    await page.evaluate(
+      (b64, lineage) => {
+        globalThis.pending = globalThis.lineageHandoff(b64, lineage, true);
+      },
+      zip,
+      [ORIGINAL, REMIX],
+    );
+  });
+  try {
+    await consentShown(tab);
+    assert.equal(
+      await tab.evaluate(
+        () => document.getElementById("handoff-lineage").hidden,
+      ),
+      true,
+    );
+    await tab.click("#handoff-decline");
+    assert.equal((await result(generator)).error, "declined");
+  } finally {
+    await tab.close();
+    await generator.close();
   }
 });
