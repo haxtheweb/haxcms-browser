@@ -118,6 +118,7 @@ const CORE_MODULES = {
   "import-source": require("haxcms-nodejs/lib/plugins/spec/core-plugins/import-source/src/nodejs/index.js"),
   "importer-astro": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-astro/src/nodejs/index.js"),
   "importer-cartridge": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-cartridge/src/nodejs/index.js"),
+  "importer-elmsln": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-elmsln/src/nodejs/index.js"),
   "importer-grav": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-grav/src/nodejs/index.js"),
   "importer-hugo": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-hugo/src/nodejs/index.js"),
   "importer-jekyll": require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-jekyll/src/nodejs/index.js"),
