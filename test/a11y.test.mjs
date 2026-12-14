@@ -1,5 +1,5 @@
 // The host page (the bar, the Details panel and its buttons) has no axe
-// violations at WCAG 2.0 / 2.1 A and AA, in light and in dark, with the
+// violations at WCAG 2.0 / 2.1 / 2.2 A and AA, in light and in dark, with the
 // panel closed and open. The dashboard and editor inside the frame are
 // tested where they are built (haxtheweb/webcomponents), so the frame's
 // document is left out.
@@ -33,7 +33,14 @@ async function violations(page) {
     const results = await globalThis.axe.run(document, {
       runOnly: {
         type: "tag",
-        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+        values: [
+          "wcag2a",
+          "wcag2aa",
+          "wcag21a",
+          "wcag21aa",
+          "wcag22a",
+          "wcag22aa",
+        ],
       },
       iframes: false,
     });
