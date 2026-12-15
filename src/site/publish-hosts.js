@@ -36,6 +36,40 @@
     ).join("");
   }
 
+  // the id git gives a file's contents: sha1 of "blob <length>\0" + bytes
+  async function gitBlobSha(body) {
+    const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
+    const header = new TextEncoder().encode("blob " + bytes.length + "\0");
+    const whole = new Uint8Array(header.length + bytes.length);
+    whole.set(header, 0);
+    whole.set(bytes, header.length);
+    return sha1(whole);
+  }
+
+  // the description a new repository or project gets: the site's own, from
+  // its site.json, or a plain line when it has none. GitHub keeps up to 350
+  // characters, the others more
+  function siteDescription(files) {
+    const fallback = "A HAX site, published from HAXcms";
+    const manifest = files.find((file) => file.path === "site.json");
+    if (!manifest) {
+      return fallback;
+    }
+    try {
+      const data = JSON.parse(new TextDecoder().decode(manifest.body));
+      const text =
+        data && typeof data.description === "string"
+          ? data.description.replace(/\s+/g, " ").trim()
+          : "";
+      if (!text) {
+        return fallback;
+      }
+      return text.length > 350 ? text.slice(0, 349) + "…" : text;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
   // run `work` over items, `limit` at a time
   async function eachLimited(items, limit, work) {
     let next = 0;
@@ -122,10 +156,35 @@
   // A public repository named after the site, in the signed-in account,
   // with the site on its default branch and Pages serving that branch.
   // .nojekyll is added so Pages serves files and folders starting with _.
+  // Launching again uploads only the files that changed (each file's git
+  // blob id is worked out here and compared with the branch's tree), and
+  // makes no commit when nothing changed. The repository's website is set
+  // to the Pages address unless someone already set one.
+
+  // GitHub asking us to slow down, as words a person can act on
+  function githubRateLimited(error) {
+    if (
+      !error ||
+      (error.status !== 403 && error.status !== 429) ||
+      ((error.retryAfter === null || error.retryAfter === undefined) &&
+        !/rate limit/i.test(String(error.message)))
+    ) {
+      return error;
+    }
+    const minutes = Math.max(1, Math.ceil((error.retryAfter || 60) / 60));
+    const friendly = new Error(
+      "GitHub asked to slow down: too many changes in a short time. Try launching again in " +
+        minutes +
+        (minutes === 1 ? " minute." : " minutes."),
+    );
+    friendly.status = error.status;
+    friendly.retryAfter = error.retryAfter;
+    return friendly;
+  }
 
   async function github(ctx) {
     const auth = ctx.auth;
-    const api = (path, init) =>
+    const callGithub = (path, init) =>
       auth.callJson(
         "github",
         "https://api.github.com" + path,
@@ -139,6 +198,10 @@
           ),
         }),
       );
+    const api = (path, init) =>
+      callGithub(path, init).catch((error) => {
+        throw githubRateLimited(error);
+      });
     const user = await api("/user");
     const owner = user.login;
     const repoName = String(ctx.name)
@@ -175,7 +238,7 @@
           "POST",
           json({
             name: repoName,
-            description: "A HAX site, published from HAXcms",
+            description: siteDescription(ctx.files),
             auto_init: true,
             has_issues: false,
             has_wiki: false,
@@ -204,9 +267,47 @@
         ? []
         : [{ path: ".nojekyll", body: new ArrayBuffer(0) }],
     );
+    // what the branch has now, by path: { sha, mode }
+    let parentTree = "";
+    const existing = new Map();
+    if (ref) {
+      ctx.status("Comparing with what is on GitHub…");
+      const parent = await maybe(
+        api(base + "/git/commits/" + encodeURIComponent(ref.object.sha)),
+      );
+      parentTree = (parent && parent.tree && parent.tree.sha) || "";
+      const current = parentTree
+        ? await maybe(
+            api(
+              base +
+                "/git/trees/" +
+                encodeURIComponent(parentTree) +
+                "?recursive=1",
+            ),
+          )
+        : null;
+      // a cut-off listing can't be trusted to be whole: upload everything
+      if (current && !current.truncated && Array.isArray(current.tree)) {
+        for (const entry of current.tree) {
+          if (entry.type === "blob") {
+            existing.set(entry.path, { sha: entry.sha, mode: entry.mode });
+          }
+        }
+      }
+    }
     const tree = [];
+    const changed = [];
+    for (const file of files) {
+      const sha = await gitBlobSha(file.body);
+      const has = existing.get(file.path);
+      if (has && has.sha === sha && has.mode === "100644") {
+        tree.push({ path: file.path, mode: "100644", type: "blob", sha });
+      } else {
+        changed.push(file);
+      }
+    }
     let done = 0;
-    await eachLimited(files, 6, async (file) => {
+    await eachLimited(changed, 6, async (file) => {
       const blob = await api(
         base + "/git/blobs",
         withMethod(
@@ -222,7 +323,12 @@
       });
       done++;
       ctx.status(
-        "Uploading files to GitHub (" + done + " of " + files.length + ")…",
+        "Uploading files to GitHub (" +
+          done +
+          " of " +
+          changed.length +
+          (changed.length === files.length ? "" : " changed") +
+          ")…",
       );
     });
     ctx.status("Making the commit…");
@@ -231,6 +337,10 @@
       base + "/git/trees",
       withMethod("POST", json({ tree })),
     );
+    // the same tree as the branch has now: nothing to commit
+    if (parentTree && newTree.sha === parentTree) {
+      return pagesFor(true);
+    }
     const commit = await api(
       base + "/git/commits",
       withMethod(
@@ -256,24 +366,42 @@
         ),
       );
     }
-    ctx.status("Turning on GitHub Pages…");
-    let pages = await maybe(api(base + "/pages"));
-    if (!pages) {
-      pages = await api(
-        base + "/pages",
-        withMethod(
-          "POST",
-          json({ build_type: "legacy", source: { branch, path: "/" } }),
-        ),
-      );
-    }
-    return {
-      url:
+    return pagesFor(false);
+
+    // Pages on (if it isn't yet), and the repository's website set to it
+    async function pagesFor(unchanged) {
+      ctx.status("Turning on GitHub Pages…");
+      let pages = await maybe(api(base + "/pages"));
+      if (!pages) {
+        pages = await api(
+          base + "/pages",
+          withMethod(
+            "POST",
+            json({ build_type: "legacy", source: { branch, path: "/" } }),
+          ),
+        );
+      }
+      const url =
         (pages && pages.html_url) ||
-        "https://" + owner.toLowerCase() + ".github.io/" + repo.name + "/",
-      note: "GitHub Pages usually takes about a minute to build the first time.",
-      source: repo.html_url,
-    };
+        "https://" + owner.toLowerCase() + ".github.io/" + repo.name + "/";
+      // "Use your GitHub Pages website" in the repository's details; a
+      // website someone set themselves is left alone, and the site is live
+      // whether or not this works
+      if (!repo.homepage) {
+        try {
+          await api(base, withMethod("PATCH", json({ homepage: url })));
+        } catch (e) {
+          // only the repository's details
+        }
+      }
+      return {
+        url,
+        note: unchanged
+          ? "Nothing changed since the last launch, so GitHub already has this version."
+          : "GitHub Pages usually takes about a minute to build the first time.",
+        source: repo.html_url,
+      };
+    }
   }
 
   // ---- GitLab Pages -------------------------------------------------------
@@ -312,7 +440,7 @@
             path,
             visibility: "public",
             initialize_with_readme: false,
-            description: "A HAX site, published from HAXcms",
+            description: siteDescription(ctx.files),
           }),
         ),
       );
@@ -450,7 +578,7 @@
           "POST",
           json({
             name: repoName,
-            description: "A HAX site, published from HAXcms",
+            description: siteDescription(ctx.files),
             auto_init: true,
             default_branch: "pages",
             private: false,

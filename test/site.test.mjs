@@ -1840,6 +1840,41 @@ test("Launch to a host by address: allowed in its own window, the name is set as
     assert.equal(result.link, waypoint.url + "/sites/my-course/");
     assert.match(result.text, /Launched\. Your site is live at /);
     assert.doesNotMatch(result.shown, DEVELOPER_WORDS);
+    // after a launch: Visit site goes to the live site, and Launch again is
+    // what launches (haxtheweb/issues#3538)
+    const afterLaunch = () =>
+      host.evaluate(() => {
+        const visit = document.getElementById("publish-visit");
+        const launch = document.getElementById("publish-submit");
+        return {
+          visit: !visit.hidden,
+          href: visit.href,
+          newTab: visit.target === "_blank" && visit.rel === "noopener",
+          focused: document.activeElement === visit,
+          launch: launch.textContent.trim(),
+          primary: launch.classList.contains("primary"),
+        };
+      });
+    assert.deepEqual(await afterLaunch(), {
+      visit: true,
+      href: waypoint.url + "/sites/my-course/",
+      newTab: true,
+      focused: true,
+      launch: "Launch again",
+      primary: false,
+    });
+    // a new name is a new launch
+    await host.focus("#publish-waypoint-name");
+    await host.keyboard.type("-two");
+    const renamed = await afterLaunch();
+    assert.equal(renamed.visit, false);
+    assert.equal(renamed.launch, "Launch");
+    assert.equal(renamed.primary, true);
+    await setWaypointName("my-course");
+    await host.$eval("#publish-waypoint-name", (el) =>
+      el.dispatchEvent(new Event("input")),
+    );
+    assert.equal((await afterLaunch()).launch, "Launch again");
 
     // the approval window: this origin's own page, from the web server (never
     // relayed to HAXcms), and gone again

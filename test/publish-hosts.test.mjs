@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { createHash } from "node:crypto";
 
 const require = createRequire(import.meta.url);
 const hosts = require("../src/site/publish-hosts.js");
@@ -130,6 +131,251 @@ test("GitHub Pages: new repository, every file as a blob, one commit, Pages on",
     (c) => c.method === "POST" && c.url.endsWith("/pages"),
   );
   assert.deepEqual(pages.body.source, { branch: "main", path: "/" });
+  // the repository's website is the Pages address
+  const details = auth.calls.find(
+    (c) => c.method === "PATCH" && c.url.endsWith("/repos/Ada/my-site"),
+  );
+  assert.deepEqual(details.body, {
+    homepage: "https://ada.github.io/my-site/",
+  });
+});
+
+// git's id for a file's contents, worked out here the way git does
+function gitSha(body) {
+  const bytes = Buffer.from(body);
+  return createHash("sha1")
+    .update(Buffer.concat([Buffer.from("blob " + bytes.length + "\0"), bytes]))
+    .digest("hex");
+}
+
+// a repository that already has `have` ({ path: body }) on main, its own
+// website set to `homepage`; returns the fake auth and what was uploaded
+function existingRepo(have, options) {
+  const opts = options || {};
+  const uploaded = [];
+  const tree = Object.keys(have).map((path) => ({
+    path,
+    mode: "100644",
+    type: "blob",
+    sha: gitSha(have[path]),
+  }));
+  const auth = fakeAuth((method, url, body) => {
+    const path = url.replace("https://api.github.com", "");
+    if (path === "/user") return { body: { login: "Ada" } };
+    if (path === "/user/installations")
+      return { body: { installations: [{ account: { login: "ada" } }] } };
+    if (method === "GET" && path === "/repos/Ada/my-site")
+      return {
+        body: {
+          name: "my-site",
+          owner: { login: "Ada" },
+          default_branch: "main",
+          homepage: opts.homepage || null,
+          html_url: "https://github.com/Ada/my-site",
+        },
+      };
+    if (path === "/repos/Ada/my-site/git/ref/heads/main")
+      return { body: { object: { sha: "parent-sha" } } };
+    if (
+      method === "GET" &&
+      path === "/repos/Ada/my-site/git/commits/parent-sha"
+    )
+      return { body: { tree: { sha: "parent-tree" } } };
+    if (path === "/repos/Ada/my-site/git/trees/parent-tree?recursive=1")
+      return { body: { tree, truncated: !!opts.truncated } };
+    if (path === "/repos/Ada/my-site/git/blobs") {
+      if (opts.limited)
+        return {
+          status: 403,
+          body: { message: "You have exceeded a secondary rate limit" },
+          headers: { "retry-after": "120" },
+        };
+      uploaded.push(Buffer.from(body.content, "base64").toString());
+      return { status: 201, body: { sha: "new" + uploaded.length } };
+    }
+    if (path === "/repos/Ada/my-site/git/trees") {
+      // GitHub gives the same id to the same tree
+      const same =
+        body.tree.length === tree.length &&
+        body.tree.every((entry) =>
+          tree.some((had) => had.path === entry.path && had.sha === entry.sha),
+        );
+      return { status: 201, body: { sha: same ? "parent-tree" : "tree-sha" } };
+    }
+    if (method === "POST" && path === "/repos/Ada/my-site/git/commits")
+      return { status: 201, body: { sha: "commit-sha" } };
+    if (path === "/repos/Ada/my-site/git/refs/heads/main") return { body: {} };
+    if (method === "GET" && path === "/repos/Ada/my-site/pages")
+      return { body: { html_url: "https://ada.github.io/my-site/" } };
+    if (method === "PATCH" && path === "/repos/Ada/my-site")
+      return { body: {} };
+    return null;
+  });
+  return { auth, uploaded };
+}
+
+const ON_GITHUB = {
+  "index.html": "<p>static</p>",
+  "site.json": "{}",
+  "files/a b.png": "png",
+  ".nojekyll": "",
+};
+
+test("GitHub Pages: launching again with nothing changed uploads nothing and makes no commit", async () => {
+  const { auth, uploaded } = existingRepo(ON_GITHUB);
+  const result = await hosts.publish("github", {
+    auth,
+    name: "my-site",
+    files: FILES,
+    status: quiet,
+  });
+  assert.equal(uploaded.length, 0);
+  assert.ok(!auth.calls.some((c) => c.url.endsWith("/git/commits")));
+  assert.ok(!auth.calls.some((c) => c.url.endsWith("/git/refs/heads/main")));
+  assert.equal(result.url, "https://ada.github.io/my-site/");
+  assert.match(result.note, /Nothing changed/);
+});
+
+test("GitHub Pages: launching again uploads only what changed, and removes what's gone", async () => {
+  const { auth, uploaded } = existingRepo(
+    Object.assign({}, ON_GITHUB, {
+      "index.html": "<p>older</p>",
+      "old.html": "gone now",
+    }),
+  );
+  await hosts.publish("github", {
+    auth,
+    name: "my-site",
+    files: FILES,
+    status: quiet,
+  });
+  assert.deepEqual(uploaded, ["<p>static</p>"]);
+  const tree = auth.calls.find(
+    (c) => c.method === "POST" && c.url.endsWith("/git/trees"),
+  ).body.tree;
+  assert.deepEqual(tree.map((entry) => entry.path).sort(), [
+    ".nojekyll",
+    "files/a b.png",
+    "index.html",
+    "site.json",
+  ]);
+  const unchanged = tree.find((entry) => entry.path === "site.json");
+  assert.equal(unchanged.sha, gitSha("{}"));
+  const commit = auth.calls.find(
+    (c) => c.method === "POST" && c.url.endsWith("/git/commits"),
+  ).body;
+  assert.deepEqual(commit.parents, ["parent-sha"]);
+});
+
+test("GitHub Pages: a cut-off tree listing means every file is uploaded", async () => {
+  const { auth, uploaded } = existingRepo(ON_GITHUB, { truncated: true });
+  await hosts.publish("github", {
+    auth,
+    name: "my-site",
+    files: FILES,
+    status: quiet,
+  });
+  assert.equal(uploaded.length, 4);
+});
+
+test("GitHub Pages: a website someone set on the repository is left alone", async () => {
+  const { auth } = existingRepo(
+    Object.assign({}, ON_GITHUB, { "index.html": "<p>older</p>" }),
+    { homepage: "https://example.org/" },
+  );
+  await hosts.publish("github", {
+    auth,
+    name: "my-site",
+    files: FILES,
+    status: quiet,
+  });
+  assert.ok(
+    !auth.calls.some(
+      (c) => c.method === "PATCH" && c.url.endsWith("/repos/Ada/my-site"),
+    ),
+  );
+});
+
+test("GitHub Pages: being rate limited says when to try again", async () => {
+  const { auth } = existingRepo(
+    Object.assign({}, ON_GITHUB, { "index.html": "<p>older</p>" }),
+    { limited: true },
+  );
+  auth.callJson = async (provider, url, init) => {
+    const response = await auth.call(provider, url, init);
+    const body = await response.json();
+    if (!response.ok) {
+      const error = new Error("GitHub answered " + response.status);
+      error.status = response.status;
+      error.retryAfter = Number(response.headers.get("retry-after")) || null;
+      throw error;
+    }
+    return body;
+  };
+  await assert.rejects(
+    hosts.publish("github", {
+      auth,
+      name: "my-site",
+      files: FILES,
+      status: quiet,
+    }),
+    (error) =>
+      /slow down/.test(error.message) &&
+      /2 minutes/.test(error.message) &&
+      error.retryAfter === 120,
+  );
+});
+
+test("GitHub Pages: a new repository is described with the site's own description", async () => {
+  const described = FILES.map((file) =>
+    file.path === "site.json"
+      ? {
+          path: "site.json",
+          body: enc(
+            JSON.stringify({
+              description: "Bulls and bears\n for 8th graders",
+            }),
+          ),
+        }
+      : file,
+  );
+  const auth = fakeAuth((method, url) => {
+    const path = url.replace("https://api.github.com", "");
+    if (path === "/user") return { body: { login: "Ada" } };
+    if (path === "/user/installations")
+      return { body: { installations: [{ account: { login: "ada" } }] } };
+    if (method === "GET" && path === "/repos/Ada/my-site")
+      return { status: 404 };
+    if (path === "/user/repos")
+      return {
+        status: 201,
+        body: {
+          name: "my-site",
+          owner: { login: "Ada" },
+          default_branch: "main",
+        },
+      };
+    if (path === "/repos/Ada/my-site/git/ref/heads/main")
+      return { body: { object: { sha: "parent-sha" } } };
+    if (path === "/repos/Ada/my-site/git/blobs")
+      return { status: 201, body: { sha: "blob" } };
+    if (path === "/repos/Ada/my-site/git/trees")
+      return { status: 201, body: { sha: "tree-sha" } };
+    if (path === "/repos/Ada/my-site/git/commits")
+      return { status: 201, body: { sha: "commit-sha" } };
+    if (path === "/repos/Ada/my-site/git/refs/heads/main") return { body: {} };
+    if (method === "GET" && path === "/repos/Ada/my-site/pages")
+      return { body: { html_url: "https://ada.github.io/my-site/" } };
+    return null;
+  });
+  await hosts.publish("github", {
+    auth,
+    name: "my-site",
+    files: described,
+    status: quiet,
+  });
+  const created = auth.calls.find((c) => c.url.endsWith("/user/repos"));
+  assert.equal(created.body.description, "Bulls and bears for 8th graders");
 });
 
 test("GitHub Pages: without the app installed, it says to install it and changes nothing", async () => {

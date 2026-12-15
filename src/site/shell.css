@@ -706,6 +706,19 @@ body > a.skip-link[href]:focus {
   background: var(--bar-link);
   color: var(--bar-bg);
 }
+/* after a launch: the live site, shown like the primary button */
+.publish a.publish-visit {
+  padding: 6px 14px;
+  border: 1px solid var(--bar-link);
+  border-radius: 4px;
+  background: var(--bar-link);
+  color: var(--bar-bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+.publish a.publish-visit[hidden] {
+  display: none;
+}
 .publish button:disabled {
   opacity: 0.6;
   cursor: progress;
@@ -720,7 +733,8 @@ body > a.skip-link[href]:focus {
 @media (forced-colors: active) {
   .publish,
   .publish-auth,
-  .publish button {
+  .publish button,
+  .publish a.publish-visit {
     border: 1px solid CanvasText;
   }
 }
@@ -1134,6 +1148,7 @@ body > a.skip-link[href]:focus {
    away from today (and removes it for today), so today shows nothing extra */
 .bar button.primary,
 .publish button.primary,
+.publish a.publish-visit,
 #folder-button,
 #cloud-button {
   box-shadow: inset 0 -3px 0 var(--hax-traveler-era-accent, transparent);

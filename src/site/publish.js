@@ -128,6 +128,7 @@
     const waypointNameHelp = byId("publish-waypoint-name-help");
     const status = byId("publish-status");
     const submit = byId("publish-submit");
+    const visitLink = byId("publish-visit");
     const previewButton = byId("publish-preview");
     const storeButton = byId("publish-store");
     const copiesPart = byId("publish-copies");
@@ -150,6 +151,11 @@
     // "Opening…" or "Connecting…"
     let doing = "";
     let supported = null;
+    // the last launch that worked: { href, key }, where key is the place,
+    // site and name it went to. While those are still picked, the dialog
+    // offers Visit site (the live address) and Launch again
+    let live = null;
+    let focusVisit = false;
 
     function setStatus(text, state) {
       status.textContent = text;
@@ -197,12 +203,43 @@
       showActions();
     }
 
+    // what a launch goes to now: the place, the site and the name typed
+    function launchKey() {
+      const host = currentHost();
+      if (!host) {
+        return "";
+      }
+      const name =
+        host.kind === "adapter" ? nameInput.value.trim() : waypointName.value;
+      return host.id + "|" + siteSelect.value + "|" + name;
+    }
+
+    // after a launch: Visit site opens it, and the submit button becomes
+    // Launch again, until the place, site or name changes
+    function showLive() {
+      const isLive = !!live && !busy && live.key === launchKey();
+      visitLink.hidden = !isLive;
+      if (isLive) {
+        visitLink.href = live.href;
+      }
+      submit.classList.toggle("primary", !isLive);
+      if (busy && doing === "Launching…") {
+        submit.textContent = doing;
+      } else {
+        submit.textContent = isLive ? "Launch again" : "Launch";
+      }
+      if (isLive && focusVisit) {
+        focusVisit = false;
+        visitLink.focus();
+      }
+    }
+
     // Launch when connected; until then the picked place shows Connect
     function showActions() {
       const host = currentHost();
       const ready = isConnected(host);
-      submit.textContent = busy && doing === "Launching…" ? doing : "Launch";
       submit.disabled = busy || !ready;
+      showLive();
       // Preview only where the place offers it, once connected
       previewButton.hidden = !(
         host &&
@@ -419,6 +456,9 @@
     async function open() {
       setStatus("", "");
       filledFor = "";
+      // the dialog opens fresh: Launch, not what the last launch left
+      live = null;
+      focusVisit = false;
       const offline = !(await reachable());
       hosts = [];
       if (!offline) {
@@ -625,12 +665,15 @@
       }
       showHost();
       connectButton.focus();
+      showLive();
     }
 
     function launched(href, note) {
       status.textContent = "";
       status.dataset.state = "ready";
       const url = webUrl(href);
+      live = url ? { href: url.href, key: launchKey() } : null;
+      focusVisit = !!url;
       if (url) {
         status.append(
           "Launched. Your site is live at ",
@@ -1007,6 +1050,9 @@
       }
     });
     siteSelect.addEventListener("change", pickForSite);
+    // a new name is a new launch: back to Launch
+    nameInput.addEventListener("input", showLive);
+    waypointName.addEventListener("input", showLive);
     hostSelect.addEventListener("change", () => {
       chosen = hostSelect.value;
       showHost();

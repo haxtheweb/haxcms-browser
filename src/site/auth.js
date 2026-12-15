@@ -27,6 +27,9 @@
   const STORE = "haxcms-browser:sign-in:";
   const PROFILE = "haxcms-browser:profile";
   const WAIT_MS = 10 * 60 * 1000;
+  // one API request to a publishing service: long enough for a big upload
+  // on a slow connection, short enough that a stalled one doesn't hang Launch
+  const REQUEST_TIME_LIMIT = 2 * 60 * 1000;
 
   function base64url(bytes) {
     let text = "";
@@ -356,6 +359,29 @@
       }
     }
 
+    // a request that gets no answer in time is stopped and becomes an
+    // error that says so, rather than leaving the page waiting forever
+    async function withTimeLimit(id, run) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIME_LIMIT);
+      try {
+        return await run(controller.signal);
+      } catch (error) {
+        if (controller.signal.aborted) {
+          const late = new Error(
+            label(id) +
+              " didn't answer in time. Check your connection and try again.",
+          );
+          late.status = 0;
+          late.timedOut = true;
+          throw late;
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     // fetch a provider's API with its token; renews once on a 401
     async function call(id, url, init) {
       let accessToken = await token(id);
@@ -363,13 +389,16 @@
         throw new Error("Sign in to " + label(id) + " first");
       }
       const send = (value) =>
-        fetch(
-          url,
-          Object.assign({}, init || {}, {
-            headers: Object.assign({}, (init && init.headers) || {}, {
-              authorization: "Bearer " + value,
+        withTimeLimit(id, (signal) =>
+          fetch(
+            url,
+            Object.assign({}, init || {}, {
+              headers: Object.assign({}, (init && init.headers) || {}, {
+                authorization: "Bearer " + value,
+              }),
+              signal,
             }),
-          }),
+          ),
         );
       let response = await send(accessToken);
       if (response.status === 401) {
@@ -394,9 +423,35 @@
         );
         error.status = response.status;
         error.body = body;
+        // seconds until the service takes requests again, when it says
+        error.retryAfter = retryAfter(response);
         throw error;
       }
       return body;
+    }
+
+    // Retry-After (seconds or a date), or, once the rate limit is used up,
+    // the time x-ratelimit-reset names; null when the answer says neither
+    function retryAfter(response) {
+      const headers = response.headers;
+      const after = headers.get("retry-after");
+      if (after) {
+        const seconds = Number(after);
+        if (Number.isFinite(seconds)) {
+          return Math.max(0, Math.ceil(seconds));
+        }
+        const when = Date.parse(after);
+        if (Number.isFinite(when)) {
+          return Math.max(0, Math.ceil((when - Date.now()) / 1000));
+        }
+      }
+      if (headers.get("x-ratelimit-remaining") === "0") {
+        const reset = Number(headers.get("x-ratelimit-reset"));
+        if (Number.isFinite(reset) && reset > 0) {
+          return Math.max(0, Math.ceil(reset - Date.now() / 1000));
+        }
+      }
+      return null;
     }
 
     function label(id) {
