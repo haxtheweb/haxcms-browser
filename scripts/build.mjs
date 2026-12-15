@@ -143,17 +143,17 @@ const haxcmsBrowserPlugin = {
     //   ghpages.html shell
     // - plugins/pluginSystem.js (haxtheweb/issues#3172): the plugin
     //   platform; without it the shipped plugins are not handed over
-    // - plugins/spec/core-plugins/<id>/src/nodejs/index.js
+    // - plugins/spec/{optional,core}-plugins/<id>/src/nodejs/index.js
     //   (haxtheweb/issues#3364): the core plugins this build ships (CORE in
-    //   src/runtime/plugins.cjs); one this haxcms-nodejs does not carry is
-    //   skipped at boot
+    //   src/runtime/plugins.cjs), in whichever of the spec's two folders this
+    //   haxcms-nodejs carries them; one it does not carry is skipped at boot
     const OPTIONAL = new Set(["staticPages.js", "plugins/pluginSystem.js"]);
     const CORE_ENTRY =
-      /^plugins\/spec\/core-plugins\/[a-z0-9-]+\/src\/nodejs\/index\.js$/;
+      /^plugins\/spec\/(optional|core)-plugins\/[a-z0-9-]+\/src\/nodejs\/index\.js$/;
     build.onResolve(
       {
         filter:
-          /^haxcms-nodejs\/lib\/(([A-Za-z]+\/)?[A-Za-z]+|plugins\/spec\/core-plugins\/[a-z0-9-]+\/src\/nodejs\/index)\.js$/,
+          /^haxcms-nodejs\/lib\/(([A-Za-z]+\/)?[A-Za-z]+|plugins\/spec\/(optional|core)-plugins\/[a-z0-9-]+\/src\/nodejs\/index)\.js$/,
       },
       (args) => {
         const file = args.path.slice("haxcms-nodejs/lib/".length);
@@ -354,13 +354,17 @@ function snapshot() {
     add(abs);
   };
   if (fs.existsSync(path.join(spec, "package.json"))) {
-    const cores = CORE.filter((id) =>
-      fs.existsSync(path.join(spec, "core-plugins", id, "plugin.yaml")),
-    );
+    // haxcms-plugins keeps them in optional-plugins/ (off until enabled);
+    // older spec copies had them in core-plugins/
+    const folderOf = (id) =>
+      ["optional-plugins", "core-plugins"].find((dir) =>
+        fs.existsSync(path.join(spec, dir, id, "plugin.yaml")),
+      );
+    const cores = CORE.filter((id) => folderOf(id));
     if (cores.length) {
       add(path.join(spec, "package.json"));
       for (const id of cores) {
-        const top = path.join(spec, "core-plugins", id);
+        const top = path.join(spec, folderOf(id), id);
         addCore(top, top);
       }
     }

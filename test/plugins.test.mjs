@@ -220,11 +220,14 @@ test(
   { skip: hasPlatform ? false : "this haxcms-nodejs has no plugin platform" },
   async (t) => {
     const pluginSystem = require(platformFile);
-    const core = path.join(src, "lib", "plugins", "spec", "core-plugins");
+    const spec = path.join(src, "lib", "plugins", "spec");
     const coreModules = {};
     for (const id of shipped.CORE) {
-      const entry = path.join(core, id, "src", "nodejs", "index.js");
-      if (fs.existsSync(entry)) {
+      // optional-plugins/ today, core-plugins/ in older spec copies
+      const entry = ["optional-plugins", "core-plugins"]
+        .map((dir) => path.join(spec, dir, id, "src", "nodejs", "index.js"))
+        .find((file) => fs.existsSync(file));
+      if (entry) {
         coreModules[id] = await import(entry);
       }
     }
