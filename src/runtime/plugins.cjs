@@ -23,8 +23,8 @@
  * Core plugins from the plugin spec haxcms-nodejs carries (CORE below,
  * haxtheweb/issues#3364) ship too, but are not locked on: the build snapshot
  * puts their folders, without their code, where haxcms-nodejs's loader finds
- * its core plugins (lib/plugins/spec/core-plugins), so they are listed on the
- * Plugins screen as available and a person enables them; their entries are
+ * them (lib/plugins/spec/optional-plugins, or core-plugins in older spec
+ * copies), so they are listed on the Plugins screen as available and a person enables them; their entries are
  * bundled with the Worker and handed over here (opts.coreModules), because a
  * Worker cannot import a file. A core plugin this haxcms-nodejs does not have
  * is skipped.
