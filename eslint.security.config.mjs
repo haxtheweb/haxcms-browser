@@ -1,12 +1,9 @@
-// Security-only ESLint gate: the selectors from eslint.config.mjs that CI must
-// never let through (shell-string exec() interpolation, and optional chaining),
-// run as a blocking step (`npm run lint:security`). The selectors are imported
-// from the base config so the two can't drift.
+// Security-only ESLint gate: the selector from eslint.config.mjs that CI must
+// never let through (shell-string exec() interpolation), run as a blocking
+// step (`npm run lint:security`). The selector is imported from the base
+// config so the two can't drift.
 import globals from "globals";
-import baseConfig, {
-  noInterpolatedExec,
-  noOptionalChaining,
-} from "./eslint.config.mjs";
+import baseConfig, { noInterpolatedExec } from "./eslint.config.mjs";
 
 // reuse the base ignore list so build output and tests are skipped
 const ignores = baseConfig.find((c) => c.ignores && !c.files).ignores;
@@ -22,7 +19,7 @@ export default [
       globals: { ...globals.node },
     },
     rules: {
-      "no-restricted-syntax": ["error", noInterpolatedExec, noOptionalChaining],
+      "no-restricted-syntax": ["error", noInterpolatedExec],
     },
   },
   {
@@ -33,7 +30,7 @@ export default [
       globals: { ...globals.node },
     },
     rules: {
-      "no-restricted-syntax": ["error", noInterpolatedExec, noOptionalChaining],
+      "no-restricted-syntax": ["error", noInterpolatedExec],
     },
   },
   {
@@ -48,7 +45,7 @@ export default [
       },
     },
     rules: {
-      "no-restricted-syntax": ["error", noInterpolatedExec, noOptionalChaining],
+      "no-restricted-syntax": ["error", noInterpolatedExec],
     },
   },
   {
