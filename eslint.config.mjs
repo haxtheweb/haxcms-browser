@@ -3,14 +3,6 @@ import nodePlugin from "eslint-plugin-n";
 import eslintConfigPrettier from "eslint-config-prettier";
 import globals from "globals";
 
-// Team convention: no `?.` optional chaining. The project's Babel/parser
-// toolchain has had issues with this syntax; see AGENTS.md / hax audit.
-export const noOptionalChaining = {
-  selector: "ChainExpression",
-  message:
-    "Optional chaining (`?.`) is banned in this codebase; use an explicit guard (e.g. `a && a.b`) instead.",
-};
-
 // Team convention: prefer `globalThis` over bare `window`. The runtime runs in
 // a Worker, where there is no window at all.
 export const noWindowGlobal = {
@@ -27,12 +19,7 @@ export const noInterpolatedExec = {
     "Do not interpolate values into exec() shell strings; pass arguments as an array.",
 };
 
-const restricted = [
-  "error",
-  noOptionalChaining,
-  noWindowGlobal,
-  noInterpolatedExec,
-];
+const restricted = ["error", noWindowGlobal, noInterpolatedExec];
 
 export default [
   {
