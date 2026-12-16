@@ -404,6 +404,13 @@ async function main() {
     minify: process.env.HAXCMS_BROWSER_MINIFY !== "0",
     metafile: true,
     logLevel: "warning",
+    // import.meta is empty in an iife bundle, and esbuild warns at every use
+    // even where it never runs in the Worker. Today's uses in haxcms-nodejs:
+    // spec/harness/memory-backend.mjs `here()` (only for spawning the PHP
+    // bridge; child_process is stubbed here) and spec/scripts/manifest-schema.mjs
+    // `compileOwn` (only for the hax-plugin-validate CLI, not bundled).
+    // Code that needs a path in the Worker imports its data instead.
+    logOverride: { "empty-import-meta": "silent" },
     alias: {
       "haxcms-nodejs": SRC,
       // depd (deprecation notices, used by Express and its parts) reads call
