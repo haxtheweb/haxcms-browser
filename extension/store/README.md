@@ -46,6 +46,8 @@ Pictures are in [`images/`](images/), taken from the real extension, a real HAX 
 
 **Privacy policy:** https://github.com/haxtheweb/haxcms-browser/blob/main/extension/PRIVACY.md
 
+**Site for reviewers to try it on:** https://learn.hax.cloud (Learn HAX, CC BY-SA). Other remixable HAX sites to name: https://haxtheweb.org, https://lab.hax.cloud and https://btopro.com, all CC BY-SA.
+
 **Cost:** free, no in-app purchases.
 
 ## Permissions, with why (for every store's review)
@@ -80,7 +82,7 @@ Upload the Chromium package unchanged.
 - **Properties:** category Education, privacy policy URL, website and support URLs above.
 - **Personal information:** "No", this extension doesn't access, collect or transmit personal information.
 - **Store listing:** the shared description, the five `web-*.png` screenshots, small promo tile `promo-small.png` and large promo tile `promo-marquee.png`.
-- **Notes for certification:** "Open https://btopro.com (a HAX site, CC BY-SA), press the toolbar button, then Check this page, then Remix in Make on the page, then Allow and open it in Make."
+- **Notes for certification:** "Open https://learn.hax.cloud (Learn HAX, a HAX site licensed CC BY-SA; https://btopro.com works too), press the toolbar button, then Check this page, then Remix in Make on the page, then Allow and open it in Make."
 
 ## Opera add-ons
 
@@ -118,7 +120,7 @@ Needs an Apple Developer Program membership (yearly fee). No Mac is needed: App 
 5. **App Privacy:** "Data Not Collected".
 6. **Age rating:** answer "None" throughout (no user content of its own, no web browsing of its own).
 7. **Screenshots:** Mac `mac-1` to `mac-3` (2880x1800); iPhone 6.9" `iphone-1` to `iphone-3` (1320x2868); iPad 13" `ipad-1` to `ipad-3` (2064x2752). All JPEG, no transparency.
-8. **Review notes:** "Turn the extension on in Safari Settings → Extensions and allow it on websites. Open https://btopro.com, tap the Remix in Make toolbar item, then Check this page, then Remix in Make on the page, then Allow and open it in Make."
+8. **Review notes:** "Turn the extension on in Safari Settings → Extensions and allow it on websites. Open https://learn.hax.cloud (or https://btopro.com), tap the Remix in Make toolbar item, then Check this page, then Remix in Make on the page, then Allow and open it in Make."
 
 ### Check before submitting (Safari)
 
