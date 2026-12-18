@@ -1136,6 +1136,12 @@ body > a.skip-link[href]:focus {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+/* the license link in who made a remix (handoff.js showLineage): the dialog's
+   link color, not the browser's default blue on its dark tile */
+.kit-card a:any-link {
+  color: var(--bar-link);
+  font-weight: 700;
+}
 .publish .kit-by,
 .publish .kit-description {
   color: var(--details-muted);

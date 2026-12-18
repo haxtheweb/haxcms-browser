@@ -1,0 +1,223 @@
+{
+  "name": {
+    "message": "Remix in Make",
+    "description": "Extension name"
+  },
+  "description": {
+    "message": "Finds HAX sites whose license allows remixing and sends a copy to Make (browser.hax.cloud), where you can change it.",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "Remix in Make",
+    "description": "Toolbar button title"
+  },
+  "actionTitleRemixable": {
+    "message": "Remix in Make: this HAX site can be remixed",
+    "description": "Toolbar title on a remixable site"
+  },
+  "offerTitle": {
+    "message": "You can remix this HAX site",
+    "description": "Heading of the offer on the page"
+  },
+  "notRemixableTitle": {
+    "message": "This HAX site can't be remixed",
+    "description": "Heading when the license doesn't allow it"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” is licensed $LICENSE$.",
+    "description": "Site title and its license",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "If you share your remix, share it under the same license.",
+    "description": "ShareAlike term"
+  },
+  "term_non_commercial": {
+    "message": "Remixes can't be used commercially.",
+    "description": "NonCommercial term"
+  },
+  "remixButton": {
+    "message": "Remix in Make",
+    "description": "The button that sends the site"
+  },
+  "hideOnSite": {
+    "message": "Hide on this site",
+    "description": "Close button label"
+  },
+  "statusPacking": {
+    "message": "Getting the site ready…",
+    "description": "While files are being read"
+  },
+  "statusProgress": {
+    "message": "Getting the site ready: $DONE$ of $TOTAL$ files",
+    "description": "Progress",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Sent. Your copy is open in Make, in the new tab.",
+    "description": "After a successful handoff"
+  },
+  "error_declined": {
+    "message": "Not sent: you said no in Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make couldn't open in a new tab. Allow pop-ups for this site and try again."
+  },
+  "error_closed": {
+    "message": "Make was closed before the site was sent."
+  },
+  "error_timeout": {
+    "message": "Make didn't answer in time. Try again."
+  },
+  "error_too_large": {
+    "message": "This site is too big to send to Make in one go (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "The site's files couldn't be read."
+  },
+  "error_invalid_site": {
+    "message": "Make couldn't read this site's files as a HAX site."
+  },
+  "error_license_forbids_remix": {
+    "message": "This site's license, or one it was remixed from, doesn't allow remixing."
+  },
+  "error_busy": {
+    "message": "Already sending this site."
+  },
+  "error_not_remixable": {
+    "message": "This site can't be remixed."
+  },
+  "error_import_failed": {
+    "message": "Make couldn't open the site."
+  },
+  "reason_not_hax": {
+    "message": "This page isn't a HAX site."
+  },
+  "reason_unreadable": {
+    "message": "This looks like a HAX site, but its site.json can't be read from here."
+  },
+  "reason_no_license": {
+    "message": "The site doesn't say what license it has, so it isn't offered."
+  },
+  "reason_unknown_license": {
+    "message": "The site's license isn't one HAX knows, so it isn't offered."
+  },
+  "reason_no_derivatives": {
+    "message": "The site's license doesn't allow changed copies (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "The site's owner reserves all rights."
+  },
+  "reason_error": {
+    "message": "Something went wrong checking this page."
+  },
+  "popupThisPage": {
+    "message": "This page"
+  },
+  "popupCheck": {
+    "message": "Check this page"
+  },
+  "popupLooking": {
+    "message": "Looking…"
+  },
+  "popupNotHax": {
+    "message": "This page isn't a HAX site."
+  },
+  "popupNotWebPage": {
+    "message": "Open a web page to check it."
+  },
+  "popupNotChecked": {
+    "message": "Not checked yet."
+  },
+  "popupCantCheck": {
+    "message": "This page can't be checked."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” can be remixed. Use Remix in Make on the page.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Settings"
+  },
+  "popupAuto": {
+    "message": "Find HAX sites as I browse"
+  },
+  "popupAutoHelp": {
+    "message": "Needs access to the sites you visit. It only reads a page's site.json when the page says it's HAX, and sends nothing anywhere."
+  },
+  "popupMake": {
+    "message": "Make address"
+  },
+  "popupSave": {
+    "message": "Save"
+  },
+  "popupMakeDefault": {
+    "message": "Using $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Saved: sites go to $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Use an https address (or http on this computer)."
+  },
+  "popupUnhide": {
+    "message": "Show the offer again on $COUNT$ hidden sites",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Attribution (CC BY)",
+    "description": "License name"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Attribution-ShareAlike (CC BY-SA)",
+    "description": "License name"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Attribution-NonCommercial (CC BY-NC)",
+    "description": "License name"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Attribution-NonCommercial-ShareAlike (CC BY-NC-SA)",
+    "description": "License name"
+  },
+  "license_cc0": {
+    "message": "CC0 (public domain)",
+    "description": "License name"
+  },
+  "license_pdm": {
+    "message": "Public Domain Mark",
+    "description": "License name"
+  }
+}

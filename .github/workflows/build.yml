@@ -61,6 +61,17 @@ jobs:
         run: npm run lint:security
       - name: Lint
         run: npm run lint
+      - name: Build the Remix in Make extension
+        env:
+          HAXCMS_NODEJS_SRC: .haxcms-nodejs/src
+        run: npm run build:extension
+      # the Chrome and Firefox packages, to load or submit to the stores
+      - name: Upload the Remix in Make extension
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: remix-in-make-node${{ matrix.node-version }}
+          path: dist/extension/*.zip
+          retention-days: 30
 
   engines:
     # The hosted demo in the engines `npm test` does not drive: WebKit (Safari

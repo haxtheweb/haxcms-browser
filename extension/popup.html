@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Remix in Make</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="name"></h1>
+      <section aria-labelledby="page-heading">
+        <h2 id="page-heading" data-i18n="popupThisPage"></h2>
+        <p id="page-status" role="status"></p>
+        <button type="button" id="check" class="primary" hidden>
+          <img src="icons/icon-32.png" alt="" width="20" height="20" />
+          <span data-i18n="popupCheck"></span>
+        </button>
+      </section>
+      <section aria-labelledby="settings-heading">
+        <h2 id="settings-heading" data-i18n="popupSettings"></h2>
+        <div class="field">
+          <input type="checkbox" id="auto" />
+          <label for="auto" data-i18n="popupAuto"></label>
+        </div>
+        <p class="help" data-i18n="popupAutoHelp"></p>
+        <form id="make-form" class="field stack">
+          <label for="make" data-i18n="popupMake"></label>
+          <div class="row">
+            <input
+              type="url"
+              id="make"
+              placeholder="https://browser.hax.cloud/"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" data-i18n="popupSave"></button>
+          </div>
+          <p class="help" id="make-status" role="status"></p>
+        </form>
+        <button type="button" id="unhide" hidden></button>
+      </section>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>
