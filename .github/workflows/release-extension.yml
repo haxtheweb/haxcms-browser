@@ -122,11 +122,14 @@ jobs:
           HAXCMS_NODEJS_SRC: .haxcms-nodejs/src
         run: npm run build:extension
       - name: Wrap the Safari build in an Xcode project
+        # the app's identifier is made from the app name (org.haxtheweb.
+        # Remix-in-Make), and the extension's must start with it, so the
+        # identifier given here matches that spelling
         run: |
           xcrun safari-web-extension-converter dist/extension/safari \
             --project-location build/safari-xcode \
             --app-name "Remix in Make" \
-            --bundle-identifier org.haxtheweb.remix-in-make \
+            --bundle-identifier org.haxtheweb.Remix-in-Make \
             --macos-only --copy-resources --no-open --no-prompt --force
       - name: Build the app (ad hoc signature only)
         run: |
