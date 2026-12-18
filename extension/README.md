@@ -43,7 +43,7 @@ export HAXCMS_NODEJS_SRC=/path/to/haxcms-nodejs/src
 npm run build:extension
 ```
 
-This writes one build per family of browsers. It also writes a store package for each, `dist/extension/remix-in-make-<browser>-<version>.zip`, and a source package for reviewers. CI uploads them all with every build.
+This writes one build per family of browsers. It also writes a store package for each, `dist/extension/remix-in-make-<browser>-<version>.zip`, and a source package for reviewers. CI uploads them all with every build, and each version tag (`v26.12.0`) gets them attached to its GitHub release by `.github/workflows/release-extension.yml`, so the packages for a version are at `https://github.com/haxtheweb/haxcms-browser/releases`. A release that did not exist yet is made as a draft; its downloads work once a maintainer publishes it.
 
 | Build                      | Browsers                                      | Try it unpacked                                                                                                                                           |
 | -------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

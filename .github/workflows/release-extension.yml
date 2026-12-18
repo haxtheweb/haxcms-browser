@@ -1,0 +1,83 @@
+name: release extension
+# Attaches the Remix in Make extension (haxtheweb/issues#3551) to the GitHub
+# release for each version tag: the Chromium, Firefox and Safari packages
+# and the source zip store reviewers ask for. Release assets live outside
+# the repository's history, like the media on haxtheweb/art's releases.
+# A release that does not exist yet is made as a draft; its download links
+# work once a maintainer publishes it.
+on:
+  push:
+    tags:
+      - "v*"
+  # to attach the packages to a tag made before this workflow existed
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to build and attach to, e.g. v26.12.0"
+        required: true
+permissions:
+  contents: read
+jobs:
+  extension:
+    name: "Build the extension for ${{ github.event.inputs.tag || github.ref_name }}"
+    runs-on: ubuntu-latest
+    permissions:
+      # create the draft release and upload its assets
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Check the tag
+        # only a version tag: it names the checkout, the release and the zips
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+(\.[0-9]+){1,3}$'; then
+            echo "::error::$TAG is not a version tag like v26.12.0"
+            exit 1
+          fi
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+      # ubiquity tags the repositories together, so the same tag of
+      # haxcms-nodejs holds the hax-site-check.js and open-in-hax rules the
+      # extension wraps
+      - name: Checkout haxcms-nodejs at the same tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: haxtheweb/haxcms-nodejs
+          ref: ${{ env.TAG }}
+          path: .haxcms-nodejs
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        # no dependency cache: a release build installs fresh, so a cache a
+        # pull request wrote can't reach the packages people download
+        with:
+          node-version: 24
+      - name: Install
+        run: npm ci
+      - name: Check the version matches the tag
+        # the zips are named from package.json; a mismatch would attach
+        # packages of another version
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json is $version but the tag is $TAG"
+            exit 1
+          fi
+      - name: Build the Remix in Make extension
+        env:
+          HAXCMS_NODEJS_SRC: .haxcms-nodejs/src
+        run: npm run build:extension
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --verify-tag \
+              --title "$TAG" \
+              --notes "Remix in Make browser extension packages for $TAG. Chromium (Chrome, Edge, Opera, Brave) and Firefox zips load unpacked or go to their stores; the Safari zip is wrapped in an app on a Mac (see extension/README.md); the source zip is for store reviewers."
+          fi
+          gh release upload "$TAG" dist/extension/*.zip --clobber
