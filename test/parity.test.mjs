@@ -190,10 +190,13 @@ test("HTTP API: browser and Node give the same results", async () => {
     assert.equal(step.siteJsonUnchanged, true, step.step);
   }
   // the new site's starter page (the default-starter skeleton's "Home",
-  // haxcms-nodejs#290) stays; outline saves don't delete it
+  // haxcms-nodejs#290) stays; outline saves don't delete it. Each sibling
+  // group is numbered 0..n-1 in reading order (order, then place in
+  // site.json), so the payload's B 0 / A 1 come after Home 0
+  // (haxtheweb/issues#3542 D12, both backends)
   assert.deepEqual(browserResult.outline, [
-    "A < (root) #1",
-    "B < (root) #0",
+    "A < (root) #2",
+    "B < (root) #1",
     "C < A #0",
     "Home < (root) #0",
   ]);
