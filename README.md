@@ -42,6 +42,10 @@ Which services a deployment offers depends on the OAuth apps whoever runs it has
 
 `https://browser.hax.cloud/?remix=<address of a published HAX site>` opens the dashboard's From a URL import with that address and the HAXcms kind filled in; nothing is fetched or made until the person continues. Every published HAX site whose license allows derivatives links here from its `remix_site` WebMCP tool and form, so a visitor or their agent can make their own copy to change. Published HAX sites answer cross-origin requests (`Access-Control-Allow-Origin: *` on GitHub Pages and Vercel), which is what lets the browser read them. Only an `http(s)` address without a login is taken; its query and fragment are dropped.
 
+### Remix any HAX site: the Remix in Make extension
+
+`?remix=` needs the site's host to let other websites read it. The Remix in Make browser extension (Chrome and Firefox, [`extension/`](extension/README.md), [haxtheweb/issues#3551](https://github.com/haxtheweb/issues/issues/3551)) works on any published HAX site. On a site whose license allows derivatives, it offers **Remix in Make**. It packs the site in that site's own tab and sends it here through Open in HAX (below), with its lineage, so the new site credits where it came from. NoDerivatives, all-rights-reserved and unlicensed sites are never offered. Build it with `npm run build:extension`.
+
 ### Open in HAX: hand a site over from another website
 
 A website that builds a HAXcms site in the browser (a site generator, a converter, a wizard) can open what it made straight in HAX, with no download and no publishing step ([haxtheweb/issues#3405](https://github.com/haxtheweb/issues/issues/3405)). It opens `https://browser.hax.cloud/?handoff=1` and passes the site zip from its tab to the new one with `postMessage`. The zip never reaches a server. Before anything is accepted, HAX asks the person, naming the sending website. Then the site goes through HAXcms's own import and create routes, so it is checked and sanitized like any import, and it opens in the editor.

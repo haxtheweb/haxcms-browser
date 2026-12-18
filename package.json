@@ -26,7 +26,7 @@
     "test:engines": "node --test --test-concurrency=1 test/engines/*.test.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "lint:security": "eslint --config eslint.security.config.mjs \"api/**/*.js\" \"src/**/*.cjs\" \"src/**/*.js\" \"scripts/**/*.mjs\"",
+    "lint:security": "eslint --config eslint.security.config.mjs \"api/**/*.js\" \"src/**/*.cjs\" \"src/**/*.js\" \"scripts/**/*.mjs\" \"extension/**/*.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "precheck": "node scripts/precheck.mjs",
@@ -36,7 +36,8 @@
     "build:hosted": "node scripts/build-hosted.mjs",
     "boot-check": "node scripts/boot-check.mjs",
     "serve": "node scripts/serve-site.mjs",
-    "capture:tips": "node scripts/capture-tips.mjs"
+    "capture:tips": "node scripts/capture-tips.mjs",
+    "build:extension": "node scripts/build-extension.mjs"
   },
   "files": [
     "dist/haxcms-worker.js",

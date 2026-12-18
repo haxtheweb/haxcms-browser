@@ -49,6 +49,18 @@ export default [
     },
   },
   {
+    // the Remix in Make browser extension
+    files: ["extension/**/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "script",
+      globals: { ...globals.browser, ...globals.webextensions },
+    },
+    rules: {
+      "no-restricted-syntax": ["error", noInterpolatedExec],
+    },
+  },
+  {
     // the Open in HAX helper other websites load as a module
     files: ["src/site/open-in-hax.js"],
     languageOptions: { sourceType: "module" },
