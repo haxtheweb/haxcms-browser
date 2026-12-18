@@ -1,11 +1,14 @@
 /**
  * Remix in Make: the button on the page (haxtheweb/issues#3551).
  *
- * Runs in the extension's isolated world. It asks remix.js (the page's own
- * world) what the page is, and when it is a HAX site whose license allows a
- * remix, it shows a small offer in a closed shadow root that the page's own
- * scripts and styles cannot reach. The click is passed to remix.js inside
- * the same event, so Make can be opened without being blocked.
+ * Runs in the extension's isolated world. Only when the page says it is HAX
+ * (the HAXcms generator tag, or haxcms-site-builder) does it ask the
+ * background to put remix.js into the page's own world, so nothing of the
+ * extension runs as any other page. It then asks remix.js what the site is,
+ * and when its license allows a remix, it shows a small offer in a closed
+ * shadow root that the page's own scripts and styles cannot reach. The click
+ * is passed to remix.js inside the same event, so Make can be opened without
+ * being blocked.
  *
  * Rules this file keeps:
  * - Everything shown is set as text; nothing from the page becomes markup.
@@ -258,9 +261,16 @@
     }
   }
 
-  on("ready", ask);
-  on("inspected", async (value) => {
-    result = value;
+  // the same markers remix.js looks for
+  function isHaxPage() {
+    const generator = document.querySelector('meta[name="generator" i]');
+    if (generator && /^\s*haxcms\b/i.test(generator.getAttribute("content"))) {
+      return true;
+    }
+    return !!document.querySelector("haxcms-site-builder");
+  }
+
+  function report(value) {
     // the toolbar badge; without it nothing else changes
     Promise.resolve()
       .then(() =>
@@ -271,6 +281,12 @@
         }),
       )
       .catch(() => {});
+  }
+
+  on("ready", ask);
+  on("inspected", async (value) => {
+    result = value;
+    report(value);
     const { make, hidden } = await settings();
     makeAddress = make;
     if (
@@ -315,5 +331,15 @@
     return undefined;
   });
 
-  ask();
+  if (isHaxPage()) {
+    // remix.js into this page's own world (background.js); when it is already
+    // there, it answers this
+    ask();
+    Promise.resolve()
+      .then(() => api.runtime.sendMessage({ type: "inject" }))
+      .catch(() => {});
+  } else {
+    result = { hax: false, remixable: false, reason: "not-hax" };
+    report(result);
+  }
 })();

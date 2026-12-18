@@ -11,21 +11,15 @@
 
 const api = globalThis.browser || globalThis.chrome;
 const ALL_SITES = { origins: ["http://*/*", "https://*/*"] };
+// only the button is registered; it asks for remix.js (the page's own
+// world) on HAX pages alone, through executeScript, which every engine
+// supports (a registered script in world MAIN is Chromium and Firefox only)
 const SCRIPTS = [
-  {
-    id: "hax-remix-in-make-page",
-    js: ["remix.js"],
-    matches: ALL_SITES.origins,
-    runAt: "document_idle",
-    world: "MAIN",
-    persistAcrossSessions: true,
-  },
   {
     id: "hax-remix-in-make-button",
     js: ["content.js"],
     matches: ALL_SITES.origins,
     runAt: "document_idle",
-    persistAcrossSessions: true,
   },
 ];
 
@@ -49,6 +43,8 @@ function syncLater() {
   sync().catch((error) => console.warn("[remix-in-make]", error));
 }
 
+// registered again each time the browser starts (sync), so it does not rely
+// on persistAcrossSessions, which not every engine keeps
 api.runtime.onInstalled.addListener(syncLater);
 api.runtime.onStartup.addListener(syncLater);
 api.permissions.onAdded.addListener(syncLater);
@@ -61,12 +57,16 @@ api.permissions.onRemoved.addListener(syncLater);
  * can't be remixed or its offer was hidden. Running twice is harmless: each
  * script runs once per page.
  */
-async function checkTab(tabId) {
-  await api.scripting.executeScript({
-    target: { tabId },
+function injectPage(target) {
+  return api.scripting.executeScript({
+    target,
     files: ["remix.js"],
     world: "MAIN",
   });
+}
+
+async function checkTab(tabId) {
+  await injectPage({ tabId });
   await api.scripting.executeScript({
     target: { tabId },
     files: ["content.js"],
@@ -83,6 +83,23 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
     typeof message.tabId === "number"
   ) {
     checkTab(message.tabId).then(
+      () => reply({ ok: true }),
+      (error) => reply({ ok: false, error: String(error && error.message) }),
+    );
+    return true;
+  }
+  // the button found a HAX page: remix.js into that page's own world, in the
+  // frame that asked (the top one; the button runs nowhere else)
+  if (
+    message &&
+    message.type === "inject" &&
+    sender.tab &&
+    typeof sender.tab.id === "number"
+  ) {
+    injectPage({
+      tabId: sender.tab.id,
+      frameIds: [typeof sender.frameId === "number" ? sender.frameId : 0],
+    }).then(
       () => reply({ ok: true }),
       (error) => reply({ ok: false, error: String(error && error.message) }),
     );

@@ -1,10 +1,18 @@
 /**
- * Builds the Remix in Make browser extension (haxtheweb/issues#3551) for
- * Chrome and Firefox from extension/:
+ * Builds the Remix in Make browser extension (haxtheweb/issues#3551) from
+ * extension/, for every browser it supports:
  *
- *   dist/extension/chrome/     load unpacked in chrome://extensions
- *   dist/extension/firefox/    load as a temporary add-on in about:debugging
- *   dist/extension/remix-in-make-<browser>-<version>.zip   for the stores
+ *   dist/extension/chromium/  Chrome, Edge, Opera, Brave, Vivaldi (one
+ *                             package for the Chrome Web Store, Edge Add-ons
+ *                             and Opera add-ons; Brave and Vivaldi install
+ *                             from the Chrome Web Store)
+ *   dist/extension/firefox/   Firefox on desktop and Android (AMO)
+ *   dist/extension/safari/    Safari on macOS, iOS and iPadOS (the App Store,
+ *                             through Safari Web Extension Packager)
+ *   dist/extension/remix-in-make-<browser>-<version>.zip   what each store takes
+ *   dist/extension/remix-in-make-source-<version>.zip      the sources and
+ *                             this build, for reviewers who rebuild remix.js
+ *                             (AMO and Opera ask for it: remix.js is joined)
  *
  *   node scripts/build-extension.mjs     (HAXCMS_NODEJS_SRC like the build)
  *
@@ -158,14 +166,22 @@ function zip(files) {
   return Buffer.concat([...locals, centralBytes, end]);
 }
 
-// every file of the extension but the manifest template, remix.js and docs
+// every file of the extension but the manifest template, remix.js, docs and
+// the store listings
 function sourceFiles(dir, prefix) {
   const files = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const relative = prefix + entry.name;
+    if (relative === "store") {
+      continue;
+    }
     if (entry.isDirectory()) {
       files.push(...sourceFiles(path.join(dir, entry.name), relative + "/"));
-    } else if (!["manifest.json", "remix.js", "README.md"].includes(relative)) {
+    } else if (
+      !["manifest.json", "remix.js", "README.md", "PRIVACY.md"].includes(
+        relative,
+      )
+    ) {
       files.push([relative, fs.readFileSync(path.join(dir, entry.name))]);
     }
   }
@@ -176,10 +192,10 @@ const template = JSON.parse(
   fs.readFileSync(path.join(source, "manifest.json"), "utf8"),
 );
 const MANIFESTS = {
-  chrome: Object.assign({}, template, {
+  chromium: Object.assign({}, template, {
     version,
     background: { service_worker: "background.js" },
-    // scripting world MAIN for registered and injected scripts
+    // scripting.executeScript in world MAIN, registerContentScripts
     minimum_chrome_version: "111",
   }),
   firefox: Object.assign({}, template, {
@@ -188,10 +204,19 @@ const MANIFESTS = {
     browser_specific_settings: {
       gecko: {
         id: "remix-in-make@hax.cloud",
-        // scripting world MAIN
+        // scripting.executeScript in world MAIN
         strict_min_version: "128.0",
         data_collection_permissions: { required: ["none"] },
       },
+      gecko_android: { strict_min_version: "128.0" },
+    },
+  }),
+  safari: Object.assign({}, template, {
+    version,
+    background: { service_worker: "background.js" },
+    browser_specific_settings: {
+      // scripting.registerContentScripts and executeScript in world MAIN
+      safari: { strict_min_version: "16.4" },
     },
   }),
 };
@@ -216,3 +241,48 @@ for (const [browser, manifest] of Object.entries(MANIFESTS)) {
   );
   console.log("built " + path.relative(root, folder) + " and " + packageName);
 }
+
+// what a store reviewer needs to rebuild remix.js and compare it
+const sources = [];
+for (const [name, data] of sourceFiles(source, "")) {
+  sources.push(["extension/" + name, data]);
+}
+for (const name of ["manifest.json", "remix.js", "README.md", "PRIVACY.md"]) {
+  sources.push(["extension/" + name, fs.readFileSync(path.join(source, name))]);
+}
+sources.push(
+  [
+    "scripts/build-extension.mjs",
+    fs.readFileSync(fileURLToPath(import.meta.url)),
+  ],
+  ["src/site/open-in-hax.js", Buffer.from(openSource)],
+  ["haxcms-nodejs/src/lib/shared/hax-site-check.js", Buffer.from(siteCheck)],
+  ["package.json", fs.readFileSync(path.join(root, "package.json"))],
+  [
+    "BUILD.md",
+    Buffer.from(
+      [
+        "# Building Remix in Make " + version,
+        "",
+        "Source: https://github.com/haxtheweb/haxcms-browser (extension/).",
+        "remix.js in each package is extension/remix.js joined with",
+        "src/site/open-in-hax.js and haxcms-nodejs's",
+        "src/lib/shared/hax-site-check.js (included here as",
+        "haxcms-nodejs/src/lib/shared/hax-site-check.js). Nothing is minified.",
+        "",
+        "With Node.js 18 or later, from this folder:",
+        "",
+        "    HAXCMS_NODEJS_SRC=haxcms-nodejs/src node scripts/build-extension.mjs",
+        "",
+        "The packages are written to dist/extension/.",
+        "",
+      ].join("\n"),
+    ),
+  ],
+);
+const sourceName = `remix-in-make-source-${version}.zip`;
+fs.writeFileSync(
+  path.join(out, sourceName),
+  zip(sources.sort((a, b) => a[0].localeCompare(b[0]))),
+);
+console.log("built " + sourceName);

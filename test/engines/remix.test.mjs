@@ -62,7 +62,9 @@ addEventListener("message", async (event) => {
 opener.postMessage(msg("ready", { versions: [1] }), "*");
 </script></body></html>`;
 
-let remixSource;
+// the build each engine's browsers install
+const BUILDS = { chromium: "chromium", firefox: "firefox", webkit: "safari" };
+const remixSource = {};
 let sites;
 let make;
 let makeUrl;
@@ -73,10 +75,12 @@ before(async () => {
     encoding: "utf8",
   });
   assert.equal(built.status, 0, built.stderr);
-  remixSource = fs.readFileSync(
-    path.join(root, "dist", "extension", "firefox", "remix.js"),
-    "utf8",
-  );
+  for (const [engine, build] of Object.entries(BUILDS)) {
+    remixSource[engine] = fs.readFileSync(
+      path.join(root, "dist", "extension", build, "remix.js"),
+      "utf8",
+    );
+  }
   sites = await startHaxSites();
   make = http.createServer((req, res) => {
     res.setHeader("content-type", "text/html; charset=utf-8");
@@ -150,9 +154,9 @@ for (const name of wanted) {
             );
           }
         });
-        await page.addScriptTag({ content: remixSource });
+        await page.addScriptTag({ content: remixSource[name] });
         // a second copy does nothing (each script runs once per page)
-        await page.addScriptTag({ content: remixSource });
+        await page.addScriptTag({ content: remixSource[name] });
         await page.evaluate(() =>
           document.dispatchEvent(
             new CustomEvent("hax-remix-in-make:inspect", { detail: "{}" }),

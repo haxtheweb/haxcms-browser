@@ -59,7 +59,7 @@ before(async () => {
   assert.equal(assembled.status, 0, assembled.stderr);
   // the Chrome build, with access to all sites granted at install
   extensionDir = path.join(out, "extension");
-  fs.cpSync(path.join(root, "dist", "extension", "chrome"), extensionDir, {
+  fs.cpSync(path.join(root, "dist", "extension", "chromium"), extensionDir, {
     recursive: true,
   });
   const manifestFile = path.join(extensionDir, "manifest.json");
@@ -102,7 +102,7 @@ before(async () => {
   ).evaluate(async () => {
     for (let i = 0; i < 50; i++) {
       const found = await chrome.scripting.getRegisteredContentScripts();
-      if (found.length === 2) {
+      if (found.length === 1) {
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -283,6 +283,30 @@ test("a remixable HAX site is offered, and Remix in Make gives the person their 
         /Made by Fixture Teacher, licensed CC-BY-SA-4\.0\./,
       );
       assert.match(asked.lineage, /ShareAlike/);
+      // the license link reads on the credit's tile (axe leaves text in an
+      // open dialog over the page as "incomplete", so measured here)
+      const contrast = await tab.evaluate(() => {
+        const rgb = (value) =>
+          value
+            .match(/[\d.]+/g)
+            .slice(0, 3)
+            .map(Number);
+        const lum = ([r, g, b]) => {
+          const c = [r, g, b].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928
+              ? s / 12.92
+              : Math.pow((s + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+        const link = document.querySelector("#handoff-lineage a");
+        const tile = document.getElementById("handoff-lineage");
+        const a = lum(rgb(getComputedStyle(link).color));
+        const b = lum(rgb(getComputedStyle(tile).backgroundColor));
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      });
+      assert.ok(contrast >= 4.5, "license link contrast " + contrast);
       await tab.click("#handoff-allow");
       const done = await waitForOffer(page, (html) => /Sent\./.test(html));
       assert.match(done.html, /Your copy is open in Make/);
@@ -378,15 +402,51 @@ for (const [folder, reason] of [
   });
 }
 
-test("a page that isn't HAX gets no offer, and nothing more is read from it", async () => {
+test("a page that isn't HAX gets no offer, nothing of the extension runs as the page, and nothing more is read from it", async () => {
   const before = sites.requests.length;
-  const { page, inspected } = await openSite(sites.url + "plain/");
+  const page = await browser.newPage();
   try {
-    assert.deepEqual(inspected, {
+    await page.evaluateOnNewDocument(() => {
+      globalThis.__heard = [];
+      for (const type of ["ready", "inspected"]) {
+        document.addEventListener("hax-remix-in-make:" + type, () =>
+          globalThis.__heard.push(type),
+        );
+      }
+    });
+    await page.goto(sites.url + "plain/", { waitUntil: "load" });
+    const worker = await (
+      await browser.waitForTarget(
+        (target) =>
+          target.type() === "service_worker" &&
+          target.url().startsWith(`chrome-extension://${extensionId}/`),
+      )
+    ).worker();
+    // the button ran there and knows what the page is
+    const status = await worker.evaluate(async (address) => {
+      const [tab] = await chrome.tabs.query({ url: address });
+      for (let i = 0; i < 50; i++) {
+        const answer = await chrome.tabs
+          .sendMessage(tab.id, { type: "status" })
+          .catch(() => null);
+        if (answer && !answer.pending) {
+          return answer;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return null;
+    }, sites.url + "plain/");
+    assert.deepEqual(status, {
       hax: false,
       remixable: false,
       reason: "not-hax",
     });
+    // remix.js was never put into the page
+    assert.deepEqual(await page.evaluate(() => globalThis.__heard), []);
+    assert.equal(
+      await page.evaluate(() => !!document[Symbol.for("hax-remix-in-make")]),
+      false,
+    );
     assert.equal(await offer(page), null);
     assert.deepEqual(
       sites.requests.slice(before).filter((r) => !/favicon/.test(r)),
@@ -488,7 +548,7 @@ test("without access to all sites, Check this page shows the answer on that tab,
   // as when the person never turned on "Find HAX sites as I browse"
   await worker.evaluate(() =>
     chrome.scripting.unregisterContentScripts({
-      ids: ["hax-remix-in-make-page", "hax-remix-in-make-button"],
+      ids: ["hax-remix-in-make-button"],
     }),
   );
   const page = await browser.newPage();

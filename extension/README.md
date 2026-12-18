@@ -1,6 +1,6 @@
 # Remix in Make (browser extension)
 
-A Chrome and Firefox extension that finds HAX sites whose license allows remixing and sends a copy to [Make](https://browser.hax.cloud/) with one click. You get your own copy to cut down and change, with credit to the site you started from ([haxtheweb/issues#3551](https://github.com/haxtheweb/issues/issues/3551)).
+A browser extension for Chrome, Edge, Opera, Brave and other Chromium browsers, Firefox (desktop and Android) and Safari (macOS, iOS and iPadOS) that finds HAX sites whose license allows remixing and sends a copy to [Make](https://browser.hax.cloud/) with one click. You get your own copy to cut down and change, with credit to the site you started from ([haxtheweb/issues#3551](https://github.com/haxtheweb/issues/issues/3551)).
 
 The `?remix=` link already works for sites whose host lets other websites read them (GitHub Pages, Vercel). This extension works for any published HAX site, because it reads the site from inside the site's own tab.
 
@@ -43,7 +43,15 @@ export HAXCMS_NODEJS_SRC=/path/to/haxcms-nodejs/src
 npm run build:extension
 ```
 
-This writes `dist/extension/chrome/` and `dist/extension/firefox/` (load them unpacked: `chrome://extensions` → Developer mode → Load unpacked, or `about:debugging` → This Firefox → Load Temporary Add-on → `manifest.json`). It also writes a store package for each, `dist/extension/remix-in-make-<browser>-<version>.zip`. CI uploads both packages with every build.
+This writes one build per family of browsers. It also writes a store package for each, `dist/extension/remix-in-make-<browser>-<version>.zip`, and a source package for reviewers. CI uploads them all with every build.
+
+| Build                      | Browsers                                      | Try it unpacked                                                                                                                                           |
+| -------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dist/extension/chromium/` | Chrome 111+, Edge, Opera, Brave, Vivaldi, Arc | `chrome://extensions` (or `edge://extensions`, `opera://extensions`, `brave://extensions`) → Developer mode → Load unpacked                               |
+| `dist/extension/firefox/`  | Firefox 128+, Firefox for Android 128+        | `about:debugging` → This Firefox → Load Temporary Add-on → `manifest.json`                                                                                |
+| `dist/extension/safari/`   | Safari 16.4+ on macOS, iOS, iPadOS            | On a Mac: `xcrun safari-web-extension-packager dist/extension/safari`, then run the app. Otherwise upload the zip to App Store Connect and use TestFlight |
+
+Store listings, privacy answers and pictures for every store are in [`store/`](store/README.md). The privacy policy is [`PRIVACY.md`](PRIVACY.md).
 
 `remix.js` runs as the page, so the build wraps it in one function with haxcms-nodejs's `hax-site-check.js` and this repo's `src/site/open-in-hax.js`, taken unchanged. Each rule then has one copy, and nothing is added to the page's globals. If either file changes shape, the build stops and says so.
 
@@ -54,7 +62,7 @@ This writes `dist/extension/chrome/` and `dist/extension/firefox/` (load them un
 
 - `manifest.json`: the shared manifest. The build adds the Chrome background (`service_worker`, Chrome 111+) and the Firefox background (`scripts`, gecko id, Firefox 128+).
 - `remix.js`: runs as the page. It inspects the site, checks the license, packs the zip, builds the lineage and runs the handoff.
-- `content.js`: the card, in a closed shadow root, in the extension's isolated world.
-- `background.js`: registers the scripts while _Find HAX sites as I browse_ is granted, runs _Check this page_, and sets the toolbar badge.
+- `content.js`: the card, in a closed shadow root, in the extension's isolated world. It looks for the HAX tag itself, and only on a HAX page asks for `remix.js`, so nothing else of the extension runs as any other page.
+- `background.js`: registers `content.js` while _Find HAX sites as I browse_ is granted, puts `remix.js` into HAX pages (`scripting.executeScript`, world `MAIN`, which every engine supports; a registered script in world `MAIN` is not supported in Safari), runs _Check this page_, and sets the toolbar badge.
 - `popup.html`, `popup.js`, `popup.css`: the toolbar popup.
 - `_locales/en/messages.json`: every string shown.

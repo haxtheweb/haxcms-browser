@@ -44,7 +44,7 @@ Which services a deployment offers depends on the OAuth apps whoever runs it has
 
 ### Remix any HAX site: the Remix in Make extension
 
-`?remix=` needs the site's host to let other websites read it. The Remix in Make browser extension (Chrome and Firefox, [`extension/`](extension/README.md), [haxtheweb/issues#3551](https://github.com/haxtheweb/issues/issues/3551)) works on any published HAX site. On a site whose license allows derivatives, it offers **Remix in Make**. It packs the site in that site's own tab and sends it here through Open in HAX (below), with its lineage, so the new site credits where it came from. NoDerivatives, all-rights-reserved and unlicensed sites are never offered. Build it with `npm run build:extension`.
+`?remix=` needs the site's host to let other websites read it. The Remix in Make browser extension (Chrome, Edge, Opera, Brave, Firefox and Safari, [`extension/`](extension/README.md), [haxtheweb/issues#3551](https://github.com/haxtheweb/issues/issues/3551)) works on any published HAX site. On a site whose license allows derivatives, it offers **Remix in Make**. It packs the site in that site's own tab and sends it here through Open in HAX (below), with its lineage, so the new site credits where it came from. NoDerivatives, all-rights-reserved and unlicensed sites are never offered. Build it with `npm run build:extension`.
 
 ### Open in HAX: hand a site over from another website
 
