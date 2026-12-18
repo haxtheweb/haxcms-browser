@@ -55,6 +55,7 @@ jobs:
         # pull request wrote can't reach the packages people download
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Install
         run: npm ci
       - name: Check the version matches the tag
