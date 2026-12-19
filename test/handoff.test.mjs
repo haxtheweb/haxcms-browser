@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -73,7 +74,7 @@ const KIT_SUPPLIER = {
   capabilities: {
     buildsInBrowser: { available: true },
     customCode: { available: true },
-    plugins: { available: false },
+    plugins: { available: true },
     choices: { available: true },
   },
   cost: "free",
@@ -85,6 +86,15 @@ const KIT_SUPPLIER = {
       kind: "hosted",
       url: "https://fixture.example/",
       includes: { theme: "custom", customCode: true, choices: true },
+    },
+    {
+      // a Kit that asks for plugins (haxtheweb/issues#3521): one Make has,
+      // one it doesn't, and one id kit-schema doesn't allow
+      id: "with-plugins",
+      name: "Front matter course",
+      kind: "hosted",
+      url: "https://fixture.example/",
+      includes: { plugins: ["import-frontmatter", "not-shipped", "Bad Id"] },
     },
   ],
 };
@@ -109,7 +119,7 @@ function generatorPage(siteUrl) {
   globalThis.release = () => release();
   // what the Kit test sends: this origin's own supplier definition, or
   // (borrowed) one on another origin, which HAX must ignore
-  globalThis.kitHandoff = (base64, borrowed) => {
+  globalThis.kitHandoff = (base64, borrowed, kitId) => {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     return openInHax({
       title: "My 90s page",
@@ -119,7 +129,7 @@ function generatorPage(siteUrl) {
         supplier: borrowed
           ? ${JSON.stringify(siteUrl)} + "kit-suppliers.json"
           : location.origin + "/.well-known/kit-supplier.json",
-        id: "homepage",
+        id: kitId || "homepage",
       },
     }).then((r) => results.push(r));
   };
@@ -527,6 +537,127 @@ test("a site from a Kit shows its supplier, what the Kit does and whether it is 
       await tab.close();
       await generator.close();
     }
+  }
+});
+
+// haxtheweb/issues#3521: a Kit's plugins are offered checked, the checked
+// ones Make has are turned on for the new site, and the rest are named
+test("a Kit's plugins are offered checked, turned on when Make has them, and named when it can't", async () => {
+  const zip = siteZip().toString("base64");
+  const { generator, tab } = await startHandoff(async (page) => {
+    await page.evaluate((b64) => {
+      globalThis.pending = globalThis.kitHandoff(b64, false, "with-plugins");
+    }, zip);
+  });
+  try {
+    await consentShown(tab);
+    const offered = await tab.evaluate(() => {
+      const box = document.getElementById("handoff-kit");
+      return {
+        text: box.innerText,
+        boxes: Array.from(box.querySelectorAll('input[name="kit-plugin"]')).map(
+          (input) => ({ id: input.value, checked: input.checked }),
+        ),
+        labelled: Array.from(
+          box.querySelectorAll('input[name="kit-plugin"]'),
+        ).every((input) => !!input.closest("label")),
+      };
+    });
+    assert.match(offered.text, /Turns on plugins/);
+    assert.match(offered.text, /Turn on these plugins for the site/);
+    // only ids kit-schema allows, each checked to start
+    assert.deepEqual(offered.boxes, [
+      { id: "import-frontmatter", checked: true },
+      { id: "not-shipped", checked: true },
+    ]);
+    assert.equal(offered.labelled, true);
+    // the dialog with its checkboxes passes axe (WCAG 2.0 to 2.2 A and AA,
+    // target size included), light and dark, desktop and phone width
+    const axeSource = fs.readFileSync(
+      createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+      "utf8",
+    );
+    await tab.addScriptTag({ content: axeSource });
+    for (const scheme of ["light", "dark"]) {
+      for (const width of [1280, 390]) {
+        await tab.emulateMediaFeatures([
+          { name: "prefers-color-scheme", value: scheme },
+        ]);
+        await tab.setViewport({ width, height: 900 });
+        const found = await tab.evaluate(async () => {
+          const results = await globalThis.axe.run(
+            document.getElementById("handoff"),
+            {
+              runOnly: {
+                type: "tag",
+                values: [
+                  "wcag2a",
+                  "wcag2aa",
+                  "wcag21a",
+                  "wcag21aa",
+                  "wcag22aa",
+                ],
+              },
+            },
+          );
+          return results.violations.map((v) => v.id + ": " + v.help);
+        });
+        assert.deepEqual(found, [], scheme + " at " + width + "px");
+        // nothing in the dialog runs sideways off a phone
+        const sideways = await tab.evaluate(() => {
+          const dialog = document.getElementById("handoff");
+          return dialog.scrollWidth > dialog.clientWidth + 1;
+        });
+        assert.equal(sideways, false, scheme + " at " + width + "px");
+      }
+    }
+    await tab.emulateMediaFeatures([]);
+    await tab.click("#handoff-allow");
+    const done = await result(generator);
+    assert.equal(done.ok, true, JSON.stringify(done));
+    // the one Make doesn't have is named, the site still opens
+    await tab.waitForFunction(
+      () =>
+        /plugins the Kit asked for are not on/.test(
+          document.getElementById("note").textContent,
+        ),
+      { timeout: 60000 },
+    );
+    const note = await tab.evaluate(
+      () => document.getElementById("note").textContent,
+    );
+    assert.match(note, /not-shipped \(Make doesn't have it\)/);
+    assert.doesNotMatch(note, /import-frontmatter/);
+  } finally {
+    await tab.close();
+    await generator.close();
+  }
+});
+
+test("a Kit whose supplier doesn't say its Kits can ask for plugins offers none", async () => {
+  const zip = siteZip().toString("base64");
+  const saved = KIT_SUPPLIER.capabilities.plugins;
+  KIT_SUPPLIER.capabilities.plugins = { available: false };
+  const { generator, tab } = await startHandoff(async (page) => {
+    await page.evaluate((b64) => {
+      globalThis.pending = globalThis.kitHandoff(b64, false, "with-plugins");
+    }, zip);
+  });
+  try {
+    await consentShown(tab);
+    const count = await tab.evaluate(
+      () =>
+        document
+          .getElementById("handoff-kit")
+          .querySelectorAll('input[name="kit-plugin"]').length,
+    );
+    assert.equal(count, 0);
+    await tab.click("#handoff-decline");
+    assert.equal((await result(generator)).error, "declined");
+  } finally {
+    KIT_SUPPLIER.capabilities.plugins = saved;
+    await tab.close();
+    await generator.close();
   }
 });
 
