@@ -134,6 +134,7 @@
   const handoff = globalThis.HaxcmsHandoff({
     request: signedInRequest,
     userTokens,
+    siteTokens,
     canSave: () => !storage.elsewhere,
     openPage,
     notify,

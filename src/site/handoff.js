@@ -44,10 +44,19 @@
  *   otherwise, so attribution is only ever added to. HAXcms checks it again
  *   when it saves it.
  *
- * shell.js creates this with HaxcmsHandoff({ request, userTokens, canSave,
- * openPage, notify }), calls take() once at start-up and started() each time
- * HAXcms is running. request sends one request through the Worker as the
- * signed-in local user and resolves { status, json }.
+ * - A Kit's plugins (haxtheweb/issues#3521): when the Kit's supplier says
+ *   its Kits can ask for plugins, the ids the Kit names (kit-schema
+ *   includes.plugins) are shown as checkboxes that start checked. After the
+ *   site is made, the checked ones are turned on through HAXcms's own site
+ *   plugin routes, so only plugins Make ships turn on and their dependency
+ *   rules apply; any that don't are named, with the reason. A Kit never
+ *   installs code.
+ *
+ * shell.js creates this with HaxcmsHandoff({ request, userTokens,
+ * siteTokens, canSave, openPage, notify }), calls take() once at start-up
+ * and started() each time HAXcms is running. request sends one request
+ * through the Worker as the signed-in local user and resolves
+ * { status, json }; siteTokens(site) resolves the headers for one site.
  */
 (function () {
   "use strict";
@@ -60,6 +69,9 @@
   const KIT_WAIT_MS = 4000;
   const KIT_MAX_BYTES = 64 * 1024;
   const KIT_SUPPLIERS = "kit-suppliers.json";
+  // kit-schema: a plugin id a Kit can name
+  const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,62}$/;
+  const MAX_KIT_PLUGINS = 20;
 
   function byId(id) {
     return document.getElementById(id);
@@ -335,6 +347,28 @@
       );
       certifiedBy = listed ? text(list.certifiedBy, 60) : "";
     }
+    // the plugins this Kit asks for: only when its supplier declares that
+    // its Kits can ask (capabilities.plugins), only ids kit-schema allows,
+    // each once, at most MAX_KIT_PLUGINS
+    const asked = Array.isArray(includes.plugins) ? includes.plugins : [];
+    const plugins = [];
+    if (flag(can.plugins)) {
+      for (const id of asked) {
+        if (
+          typeof id === "string" &&
+          PLUGIN_ID.test(id) &&
+          !plugins.includes(id) &&
+          plugins.length < MAX_KIT_PLUGINS
+        ) {
+          plugins.push(id);
+        }
+      }
+    } else if (asked.length > 0) {
+      console.info(
+        "[haxcms-browser] handoff: this Kit names plugins, but its supplier " +
+          "doesn't say its Kits can ask for plugins, so none are offered",
+      );
+    }
     return {
       name: text(identity.name, 60) || new URL(senderOrigin).host,
       owner: text(identity.owner, 120),
@@ -345,9 +379,10 @@
       can: {
         buildsInBrowser: flag(can.buildsInBrowser),
         customCode: includes.customCode === true,
-        plugins: Array.isArray(includes.plugins) && includes.plugins.length > 0,
+        plugins: plugins.length > 0,
         choices: includes.choices === true,
       },
+      plugins,
       certifiedBy,
     };
   }
@@ -411,6 +446,32 @@
       );
       box.append(chips);
     }
+    if (info.plugins && info.plugins.length > 0) {
+      // the plugins it asks for, each a checkbox that starts checked; only
+      // plugins Make ships can turn on, and the person is told about any
+      // that can't once the site is made
+      const set = document.createElement("fieldset");
+      set.className = "kit-plugins";
+      const legend = document.createElement("legend");
+      legend.textContent = "Turn on these plugins for the site";
+      set.append(legend);
+      for (const id of info.plugins) {
+        const label = document.createElement("label");
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = true;
+        check.value = id;
+        check.name = "kit-plugin";
+        label.append(check, document.createTextNode(" " + id));
+        set.append(label);
+      }
+      const help = document.createElement("p");
+      help.className = "publish-help";
+      help.textContent =
+        "Make turns on the ones it has. Any it can't are listed after the site opens.";
+      set.append(help);
+      box.append(set);
+    }
     if (info.can.customCode) {
       const note = document.createElement("p");
       note.className = "publish-help";
@@ -461,6 +522,8 @@
     let origin = "";
     let offer = null;
     let state = "off"; // waiting-offer, asking, waiting-payload, importing, done
+    // the Kit plugins to turn on once the site is made
+    let kitPlugins = [];
     let timer = null;
     let markRunning = null;
     const running = new Promise((resolve) => {
@@ -633,6 +696,9 @@
           offer.lineage ? offer.lineage.entries : null,
         );
         finish({ ok: true, name });
+        if (kitPlugins.length > 0) {
+          await enableKitPlugins(name, kitPlugins);
+        }
         options.openPage(name, "");
       } catch (error) {
         console.warn("[haxcms-browser] handoff", error);
@@ -644,6 +710,71 @@
             String((error && error.message) || error),
         );
       }
+    }
+
+    // Turn on, for the new site, the Kit plugins the person kept checked,
+    // through HAXcms's own site plugin routes (the same as Extend > Plugins),
+    // so its dependency and deployment rules apply. Only plugins Make ships
+    // can turn on; any that can't are named with the reason, never skipped
+    // quietly. The site is kept whatever happens here.
+    async function enableKitPlugins(name, ids) {
+      const problems = [];
+      try {
+        const tokens = await options.siteTokens(name);
+        const base =
+          "/_sites/" + encodeURIComponent(name) + "/x/api/v1/plugins";
+        const listed = await options.request({
+          method: "GET",
+          url: base,
+          headers: tokens,
+        });
+        const registry =
+          listed.status === 200 &&
+          listed.json &&
+          Array.isArray(listed.json.data)
+            ? listed.json.data
+            : [];
+        for (const id of ids) {
+          const entry = registry.find(
+            (item) => item && typeof item === "object" && item.id === id,
+          );
+          if (!entry) {
+            problems.push(id + " (Make doesn't have it)");
+            continue;
+          }
+          const enabled = await options.request({
+            method: "POST",
+            url: base + "/" + encodeURIComponent(id) + "/enable",
+            headers: Object.assign(
+              { "content-type": "application/json" },
+              tokens,
+            ),
+            body: new TextEncoder().encode("{}").buffer,
+          });
+          if (enabled.status !== 200) {
+            const body = enabled.json || {};
+            const message =
+              body.data && typeof body.data.message === "string"
+                ? body.data.message
+                : typeof body.message === "string"
+                  ? body.message
+                  : "";
+            const why = text(message, 160) || "it could not be turned on";
+            problems.push(id + " (" + why + ")");
+          }
+        }
+      } catch (error) {
+        console.warn("[haxcms-browser] handoff plugins", error);
+        problems.push(ids.join(", ") + " (Make could not reach the site)");
+      }
+      if (problems.length > 0) {
+        options.notify(
+          "The site is open, but these plugins the Kit asked for are not on: " +
+            problems.join("; ") +
+            ".",
+        );
+      }
+      return problems;
     }
 
     // the zip through HAXcms's import, then a new site from what it read,
@@ -738,6 +869,12 @@
       if (state !== "asking") {
         return;
       }
+      // the Kit plugins the person left checked (haxtheweb/issues#3521)
+      kitPlugins = Array.from(
+        kitBox.querySelectorAll('input[name="kit-plugin"]'),
+      )
+        .filter((input) => input.checked)
+        .map((input) => input.value);
       dialog.close();
       post("consent", { allowed: true });
       wait("waiting-payload");
