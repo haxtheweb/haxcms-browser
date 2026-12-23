@@ -1,0 +1,267 @@
+// The optional plugins this build ships (CORE and LISTED_ONLY in
+// src/runtime/plugins.cjs), in the built Worker in Chrome: each is listed,
+// each that can run here turns on, one that can't is refused with the reason,
+// and what a site has on travels with the site. What a haxcms-nodejs does not
+// carry yet is left out, so this runs against any version.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer-core";
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const dist = path.join(root, "dist");
+const { CORE, LISTED_ONLY } = require("../src/runtime/plugins.cjs");
+const SITE = "plugged";
+const API = "/_sites/" + SITE + "/x/api/v1/plugins";
+
+let host;
+let browser;
+let page;
+let carried;
+let errors;
+
+before(async () => {
+  if (!fs.existsSync(path.join(dist, "haxcms-worker.js"))) {
+    const built = spawnSync(process.execPath, ["scripts/build.mjs"], {
+      cwd: root,
+      stdio: "inherit",
+    });
+    assert.equal(built.status, 0, "build failed");
+  }
+  host = http.createServer((req, res) => {
+    if (req.url === "/") {
+      res.setHeader("content-type", "text/html");
+      res.end("<!doctype html><title>haxcms-browser plugins</title>");
+      return;
+    }
+    const file = path.join(dist, path.basename(req.url));
+    if (!fs.existsSync(file)) {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
+    res.setHeader(
+      "content-type",
+      file.endsWith(".js") ? "text/javascript" : "application/json",
+    );
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise((resolve) => host.listen(0, "127.0.0.1", resolve));
+  browser = await puppeteer.launch({
+    executablePath:
+      process.env.PUPPETEER_EXECUTABLE_PATH || "/usr/bin/google-chrome",
+    args: ["--no-sandbox"],
+    timeout: 120000,
+  });
+  page = await browser.newPage();
+  errors = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") {
+      errors.push(m.text());
+    }
+  });
+  await page.goto(`http://127.0.0.1:${host.address().port}/`);
+  await page.evaluate(() => {
+    const worker = new Worker("/haxcms-worker.js");
+    const pending = new Map();
+    let next = 0;
+    worker.onmessage = (e) => {
+      const { id, ok, result, error } = e.data;
+      const p = pending.get(id);
+      pending.delete(id);
+      if (ok) {
+        p.resolve(result);
+      } else {
+        p.reject(new Error(error));
+      }
+    };
+    globalThis.haxcmsWorker = (type, args) =>
+      new Promise((resolve, reject) => {
+        const id = ++next;
+        pending.set(id, { resolve, reject });
+        worker.postMessage(Object.assign({ id, type }, args));
+      });
+  });
+  const snapshot = await page.evaluate(async () =>
+    (await fetch("/haxcms-snapshot.json")).json(),
+  );
+  await send("boot", { snapshot, root: "/haxcms" });
+  const made = await request("POST", "/system/api/v1/sites", {
+    site: { name: SITE },
+  });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  carried = new Set(
+    (await registry("/system/api/v1/plugins")).map((e) => e.id),
+  );
+});
+
+after(async () => {
+  if (browser) {
+    await browser.close();
+  }
+  if (host) {
+    host.close();
+  }
+});
+
+function send(type, args) {
+  return page.evaluate(
+    (type, args) => globalThis.haxcmsWorker(type, args),
+    type,
+    args || {},
+  );
+}
+
+async function request(method, url, json) {
+  const headers = {
+    "x-haxcms-user-token": "local",
+    "x-haxcms-site-token": "local",
+  };
+  let body = null;
+  if (json) {
+    headers["content-type"] = "application/json";
+    body = Buffer.from(JSON.stringify(json)).toString("base64");
+  }
+  const res = await send("request", { method, url, headers, body });
+  const text = Buffer.from(res.body, "base64").toString("utf8");
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    // not every answer is JSON
+  }
+  return { status: res.status, body: parsed, text };
+}
+
+async function registry(url) {
+  const res = await request("GET", url);
+  assert.equal(res.status, 200, res.text);
+  return res.body.data;
+}
+
+const here = (ids) => ids.filter((id) => carried.has(id));
+
+test("every plugin this haxcms-nodejs carries is listed, off, with how it fits a browser", async () => {
+  const system = await registry("/system/api/v1/plugins");
+  for (const id of here([...CORE, ...LISTED_ONLY])) {
+    const entry = system.find((e) => e.id === id);
+    assert.equal(entry.enabled, false, id + " starts off");
+    assert.notEqual(entry.status, "refused", id + ": " + entry.reason);
+  }
+  for (const id of here(CORE)) {
+    const entry = system.find((e) => e.id === id);
+    assert.notEqual(entry.targets.browser, "no", id + " can run here");
+  }
+});
+
+test("each one turns on for a site, or for the system, in the Worker", async () => {
+  const system = await registry("/system/api/v1/plugins");
+  const waiting = here(CORE);
+  // what a plugin needs first
+  const needs = (id) =>
+    (system.find((e) => e.id === id).dependencies || []).length;
+  waiting.sort((a, b) => needs(a) - needs(b));
+  for (const id of waiting) {
+    const { enableScopes } = system.find((e) => e.id === id);
+    const forSite = !enableScopes || enableScopes.includes("site");
+    const base = forSite ? API : "/system/api/v1/plugins";
+    const on = await request("POST", `${base}/${id}/enable`, {});
+    assert.equal(on.status, 200, id + ": " + on.text);
+    const { status, unmet } = on.body.data;
+    // on, or waiting only for a setting a person fills in
+    assert.ok(
+      status === "active" ||
+        (status === "inactive" &&
+          unmet.length > 0 &&
+          unmet.every((u) => u.key.startsWith("settings."))),
+      id + " is " + status + ": " + JSON.stringify(unmet),
+    );
+  }
+});
+
+test("one that can't run in a browser is refused with the reason and stays off", async (t) => {
+  const system = await registry("/system/api/v1/plugins");
+  const listed = here(LISTED_ONLY);
+  if (!listed.length || !Array.isArray(system[0].unfit)) {
+    t.skip("this haxcms-nodejs carries none of them, or not the rule yet");
+    return;
+  }
+  for (const id of listed) {
+    const entry = system.find((e) => e.id === id);
+    assert.equal(entry.targets.browser, "no", id);
+    assert.ok(entry.unfit.length > 0 && entry.unfit[0].message, id);
+    const base = entry.enableScopes.includes("site")
+      ? API
+      : "/system/api/v1/plugins";
+    const res = await request("POST", `${base}/${id}/enable`, {});
+    assert.equal(res.status, 409, id);
+    assert.match(res.text, /cannot run here/, id);
+    const after = (await registry("/system/api/v1/plugins")).find(
+      (e) => e.id === id,
+    );
+    assert.equal(after.enabled, false, id);
+  }
+});
+
+test("comments and polls work for the person at the keyboard, and say what is limited", async (t) => {
+  if (!carried.has("comments")) {
+    t.skip("this haxcms-nodejs does not carry comments yet");
+    return;
+  }
+  const entry = (await registry(API)).find((e) => e.id === "comments");
+  assert.equal(entry.status, "active");
+  assert.deepEqual(
+    entry.limited.map((l) => l.key),
+    ["backend.visitors"],
+  );
+  const manifest = JSON.parse(
+    (await request("GET", `/_sites/${SITE}/site.json`)).text,
+  );
+  const url = `${API}/comments/pages/${manifest.items[0].id}/comments`;
+  const wrote = await request("POST", url, { body: "First, from a tab" });
+  assert.ok([200, 201].includes(wrote.status), wrote.text);
+  const list = await request("GET", url);
+  assert.equal(list.status, 200, list.text);
+  assert.match(list.text, /First, from a tab/);
+});
+
+test("what a site has on goes with the site", async (t) => {
+  // the ones a visitor sees something of (haxcms-plugins spec/03, a site's
+  // own plugin list): a media source only helps in the editor
+  const seen = here([
+    "comments",
+    "feeds",
+    "glossary",
+    "google-analytics",
+    "network-bar",
+    "page-feedback",
+    "quick-poll",
+    "remix-button",
+    "site-announcement",
+    "spam-guard",
+  ]);
+  if (!seen.length) {
+    t.skip("this haxcms-nodejs carries none of them");
+    return;
+  }
+  // _config is never web-served; this is the package Launch sends
+  const enabled = await page.evaluate(async (name) => {
+    const { files } = await globalThis.haxcmsWorker("siteFiles", { name });
+    const file = files.find((f) => f.path === "_config/plugins/enabled.json");
+    return file ? new Response(file.body).json() : files.map((f) => f.path);
+  }, SITE);
+  assert.deepEqual(enabled.enabled, seen, JSON.stringify(enabled));
+});
+
+test("no plugin logged an error", () => {
+  assert.deepEqual(
+    errors.filter((e) => /plugin/i.test(e)),
+    [],
+  );
+});

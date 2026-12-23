@@ -20,14 +20,15 @@
  * haxcms-nodejs does the rest (targets, hooks, the registry), exactly as on
  * a server. A haxcms-nodejs without the plugin platform gets nothing here.
  *
- * Core plugins from the plugin spec haxcms-nodejs carries (CORE below,
+ * Optional plugins from the plugin spec haxcms-nodejs carries (CORE below,
  * haxtheweb/issues#3364) ship too, but are not locked on: the build snapshot
  * puts their folders, without their code, where haxcms-nodejs's loader finds
  * them (lib/plugins/spec/optional-plugins, or core-plugins in older spec
  * copies), so they are listed on the Plugins screen as available and a person enables them; their entries are
  * bundled with the Worker and handed over here (opts.coreModules), because a
- * Worker cannot import a file. A core plugin this haxcms-nodejs does not have
- * is skipped.
+ * Worker cannot import a file. A plugin this haxcms-nodejs does not have is
+ * skipped, so one added to the spec turns up here with the release that
+ * brings it.
  */
 const fs = require("fs");
 const path = require("path");
@@ -37,12 +38,15 @@ const SHIPPED = {
 };
 
 /**
- * Core plugins of the plugin spec this build ships, off until enabled: the
- * site importers (import.platform) and the helpers they depend on. The build
- * snapshot (scripts/build.mjs) and the Worker's bundled entries
- * (src/runtime/worker.cjs) both read this list.
+ * Optional plugins of the plugin spec this build ships, off until enabled.
+ * The build snapshot (scripts/build.mjs) puts their folders, without their
+ * code, where haxcms-nodejs finds them; their code is in core-modules.cjs.
+ * haxcms-nodejs works out from each manifest how it fits a browser (spec/14)
+ * and the Plugins screen says what is limited, so being here means "worth
+ * turning on in a tab", not "does everything here".
  */
 const CORE = [
+  // site importers (import.platform) and the helpers they depend on
   "import-frontmatter",
   "import-source",
   "importer-astro",
@@ -51,7 +55,43 @@ const CORE = [
   "importer-grav",
   "importer-hugo",
   "importer-jekyll",
+  // what a site shows or writes into its files: all of it works here
+  "feeds",
+  "google-analytics",
+  "network-bar",
+  "remix-button",
+  "site-announcement",
+  // media sources that only add embeds, with no key
+  "ccmixter",
+  "dailymotion",
+  "nasa",
+  "sketchfab",
+  // limited: they collect from visitors, and nobody else can reach a tab. A
+  // site is set up with them here and collects once it is on a HAXcms server
+  "comments",
+  "glossary",
+  "page-feedback",
+  "quick-poll",
+  "spam-guard",
+  // limited: they call an outside service, which has to allow a browser
+  "flickr",
+  "giphy",
+  "pokeapi",
+  "unsplash",
+  "vimeo",
+  "webhooks",
+  "youtube",
+  // limited: its cleanup job never runs, but every write keeps it capped
+  "log",
 ];
+
+/**
+ * Optional plugins that cannot run in a browser tab. Only their folders ship,
+ * so the Plugins screen and a Kit can say why (their registry entry's unfit)
+ * instead of not knowing them; their code is never bundled, and haxcms-nodejs
+ * refuses to turn them on (spec/14).
+ */
+const LISTED_ONLY = ["maintenance-mode", "mcp", "oauth", "rsync-deploy"];
 
 /** what each shipped plugin is told at boot, from what the tab can do */
 const SETTINGS = {
@@ -146,4 +186,10 @@ async function installShippedPlugins(opts) {
   return ids;
 }
 
-module.exports = { installShippedPlugins, scopeOf, SHIPPED, CORE };
+module.exports = {
+  installShippedPlugins,
+  scopeOf,
+  SHIPPED,
+  CORE,
+  LISTED_ONLY,
+};
