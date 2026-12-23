@@ -87,6 +87,10 @@ jobs:
       - name: Install haxcms-nodejs (no lifecycle scripts)
         if: steps.check.outputs.skip != 'true'
         working-directory: .haxcms-nodejs
+        # setup-node's .npmrc names NODE_AUTH_TOKEN, which trusted publishing
+        # leaves unset. npm ignores that; yarn stops, so give it an empty one.
+        env:
+          NODE_AUTH_TOKEN: ""
         run: yarn install --frozen-lockfile --ignore-scripts --non-interactive
       - name: Build
         if: steps.check.outputs.skip != 'true'
