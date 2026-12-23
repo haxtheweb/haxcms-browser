@@ -136,6 +136,11 @@
     const copiesList = byId("publish-copies-list");
     const archiveApi = globalThis.HaxcmsSiteArchive;
     const cancel = byId("publish-cancel");
+    const pluginsPart = byId("publish-plugins");
+    const pluginsAbout = byId("publish-plugins-about");
+    const pluginsList = byId("publish-plugins-list");
+    // the site's plugins that need a server: { site, list } once read
+    let needing = { site: "", list: [] };
 
     // the places this page can launch to now:
     // [{ id, kind: "native" | "adapter", source, provider, info, certified,
@@ -317,6 +322,67 @@
         : "Connect to sign in to " + auth.label(host.provider) + ".";
     }
 
+    // What happens at the picked place to the plugins the site has on that
+    // need a server (haxtheweb/issues#3563). A place without a live runtime
+    // gets a static copy, and each plugin says what that does instead. One
+    // that runs live code may have them, but nothing it publishes says which,
+    // so only that is said.
+    function showPlugins(host) {
+      const list =
+        needing.site && needing.site === siteSelect.value ? needing.list : [];
+      pluginsPart.hidden = !host || list.length === 0;
+      pluginsList.textContent = "";
+      if (pluginsPart.hidden) {
+        return;
+      }
+      const unknown = host.id === CUSTOM && !host.source;
+      const runs = !!(host.info.can && host.info.can.liveRuntime);
+      pluginsAbout.textContent = unknown
+        ? "These need a server. Once you connect, this says what they do there."
+        : runs
+          ? host.info.name +
+            " can run plugins. After launching, check there that these are turned on. Their settings don't go with the site."
+          : host.info.name +
+            " shows a finished copy of the site, with no server behind it. There:";
+      for (const plugin of list) {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent = plugin.title;
+        item.append(title);
+        if (!unknown && !runs) {
+          const said = [];
+          if (plugin.instead) {
+            said.push(plugin.instead);
+          }
+          if (plugin.pages) {
+            said.push(
+              "A note that it needs the live site shows in its place on " +
+                (plugin.pages === 1 ? "1 page." : plugin.pages + " pages."),
+            );
+          }
+          item.append(": " + said.join(" "));
+        }
+        pluginsList.append(item);
+      }
+    }
+
+    async function readPlugins() {
+      const site = siteSelect.value;
+      let list = [];
+      try {
+        const answer = await send("sitePlugins", { name: site });
+        list = (answer && answer.needsServer) || [];
+      } catch (e) {
+        // launching works without it
+        console.warn("[haxcms-browser] site plugins", e);
+      }
+      // another site was picked meanwhile
+      if (site === siteSelect.value) {
+        needing = { site, list };
+        showPlugins(currentHost());
+      }
+    }
+
     // the picked place: its About panel and the fields it needs
     function showHost(keepStatus) {
       const host = currentHost();
@@ -339,6 +405,7 @@
           " once packed. For bigger sites, use Download site and publish with the HAX CLI, which has no size limit.";
         aboutPanel.append(note);
       }
+      showPlugins(host);
       const site = siteSelect.value;
       const fill = filledFor !== host.id + "|" + site;
       filledFor = host.id + "|" + site;
@@ -556,6 +623,7 @@
     // the place this site went last, else the one picked in this dialog,
     // else the first connected one, else the first
     function pickForSite() {
+      readPlugins();
       const remembered = rememberedHosts()[siteSelect.value];
       const has = (id) => hosts.some((host) => host.id === id);
       chosen =

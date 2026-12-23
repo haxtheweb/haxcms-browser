@@ -339,6 +339,20 @@
             aria-label="About this place"
           ></section>
 
+          <!-- what happens there to the plugins the site has on -->
+          <section
+            class="publish-plugins"
+            id="publish-plugins"
+            aria-labelledby="publish-plugins-title"
+            hidden
+          >
+            <h3 class="publish-copies-title" id="publish-plugins-title">
+              Plugins on this site
+            </h3>
+            <p class="publish-help" id="publish-plugins-about"></p>
+            <ul class="publish-plugins-list" id="publish-plugins-list"></ul>
+          </section>
+
           <div class="publish-account-host" id="publish-account-host" hidden>
             <label for="publish-name">Name</label>
             <input
@@ -434,6 +448,29 @@
             hidden
             >Visit site</a
           >
+        </div>
+      </form>
+    </dialog>
+    <!-- the plugins a site had on where it came from (handoff.js) -->
+    <dialog
+      class="publish"
+      id="site-plugins"
+      aria-labelledby="site-plugins-title"
+      aria-describedby="site-plugins-about"
+    >
+      <form method="dialog">
+        <h2 id="site-plugins-title">Plugins this site had on</h2>
+        <p id="site-plugins-about">
+          The site is ready. It used these where it came from. Their settings
+          don't come with it, and you can change any of this later in Site
+          Settings, Plugins.
+        </p>
+        <div class="kit-card" id="site-plugins-list"></div>
+        <div class="publish-actions">
+          <button type="button" id="site-plugins-skip">Not now</button>
+          <button type="button" id="site-plugins-on" class="primary">
+            Turn on and open
+          </button>
         </div>
       </form>
     </dialog>

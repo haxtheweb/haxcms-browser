@@ -2465,6 +2465,140 @@ test("Save a copy keeps the site there without launching it, and the copy opens 
   }
 });
 
+// haxtheweb/issues#3563
+test("Launch says what happens to the site's plugins there, and a copy opened back asks about them", async () => {
+  const origin = new URL(server.url).origin;
+  // a site's own plugin routes, signed in, from the app's frame
+  const plugins = (site, change) =>
+    host.evaluate(
+      async (mount, site, change) => {
+        const inner = document.querySelector("iframe").contentWindow;
+        const s = await (
+          await inner.fetch(
+            mount + "system/api/v1/session/connection-test?siteName=" + site,
+          )
+        ).json();
+        const headers = {
+          authorization: "Bearer " + s.jwt,
+          "x-haxcms-site-token": s.siteToken,
+          "content-type": "application/json",
+        };
+        const base = mount + "_sites/" + site + "/x/api/v1/plugins";
+        for (const id of change ? ["glossary", "network-bar"] : []) {
+          await inner.fetch(base + "/" + id + "/" + change, {
+            method: "POST",
+            headers,
+            body: "{}",
+          });
+        }
+        return (await (await inner.fetch(base, { headers })).json()).data
+          .filter((entry) => entry.scope === "site")
+          .map((entry) => entry.id)
+          .sort();
+      },
+      mount,
+      site,
+      change,
+    );
+  const said = async () => {
+    await host.waitForFunction(
+      () => !document.getElementById("publish-plugins").hidden,
+      { timeout: 15000 },
+    );
+    return host.$eval("#publish-plugins", (el) =>
+      el.innerText.replace(/\s+/g, " "),
+    );
+  };
+  assert.deepEqual(await plugins(SITE, "enable"), ["glossary", "network-bar"]);
+  const frameBefore = await host.evaluate(
+    () => document.querySelector("iframe").contentWindow.location.href,
+  );
+  // a place that runs plugins: nothing is promised about which
+  const live = await startWaypoint(origin, { live: true });
+  try {
+    await chooseWaypoint(live.url, "my-course");
+    assert.match(await said(), /Once you connect, this says/);
+    await host.click("#publish-connect");
+    assert.equal((await waypointStatus()).state, "ready");
+    const text = await said();
+    assert.match(text, /can run plugins\. After launching, check there/);
+    assert.match(text, /Glossary/);
+    assert.doesNotMatch(text, /static|finished copy/i);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    live.close();
+  }
+  const waypoint = await startWaypoint(origin, { store: true });
+  try {
+    await chooseWaypoint(waypoint.url, "my-course");
+    await host.click("#publish-connect");
+    assert.equal((await waypointStatus()).state, "ready");
+    const text = await said();
+    assert.match(text, /finished copy of the site, with no server behind it/);
+    // what the plugin itself says a static copy does instead
+    assert.match(text, /Glossary: Published pages carry each definition/);
+    // one that works the same there isn't named
+    assert.doesNotMatch(text, /network bar/i);
+    assert.doesNotMatch(text, DEVELOPER_WORDS);
+    if (process.env.HAX_SHOTS) {
+      await host.$eval("#publish-plugins", (el) => el.scrollIntoView());
+      await host.screenshot({ path: process.env.HAX_SHOTS + "/launch.png" });
+    }
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click("#publish-store");
+    assert.equal((await settled()).state, "ready");
+    await host.click("#publish-copies-list button");
+    await host.waitForFunction(
+      () => document.getElementById("site-plugins").open,
+      { timeout: 60000 },
+    );
+    assert.deepEqual(
+      await host.$$eval('#site-plugins input[name="kit-plugin"]', (all) =>
+        all.map((input) => [input.value, input.checked]),
+      ),
+      [
+        ["glossary", true],
+        ["network-bar", true],
+      ],
+    );
+    await host.click("#site-plugins-on");
+    const opened = await (
+      await host.waitForFunction(
+        (before) => {
+          const at = document.querySelector("iframe").contentWindow.location;
+          const site = /_sites\/([^/]+)\/$/.exec(at.pathname);
+          return at.href !== before && site ? site[1] : false;
+        },
+        { timeout: 60000 },
+        frameBefore,
+      )
+    ).jsonValue();
+    assert.notEqual(opened, SITE);
+    assert.deepEqual(await plugins(opened, ""), ["glossary", "network-bar"]);
+  } finally {
+    waypoint.close();
+    await host.evaluate((href) => {
+      document.querySelector("iframe").contentWindow.location.assign(href);
+    }, frameBefore);
+    await host.waitForFunction(
+      (href) => {
+        const doc = document.querySelector("iframe").contentDocument;
+        return doc.location.href === href && doc.readyState === "complete";
+      },
+      { timeout: 30000 },
+      frameBefore,
+    );
+    await plugins(SITE, "disable");
+    await host.evaluate(() => {
+      globalThis.localStorage.removeItem("haxcms-browser:publish-hosts");
+      globalThis.localStorage.removeItem("haxcms-browser:publish-waypoint");
+    });
+  }
+});
+
 test("A kept copy that isn't safe to unpack is refused, and nothing is made", async () => {
   const origin = new URL(server.url).origin;
   // a tar with a path out of the site, gzipped: what a broken or hostile

@@ -48,8 +48,9 @@ const SITE_JSON = {
   ],
 };
 
-function siteZip() {
+function siteZip(more = {}) {
   return zipStored({
+    ...more,
     "my-90s-page/site.json": JSON.stringify(SITE_JSON),
     "my-90s-page/pages/home/index.html":
       "<p>Welcome to my homepage</p><script>alert(1)</script>",
@@ -669,6 +670,129 @@ test("a Kit's plugins are offered checked, turned on when Make has them, and hel
     await generator.close();
   }
 });
+
+// haxtheweb/issues#3563: a site carries the plugins it had on. Opening it
+// turns none on by itself; the person is asked once it is made
+const HAD_ON = {
+  "my-90s-page/_config/plugins/enabled.json": JSON.stringify({
+    schemaVersion: 1,
+    enabled: ["glossary", "network-bar", "not-shipped"],
+  }),
+};
+
+/** which plugins the site open in the tab has on for itself */
+function siteHasOn(tab) {
+  return tab.evaluate(async () => {
+    const inner = document.getElementById("app").contentWindow;
+    const s = inner.appSettings;
+    const answer = await inner.fetch("x/api/v1/plugins", {
+      headers: {
+        authorization: "Bearer " + s.jwt,
+        "x-haxcms-site-token": s.siteToken,
+      },
+    });
+    return (await answer.json()).data
+      .filter((entry) => entry.scope === "site")
+      .map((entry) => entry.id)
+      .sort();
+  });
+}
+
+function siteOpen(tab) {
+  return tab.waitForFunction(
+    () => {
+      const inner = document.getElementById("app").contentWindow;
+      return (
+        /_sites\/[^/]+\/$/.test(inner.location.pathname) &&
+        !!(inner.appSettings && inner.appSettings.siteToken)
+      );
+    },
+    { timeout: 60000 },
+  );
+}
+
+for (const keep of [true, false]) {
+  test(`a site that had plugins on: asked once it is made, and ${keep ? "only the ones kept are on" : "Escape turns none on"}`, async () => {
+    const zip = siteZip(HAD_ON).toString("base64");
+    const { generator, tab } = await startHandoff(async (page) => {
+      await page.evaluate((b64) => globalThis.useSite(b64), zip);
+      await page.click("open-in-hax");
+    });
+    try {
+      await consentShown(tab);
+      await tab.click("#handoff-allow");
+      // the sender hears the site was made; it doesn't wait for the answer
+      assert.equal((await result(generator)).ok, true);
+      await tab.waitForFunction(
+        () => document.getElementById("site-plugins").open,
+        { timeout: 60000 },
+      );
+      const asked = await tab.evaluate(() =>
+        Array.from(
+          document.querySelectorAll('#site-plugins input[name="kit-plugin"]'),
+          (input) => [input.value, input.checked, input.disabled],
+        ),
+      );
+      assert.deepEqual(asked, [
+        ["glossary", true, false],
+        ["network-bar", true, false],
+        ["not-shipped", false, true],
+      ]);
+      if (keep) {
+        const axeSource = fs.readFileSync(
+          createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+          "utf8",
+        );
+        await tab.addScriptTag({ content: axeSource });
+        for (const scheme of ["light", "dark"]) {
+          for (const width of [1280, 390]) {
+            await tab.emulateMediaFeatures([
+              { name: "prefers-color-scheme", value: scheme },
+            ]);
+            await tab.setViewport({ width, height: 900 });
+            const found = await tab.evaluate(async () => {
+              const dialog = document.getElementById("site-plugins");
+              const results = await globalThis.axe.run(dialog, {
+                runOnly: {
+                  type: "tag",
+                  values: [
+                    "wcag2a",
+                    "wcag2aa",
+                    "wcag21a",
+                    "wcag21aa",
+                    "wcag22aa",
+                  ],
+                },
+              });
+              return {
+                problems: results.violations.map((v) => v.id + ": " + v.help),
+                sideways: dialog.scrollWidth > dialog.clientWidth + 1,
+              };
+            });
+            assert.deepEqual(
+              found,
+              { problems: [], sideways: false },
+              scheme + " at " + width + "px",
+            );
+          }
+        }
+        await tab.emulateMediaFeatures([]);
+        if (process.env.HAX_SHOTS) {
+          await tab.screenshot({ path: process.env.HAX_SHOTS + "/ask.png" });
+        }
+        await tab.click('#site-plugins input[value="network-bar"]');
+        await tab.click("#site-plugins-on");
+      } else {
+        await tab.keyboard.press("Escape");
+      }
+      await siteOpen(tab);
+      assert.deepEqual(await siteHasOn(tab), keep ? ["glossary"] : []);
+    } finally {
+      await tab.close();
+      await generator.close();
+    }
+  });
+}
 
 test("a Kit whose supplier doesn't say its Kits can ask for plugins offers none", async () => {
   const zip = siteZip().toString("base64");

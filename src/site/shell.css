@@ -583,6 +583,18 @@ body > a.skip-link[href]:focus {
 .publish-copies > button {
   justify-self: start;
 }
+/* what a place does with the plugins a site has on */
+.publish-plugins {
+  display: grid;
+  gap: 6px;
+}
+.publish-plugins-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 20px;
+  overflow-wrap: anywhere;
+}
 .publish-copies-list {
   display: grid;
   gap: 6px;

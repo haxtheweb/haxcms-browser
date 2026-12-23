@@ -315,21 +315,62 @@ async function llmsFullExtra(HAXCMS, name) {
 // one the site was published to before (its CNAME), if any. A
 // haxcms-nodejs without the renderer, or a failure, adds nothing: the
 // publish then ships the ghpages.html shell as before.
+// The plugins a site has on that a visitor would miss or see changed on a
+// static copy, for the Launch dialog (haxtheweb/issues#3563): what each one
+// that says so does there instead (its manifest's staticFallback), and the
+// pages with a block that needs the live site. { needsServer: [{ id, title,
+// instead, pages }] }. One that works the same anywhere, or only helps the
+// author, is not named.
+async function pluginsNeedingAServer(HAXCMS, name) {
+  const pluginSystem = require("haxcms-nodejs/lib/plugins/pluginSystem.js");
+  const {
+    staticPluginReport,
+  } = require("haxcms-nodejs/lib/plugins/staticPlugins.js");
+  if (typeof pluginSystem.host !== "function" || !staticPluginReport) {
+    return { needsServer: [] };
+  }
+  const site = await readSite(HAXCMS, name);
+  const running = await pluginSystem.host(site, { user: null });
+  const { liveOnly } = await staticPluginReport(site);
+  const out = [];
+  for (const p of (running && running.plugins) || []) {
+    if (p.status !== "active" && p.status !== "inactive") {
+      continue;
+    }
+    const manifest = p.manifest || {};
+    const blocks = liveOnly.find((entry) => entry.id === p.id);
+    if (manifest.staticFallback || blocks) {
+      out.push({
+        id: p.id,
+        title: manifest.title || p.id,
+        instead: manifest.staticFallback || "",
+        pages: blocks ? blocks.pages.length : 0,
+      });
+    }
+  }
+  return { needsServer: out };
+}
+
+// HAXCMSSite.load reads the site as it is (HAXCMS.loadSite can upgrade an old
+// site's files, and publishing never changes a site)
+async function readSite(HAXCMS, name) {
+  const { HAXCMSSite } = require("haxcms-nodejs/lib/HAXCMS.js");
+  const site = new HAXCMSSite();
+  await site.load(
+    HAXCMS.HAXCMS_ROOT + HAXCMS.sitesDirectory,
+    HAXCMS.basePath + HAXCMS.sitesDirectory + "/",
+    name,
+  );
+  return site;
+}
+
 async function renderedPages(HAXCMS, name) {
   const staticPages = require("haxcms-nodejs/lib/staticPages.js");
   if (!staticPages || typeof staticPages.renderStaticPages !== "function") {
     return [];
   }
   try {
-    // HAXCMSSite.load reads the site as it is (HAXCMS.loadSite can
-    // upgrade an old site's files, and publishing never changes a site)
-    const { HAXCMSSite } = require("haxcms-nodejs/lib/HAXCMS.js");
-    const site = new HAXCMSSite();
-    await site.load(
-      HAXCMS.HAXCMS_ROOT + HAXCMS.sitesDirectory,
-      HAXCMS.basePath + HAXCMS.sitesDirectory + "/",
-      name,
-    );
+    const site = await readSite(HAXCMS, name);
     let domain = "";
     const cname = path.join(sitesFolder(), name, "CNAME");
     if (fs.existsSync(cname)) {
@@ -699,6 +740,13 @@ const handlers = {
     }
     return { entries };
   },
+  async sitePlugins({ name }) {
+    const HAXCMS = requireBooted();
+    if (!publish.validSiteName(name)) {
+      throw new Error("not a site name: " + String(name));
+    }
+    return pluginsNeedingAServer(HAXCMS, name);
+  },
   async siteFiles({ name }) {
     const HAXCMS = requireBooted();
     if (!publish.validSiteName(name)) {
@@ -768,6 +816,8 @@ function handle(message) {
       return handlers.listSites(message);
     case "packSite":
       return handlers.packSite(message);
+    case "sitePlugins":
+      return handlers.sitePlugins(message);
     case "siteFiles":
       return handlers.siteFiles(message);
     case "inspectRemote":
