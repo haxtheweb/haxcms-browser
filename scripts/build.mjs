@@ -143,11 +143,17 @@ const haxcmsBrowserPlugin = {
     //   ghpages.html shell
     // - plugins/pluginSystem.js (haxtheweb/issues#3172): the plugin
     //   platform; without it the shipped plugins are not handed over
+    // - plugins/staticPlugins.js (haxtheweb/issues#3513): what a static copy
+    //   does with a plugin's blocks, said in the Launch dialog
     // - plugins/spec/{optional,core}-plugins/<id>/src/nodejs/index.js
     //   (haxtheweb/issues#3364): the core plugins this build ships (CORE in
     //   src/runtime/plugins.cjs), in whichever of the spec's two folders this
     //   haxcms-nodejs carries them; one it does not carry is skipped at boot
-    const OPTIONAL = new Set(["staticPages.js", "plugins/pluginSystem.js"]);
+    const OPTIONAL = new Set([
+      "staticPages.js",
+      "plugins/pluginSystem.js",
+      "plugins/staticPlugins.js",
+    ]);
     const CORE_ENTRY =
       /^plugins\/spec\/(optional|core)-plugins\/[a-z0-9-]+\/src\/nodejs\/index\.js$/;
     build.onResolve(

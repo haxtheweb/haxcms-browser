@@ -108,7 +108,9 @@ export function startWaypoint(allowedOrigin, options = {}) {
             broadcast: { available: true },
             preview: { available: declarePreview },
             privateBroadcast: { available: false },
-            liveRuntime: { available: false },
+            liveRuntime: options.live
+              ? { available: true, runtimes: ["nodejs"] }
+              : { available: false },
             addresses: { modes: ["requested-name", "own-domain"] },
             takeDown: { level: "self-serve" },
           },

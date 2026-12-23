@@ -450,23 +450,10 @@
       // the plugins it asks for, each a checkbox that starts checked; only
       // plugins Make ships can turn on, and the person is told about any
       // that can't once the site is made
-      const set = document.createElement("fieldset");
-      set.className = "kit-plugins";
-      const legend = document.createElement("legend");
-      legend.textContent = "Turn on these plugins for the site";
-      set.append(legend);
-      for (const id of info.plugins) {
-        const label = document.createElement("label");
-        const check = document.createElement("input");
-        check.type = "checkbox";
-        check.checked = true;
-        check.value = id;
-        check.name = "kit-plugin";
-        const name = document.createElement("span");
-        name.textContent = id;
-        label.append(check, name);
-        set.append(label);
-      }
+      const set = pluginChecks(
+        "Turn on these plugins for the site",
+        info.plugins,
+      );
       const help = document.createElement("p");
       help.className = "publish-help";
       help.setAttribute("role", "status");
@@ -484,6 +471,33 @@
     }
     box.hidden = false;
   }
+
+  // plugins to turn on, each a checkbox that starts checked
+  function pluginChecks(title, ids) {
+    const set = document.createElement("fieldset");
+    set.className = "kit-plugins";
+    const legend = document.createElement("legend");
+    legend.textContent = title;
+    set.append(legend);
+    for (const id of ids) {
+      const label = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = true;
+      check.value = id;
+      check.name = "kit-plugin";
+      const name = document.createElement("span");
+      name.textContent = id;
+      label.append(check, name);
+      set.append(label);
+    }
+    return set;
+  }
+
+  const checkedIn = (box) =>
+    Array.from(box.querySelectorAll('input[name="kit-plugin"]'))
+      .filter((input) => input.checked)
+      .map((input) => input.value);
 
   function isMessage(data, type) {
     return (
@@ -520,6 +534,10 @@
     const status = byId("handoff-status");
     const allowButton = byId("handoff-allow");
     const declineButton = byId("handoff-decline");
+    const pluginsDialog = byId("site-plugins");
+    const pluginsBox = byId("site-plugins-list");
+    const pluginsOn = byId("site-plugins-on");
+    const pluginsSkip = byId("site-plugins-skip");
 
     let opener = null;
     let origin = "";
@@ -527,6 +545,8 @@
     let state = "off"; // waiting-offer, asking, waiting-payload, importing, done
     // the Kit plugins to turn on once the site is made
     let kitPlugins = [];
+    // and every one its prompt asked about, checked or not
+    let kitAsked = [];
     let timer = null;
     let markRunning = null;
     const running = new Promise((resolve) => {
@@ -694,14 +714,17 @@
         return;
       }
       try {
-        const name = await importSite(
+        const { name, plugins } = await importSite(
           blob,
           offer.title,
           offer.lineage ? offer.lineage.entries : null,
         );
         finish({ ok: true, name });
-        if (kitPlugins.length > 0) {
-          await enableKitPlugins(name, kitPlugins);
+        const wanted = kitPlugins.concat(
+          await askSitePlugins(plugins, kitAsked),
+        );
+        if (wanted.length > 0) {
+          await enablePlugins(name, wanted);
         }
         options.openPage(name, "");
       } catch (error) {
@@ -716,19 +739,9 @@
       }
     }
 
-    // Once HAXcms runs, what it knows about each plugin the Kit asks for:
-    // its name, what won't work in a browser, and why one can't turn on
-    // (the registry entry's limited and unfit, haxcms-plugins spec/14). Until
-    // then, and when the list can't be read, the ids are offered as they are
-    // and enableKitPlugins names what didn't turn on.
-    async function explainKitPlugins() {
-      const boxes = Array.from(
-        kitBox.querySelectorAll('input[name="kit-plugin"]'),
-      );
-      if (boxes.length === 0) {
-        return;
-      }
-      let registry = null;
+    // The plugins HAXcms has, once it runs, or null when the list can't be
+    // read.
+    async function pluginRegistry() {
       try {
         await running;
         const listed = await options.request({
@@ -736,26 +749,28 @@
           url: "/system/api/v1/plugins",
           headers: await options.userTokens(),
         });
-        registry = listed.status === 200 && listed.json && listed.json.data;
+        const list = listed.status === 200 && listed.json && listed.json.data;
+        return Array.isArray(list) ? list : null;
       } catch (error) {
-        console.warn("[haxcms-browser] handoff plugin list", error);
+        console.warn("[haxcms-browser] plugin list", error);
+        return null;
       }
-      if (!Array.isArray(registry) || state !== "asking") {
-        return;
-      }
+    }
+
+    // What HAXcms knows about each plugin offered in a pluginChecks list: its
+    // name, what won't work in a browser, and why one can't turn on (the
+    // registry entry's limited and unfit, haxcms-plugins spec/14). Answers
+    // how many can't.
+    function explainPlugins(box, registry) {
       const reasons = (list) =>
         (Array.isArray(list) ? list : [])
           .map((item) => text(item && item.message, 200))
           .filter((item) => item)
           .join(". ");
       let stopped = 0;
-      boxes.forEach((box, index) => {
-        const entry = registry.find((item) => item && item.id === box.value);
-        const label = box.closest("label");
-        // a second consent (another offer) may have replaced the list
-        if (!label || !box.isConnected) {
-          return;
-        }
+      box.querySelectorAll('input[name="kit-plugin"]').forEach((check, i) => {
+        const entry = registry.find((item) => item && item.id === check.value);
+        const label = check.closest("label");
         const server =
           entry && entry.targets && entry.targets.server === "full"
             ? " It works fully on a hosted HAXcms server."
@@ -779,31 +794,86 @@
           label.querySelector("span").textContent = text(entry.title, 100);
         }
         if (why) {
-          box.checked = false;
-          box.disabled = true;
+          check.checked = false;
+          check.disabled = true;
           stopped++;
         }
         if (why || note) {
           const about = document.createElement("p");
           about.className = "publish-help";
-          about.id = "kit-plugin-about-" + index;
+          about.id = box.id + "-about-" + i;
           about.textContent = why || note;
-          box.setAttribute("aria-describedby", about.id);
+          check.setAttribute("aria-describedby", about.id);
           label.after(about);
         }
       });
-      const help = kitBox.querySelector('.kit-plugins [role="status"]');
-      if (help) {
-        help.textContent =
-          stopped === 0
-            ? "Make turns these on once the site is made."
-            : stopped === boxes.length
-              ? "None of these can be turned on here. The site is made without them."
-              : "Make turns on the checked ones once the site is made.";
-      }
+      return stopped;
     }
 
-    // what a plugin needs goes before it, whatever order the Kit names them
+    // Until HAXcms runs, and when its list can't be read, a Kit's plugins are
+    // offered by id and enablePlugins names what didn't turn on.
+    async function explainKitPlugins() {
+      const set = kitBox.querySelector(".kit-plugins");
+      if (!set) {
+        return;
+      }
+      const registry = await pluginRegistry();
+      // a second consent (another offer) may have replaced the list
+      if (!registry || state !== "asking" || !set.isConnected) {
+        return;
+      }
+      const stopped = explainPlugins(kitBox, registry);
+      const count = set.querySelectorAll('input[name="kit-plugin"]').length;
+      set.querySelector('[role="status"]').textContent =
+        stopped === 0
+          ? "Make turns these on once the site is made."
+          : stopped === count
+            ? "None of these can be turned on here. The site is made without them."
+            : "Make turns on the checked ones once the site is made.";
+    }
+
+    // The plugins a site had on where it came from (its own list, which the
+    // import reads), offered once it is made here: importing alone turns
+    // nothing on (haxcms-plugins spec/03). Resolves with the ones to turn on.
+    // asked: ids a Kit's prompt already asked about.
+    async function askSitePlugins(ids, asked) {
+      const wanted = (Array.isArray(ids) ? ids : [])
+        .filter(
+          (id) =>
+            typeof id === "string" && PLUGIN_ID.test(id) && !asked.includes(id),
+        )
+        .slice(0, 50);
+      if (wanted.length === 0 || pluginsDialog.open) {
+        return [];
+      }
+      const registry = await pluginRegistry();
+      pluginsBox.textContent = "";
+      pluginsBox.append(pluginChecks("Turn on for this site", wanted));
+      const stopped = registry ? explainPlugins(pluginsBox, registry) : 0;
+      const all = stopped === wanted.length;
+      pluginsOn.hidden = all;
+      pluginsSkip.textContent = all ? "Open the site" : "Not now";
+      pluginsDialog.showModal();
+      (all ? pluginsSkip : pluginsOn).focus();
+      return new Promise((resolve) => {
+        pluginsDialog.addEventListener(
+          "close",
+          () =>
+            resolve(
+              pluginsDialog.returnValue === "on" ? checkedIn(pluginsBox) : [],
+            ),
+          { once: true },
+        );
+      });
+    }
+    // Escape is "Not now"
+    pluginsDialog.addEventListener("cancel", () => {
+      pluginsDialog.returnValue = "";
+    });
+    pluginsOn.addEventListener("click", () => pluginsDialog.close("on"));
+    pluginsSkip.addEventListener("click", () => pluginsDialog.close("skip"));
+
+    // what a plugin needs goes before it, whatever order they are named in
     function dependenciesFirst(ids, registry) {
       const order = [];
       const visit = (id, above) => {
@@ -824,12 +894,12 @@
       return order;
     }
 
-    // Turn on, for the new site, the Kit plugins the person kept checked,
+    // Turn on, for the new site, the plugins the person kept checked,
     // through HAXcms's own site plugin routes (the same as Extend > Plugins),
     // so its dependency and deployment rules apply. Only plugins Make ships
     // can turn on; any that can't are named with the reason, never skipped
     // quietly. The site is kept whatever happens here.
-    async function enableKitPlugins(name, ids) {
+    async function enablePlugins(name, ids) {
       const problems = [];
       try {
         const tokens = await options.siteTokens(name);
@@ -881,7 +951,7 @@
       }
       if (problems.length > 0) {
         options.notify(
-          "The site is open, but these plugins the Kit asked for are not on: " +
+          "The site is open, but these plugins are not on: " +
             problems.join("; ") +
             ".",
         );
@@ -974,7 +1044,7 @@
           "HAXcms could not make the site (" + created.status + ")",
         );
       }
-      return decodeURIComponent(made[1]);
+      return { name: decodeURIComponent(made[1]), plugins: read.plugins };
     }
 
     allowButton.addEventListener("click", () => {
@@ -982,11 +1052,11 @@
         return;
       }
       // the Kit plugins the person left checked (haxtheweb/issues#3521)
-      kitPlugins = Array.from(
+      kitPlugins = checkedIn(kitBox);
+      kitAsked = Array.from(
         kitBox.querySelectorAll('input[name="kit-plugin"]'),
-      )
-        .filter((input) => input.checked)
-        .map((input) => input.value);
+        (input) => input.value,
+      );
       dialog.close();
       post("consent", { allowed: true });
       wait("waiting-payload");
@@ -1022,7 +1092,15 @@
             ),
           );
         }
-        return importSite(blob, String(title || "").slice(0, 200));
+        return importSite(blob, String(title || "").slice(0, 200)).then(
+          async ({ name, plugins }) => {
+            const wanted = await askSitePlugins(plugins, []);
+            if (wanted.length > 0) {
+              await enablePlugins(name, wanted);
+            }
+            return name;
+          },
+        );
       },
       /**
        * Reads ?handoff=1 once and takes it out of the address. With an
