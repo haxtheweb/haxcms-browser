@@ -110,47 +110,7 @@ const http = require("http");
 const { DirectoryStorage } = require("./storage.cjs");
 const publish = require("./publish.cjs");
 const { installShippedPlugins } = require("./plugins.cjs");
-// the core plugins this build ships (CORE in plugins.cjs), bundled: a Worker
-// cannot import a file. haxcms-nodejs carries them in its plugin spec copy,
-// in optional-plugins/ (the spec's home for them since haxcms-plugins moved
-// them there) or core-plugins/ (older copies). Each place is required; the
-// one this haxcms-nodejs does not have is an empty module (scripts/build.mjs),
-// and a plugin in neither is skipped.
-const bundled = (a, b) => (a && (a.default || a.contracts) ? a : b);
-const CORE_MODULES = {
-  "import-frontmatter": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/import-frontmatter/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/import-frontmatter/src/nodejs/index.js"),
-  ),
-  "import-source": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/import-source/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/import-source/src/nodejs/index.js"),
-  ),
-  "importer-astro": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-astro/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-astro/src/nodejs/index.js"),
-  ),
-  "importer-cartridge": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-cartridge/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-cartridge/src/nodejs/index.js"),
-  ),
-  "importer-elmsln": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-elmsln/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-elmsln/src/nodejs/index.js"),
-  ),
-  "importer-grav": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-grav/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-grav/src/nodejs/index.js"),
-  ),
-  "importer-hugo": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-hugo/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-hugo/src/nodejs/index.js"),
-  ),
-  "importer-jekyll": bundled(
-    require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-jekyll/src/nodejs/index.js"),
-    require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-jekyll/src/nodejs/index.js"),
-  ),
-};
+const CORE_MODULES = require("./core-modules.cjs");
 const { createRemoteRoot } = require("./remote.cjs");
 
 const DEFAULT_ORIGIN = "http://localhost";

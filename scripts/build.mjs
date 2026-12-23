@@ -336,10 +336,13 @@ function snapshot() {
   // the core plugins this build ships (CORE in src/runtime/plugins.cjs,
   // haxtheweb/issues#3364), without their code, where haxcms-nodejs's loader
   // finds its core plugins: beside the spec's package.json, which says the
-  // spec is there. Only these: a core plugin whose code is not bundled must
-  // not be listed.
+  // spec is there. Only these: a plugin whose code is not bundled must not be
+  // listed, except the ones no browser can run (LISTED_ONLY), which
+  // haxcms-nodejs never turns on here.
   const spec = path.join(SRC, "lib", "plugins", "spec");
-  const { CORE } = require(path.join(root, "src/runtime/plugins.cjs"));
+  const { CORE, LISTED_ONLY } = require(
+    path.join(root, "src/runtime/plugins.cjs"),
+  );
   const addCore = (abs, top) => {
     const rel = path.relative(top, abs).split(path.sep);
     if (["src", "tests", "node_modules"].includes(rel[0])) {
@@ -360,7 +363,7 @@ function snapshot() {
       ["optional-plugins", "core-plugins"].find((dir) =>
         fs.existsSync(path.join(spec, dir, id, "plugin.yaml")),
       );
-    const cores = CORE.filter((id) => folderOf(id));
+    const cores = [...CORE, ...LISTED_ONLY].filter((id) => folderOf(id));
     if (cores.length) {
       add(path.join(spec, "package.json"));
       for (const id of cores) {

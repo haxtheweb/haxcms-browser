@@ -462,11 +462,14 @@
         check.checked = true;
         check.value = id;
         check.name = "kit-plugin";
-        label.append(check, document.createTextNode(" " + id));
+        const name = document.createElement("span");
+        name.textContent = id;
+        label.append(check, name);
         set.append(label);
       }
       const help = document.createElement("p");
       help.className = "publish-help";
+      help.setAttribute("role", "status");
       help.textContent =
         "Make turns on the ones it has. Any it can't are listed after the site opens.";
       set.append(help);
@@ -648,6 +651,7 @@
                 return;
               }
               showKit(kitBox, info);
+              explainKitPlugins();
               ask();
             });
           return;
@@ -712,6 +716,114 @@
       }
     }
 
+    // Once HAXcms runs, what it knows about each plugin the Kit asks for:
+    // its name, what won't work in a browser, and why one can't turn on
+    // (the registry entry's limited and unfit, haxcms-plugins spec/14). Until
+    // then, and when the list can't be read, the ids are offered as they are
+    // and enableKitPlugins names what didn't turn on.
+    async function explainKitPlugins() {
+      const boxes = Array.from(
+        kitBox.querySelectorAll('input[name="kit-plugin"]'),
+      );
+      if (boxes.length === 0) {
+        return;
+      }
+      let registry = null;
+      try {
+        await running;
+        const listed = await options.request({
+          method: "GET",
+          url: "/system/api/v1/plugins",
+          headers: await options.userTokens(),
+        });
+        registry = listed.status === 200 && listed.json && listed.json.data;
+      } catch (error) {
+        console.warn("[haxcms-browser] handoff plugin list", error);
+      }
+      if (!Array.isArray(registry) || state !== "asking") {
+        return;
+      }
+      const reasons = (list) =>
+        (Array.isArray(list) ? list : [])
+          .map((item) => text(item && item.message, 200))
+          .filter((item) => item)
+          .join(". ");
+      let stopped = 0;
+      boxes.forEach((box, index) => {
+        const entry = registry.find((item) => item && item.id === box.value);
+        const label = box.closest("label");
+        // a second consent (another offer) may have replaced the list
+        if (!label || !box.isConnected) {
+          return;
+        }
+        const server =
+          entry && entry.targets && entry.targets.server === "full"
+            ? " It works fully on a hosted HAXcms server."
+            : "";
+        let why = "";
+        let note = "";
+        if (!entry) {
+          why = "Make doesn't have it, so it can't be turned on here.";
+        } else if (reasons(entry.unfit)) {
+          why =
+            "Can't be turned on here. " + reasons(entry.unfit) + "." + server;
+        } else if (
+          Array.isArray(entry.enableScopes) &&
+          !entry.enableScopes.includes("site")
+        ) {
+          why = "It isn't turned on site by site.";
+        } else if (reasons(entry.limited)) {
+          note = "Limited here. " + reasons(entry.limited) + "." + server;
+        }
+        if (entry && text(entry.title, 100)) {
+          label.querySelector("span").textContent = text(entry.title, 100);
+        }
+        if (why) {
+          box.checked = false;
+          box.disabled = true;
+          stopped++;
+        }
+        if (why || note) {
+          const about = document.createElement("p");
+          about.className = "publish-help";
+          about.id = "kit-plugin-about-" + index;
+          about.textContent = why || note;
+          box.setAttribute("aria-describedby", about.id);
+          label.after(about);
+        }
+      });
+      const help = kitBox.querySelector('.kit-plugins [role="status"]');
+      if (help) {
+        help.textContent =
+          stopped === 0
+            ? "Make turns these on once the site is made."
+            : stopped === boxes.length
+              ? "None of these can be turned on here. The site is made without them."
+              : "Make turns on the checked ones once the site is made.";
+      }
+    }
+
+    // what a plugin needs goes before it, whatever order the Kit names them
+    function dependenciesFirst(ids, registry) {
+      const order = [];
+      const visit = (id, above) => {
+        if (order.includes(id) || above.includes(id)) {
+          return;
+        }
+        const entry = registry.find((item) => item && item.id === id);
+        const needs =
+          entry && Array.isArray(entry.dependencies) ? entry.dependencies : [];
+        for (const need of needs) {
+          if (ids.includes(need)) {
+            visit(need, above.concat(id));
+          }
+        }
+        order.push(id);
+      };
+      ids.forEach((id) => visit(id, []));
+      return order;
+    }
+
     // Turn on, for the new site, the Kit plugins the person kept checked,
     // through HAXcms's own site plugin routes (the same as Extend > Plugins),
     // so its dependency and deployment rules apply. Only plugins Make ships
@@ -734,7 +846,7 @@
           Array.isArray(listed.json.data)
             ? listed.json.data
             : [];
-        for (const id of ids) {
+        for (const id of dependenciesFirst(ids, registry)) {
           const entry = registry.find(
             (item) => item && typeof item === "object" && item.id === id,
           );

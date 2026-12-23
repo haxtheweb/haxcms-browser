@@ -256,7 +256,13 @@ test(
     // only the browser's own plugins are locked on
     assert.deepEqual(ids, ["browser-notifications"]);
     const registry = await pluginSystem.registry(null, { root: haxcmsRoot });
-    for (const id of shipped.CORE) {
+    // what this haxcms-nodejs carries of them (newer ones come with a release)
+    const carried = shipped.CORE.filter((id) =>
+      ["optional-plugins", "core-plugins"].some((dir) =>
+        fs.existsSync(path.join(spec, dir, id, "plugin.yaml")),
+      ),
+    );
+    for (const id of carried) {
       const entry = registry.find((e) => e.id === id);
       assert.ok(entry, id + " is listed");
       assert.equal(entry.enabled, false, id + " is off until enabled");
@@ -274,3 +280,27 @@ test(
     );
   },
 );
+
+// each plugin with code of its own has it bundled, and nothing else has
+test("the bundled code matches the list of plugins", () => {
+  const source = fs.readFileSync(
+    path.join(root, "src/runtime/core-modules.cjs"),
+    "utf8",
+  );
+  const bundled = [...source.matchAll(/^ {2}"?([a-z0-9-]+)"?:/gm)].map(
+    (m) => m[1],
+  );
+  const spec = path.join(src, "lib", "plugins", "spec");
+  for (const id of bundled) {
+    assert.ok(shipped.CORE.includes(id), id + " is not in CORE");
+  }
+  for (const id of shipped.LISTED_ONLY) {
+    assert.ok(!shipped.CORE.includes(id), id + " is in both lists");
+  }
+  for (const id of shipped.CORE) {
+    const code = path.join(spec, "optional-plugins", id, "src", "nodejs");
+    if (fs.existsSync(code)) {
+      assert.ok(bundled.includes(id), id + " has code that is not bundled");
+    }
+  }
+});

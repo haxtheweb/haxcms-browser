@@ -88,13 +88,22 @@ const KIT_SUPPLIER = {
       includes: { theme: "custom", customCode: true, choices: true },
     },
     {
-      // a Kit that asks for plugins (haxtheweb/issues#3521): one Make has,
-      // one it doesn't, and one id kit-schema doesn't allow
+      // a Kit that asks for plugins (haxtheweb/issues#3521): two Make has,
+      // one it has that no site can turn on, one it doesn't have, and one id
+      // kit-schema doesn't allow
       id: "with-plugins",
       name: "Front matter course",
       kind: "hosted",
       url: "https://fixture.example/",
-      includes: { plugins: ["import-frontmatter", "not-shipped", "Bad Id"] },
+      includes: {
+        plugins: [
+          "network-bar",
+          "glossary",
+          "import-frontmatter",
+          "not-shipped",
+          "Bad Id",
+        ],
+      },
     },
   ],
 };
@@ -541,8 +550,8 @@ test("a site from a Kit shows its supplier, what the Kit does and whether it is 
 });
 
 // haxtheweb/issues#3521: a Kit's plugins are offered checked, the checked
-// ones Make has are turned on for the new site, and the rest are named
-test("a Kit's plugins are offered checked, turned on when Make has them, and named when it can't", async () => {
+// ones are turned on for the new site, and one that can't be says why first
+test("a Kit's plugins are offered checked, turned on when Make has them, and held with the reason when it can't", async () => {
   const zip = siteZip().toString("base64");
   const { generator, tab } = await startHandoff(async (page) => {
     await page.evaluate((b64) => {
@@ -551,12 +560,29 @@ test("a Kit's plugins are offered checked, turned on when Make has them, and nam
   });
   try {
     await consentShown(tab);
+    // once HAXcms runs it says what each one is and which can't turn on
+    await tab.waitForFunction(
+      () =>
+        /checked ones/.test(
+          document.querySelector('#handoff-kit .kit-plugins [role="status"]')
+            .textContent,
+        ),
+      { timeout: 60000 },
+    );
     const offered = await tab.evaluate(() => {
       const box = document.getElementById("handoff-kit");
       return {
         text: box.innerText,
         boxes: Array.from(box.querySelectorAll('input[name="kit-plugin"]')).map(
-          (input) => ({ id: input.value, checked: input.checked }),
+          (input) => ({
+            id: input.value,
+            checked: input.checked,
+            held: input.disabled,
+            about: input.getAttribute("aria-describedby")
+              ? document.getElementById(input.getAttribute("aria-describedby"))
+                  .textContent
+              : "",
+          }),
         ),
         labelled: Array.from(
           box.querySelectorAll('input[name="kit-plugin"]'),
@@ -565,11 +591,19 @@ test("a Kit's plugins are offered checked, turned on when Make has them, and nam
     });
     assert.match(offered.text, /Turns on plugins/);
     assert.match(offered.text, /Turn on these plugins for the site/);
-    // only ids kit-schema allows, each checked to start
-    assert.deepEqual(offered.boxes, [
-      { id: "import-frontmatter", checked: true },
-      { id: "not-shipped", checked: true },
-    ]);
+    assert.match(offered.text, /Network bar/i, "named by its title");
+    // only ids kit-schema allows, checked unless it can't turn on here
+    assert.deepEqual(
+      offered.boxes.map((b) => [b.id, b.checked, b.held]),
+      [
+        ["network-bar", true, false],
+        ["glossary", true, false],
+        ["import-frontmatter", false, true],
+        ["not-shipped", false, true],
+      ],
+    );
+    assert.match(offered.boxes[2].about, /isn't turned on site by site/);
+    assert.match(offered.boxes[3].about, /Make doesn't have it/);
     assert.equal(offered.labelled, true);
     // the dialog with its checkboxes passes axe (WCAG 2.0 to 2.2 A and AA,
     // target size included), light and dark, desktop and phone width
@@ -615,19 +649,21 @@ test("a Kit's plugins are offered checked, turned on when Make has them, and nam
     await tab.click("#handoff-allow");
     const done = await result(generator);
     assert.equal(done.ok, true, JSON.stringify(done));
-    // the one Make doesn't have is named, the site still opens
-    await tab.waitForFunction(
-      () =>
-        /plugins the Kit asked for are not on/.test(
-          document.getElementById("note").textContent,
-        ),
-      { timeout: 60000 },
-    );
-    const note = await tab.evaluate(
-      () => document.getElementById("note").textContent,
-    );
-    assert.match(note, /not-shipped \(Make doesn't have it\)/);
-    assert.doesNotMatch(note, /import-frontmatter/);
+    // the checked ones are on in the new site, and nothing is left to report
+    const enabled = await tab.evaluate(async () => {
+      for (let i = 0; i < 120; i++) {
+        const frame = document.querySelector("iframe");
+        const at = frame && frame.contentWindow.location.pathname;
+        const site = /_sites\/[^/]+/.exec(at || "");
+        if (site) {
+          return { note: document.getElementById("note").textContent };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      return null;
+    });
+    assert.ok(enabled, "the new site opened");
+    assert.doesNotMatch(enabled.note, /are not on/);
   } finally {
     await tab.close();
     await generator.close();
