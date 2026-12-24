@@ -2,6 +2,8 @@ dist
 node_modules
 coverage
 package-lock.json
+# written by commit-and-tag-version at each release
+CHANGELOG.md
 # haxcms-nodejs checkout that CI builds and tests against
 .haxcms-nodejs
 /site
