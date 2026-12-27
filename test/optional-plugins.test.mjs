@@ -145,6 +145,25 @@ async function registry(url) {
   return res.body.data;
 }
 
+// the spec copy of the haxcms-nodejs this build is made from
+const NODEJS = process.env.HAXCMS_NODEJS_SRC
+  ? path.resolve(root, process.env.HAXCMS_NODEJS_SRC)
+  : path.join(root, "node_modules", "@haxtheweb", "haxcms-nodejs", "src");
+
+test("every optional plugin haxcms-nodejs carries is one this build ships or lists", () => {
+  const dir = path.join(NODEJS, "lib", "plugins", "spec", "optional-plugins");
+  const all = fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((id) => fs.existsSync(path.join(dir, id, "plugin.yaml")))
+    : [];
+  assert.deepEqual(
+    all.filter((id) => ![...CORE, ...LISTED_ONLY].includes(id)),
+    [],
+    "add each to CORE (and core-modules.cjs) or LISTED_ONLY in src/runtime/plugins.cjs",
+  );
+});
+
 const here = (ids) => ids.filter((id) => carried.has(id));
 
 test("every plugin this haxcms-nodejs carries is listed, off, with how it fits a browser", async () => {
@@ -231,11 +250,64 @@ test("comments and polls work for the person at the keyboard, and say what is li
   assert.match(list.text, /First, from a tab/);
 });
 
+test("a schedule is imported, looked over, added and written to the calendar file", async (t) => {
+  if (!carried.has("events")) {
+    t.skip("this haxcms-nodejs does not carry events yet");
+    return;
+  }
+  const year = new Date().getUTCFullYear() + 1;
+  const sent = await request("POST", `${API}/events/screen/import`, {
+    file: {
+      name: "team.csv",
+      text: `Event,Date,Time,Location\nPractice,1/15/${year},6-7:30 PM,Town Rink\nHOLD,2/6/${year},,\n`,
+    },
+  });
+  assert.equal(sent.status, 200, sent.text);
+  const review = await request("GET", `${API}/events/screen`);
+  assert.match(review.text, /Review the import/);
+  assert.match(review.text, /A placeholder; added as tentative/);
+  const added = await request("POST", `${API}/events/screen/import/accept`, {
+    filters: {},
+  });
+  assert.equal(added.status, 200, added.text);
+  const feed = await request("GET", `/_sites/${SITE}/events.ics`);
+  assert.equal(feed.status, 200, "the feed is served in the tab");
+  assert.match(feed.text, /SUMMARY:Practice/);
+  assert.match(feed.text, new RegExp(`DTSTART:${year}0115T180000Z`));
+  // the block on a page brings its code along when the site is launched
+  const placed = await request("POST", `/_sites/${SITE}/x/api/v1/items`, {
+    node: {
+      title: "Schedule",
+      contents: "<event-schedule></event-schedule>",
+    },
+  });
+  assert.equal(placed.status, 200, placed.text);
+  // and Launch sends it, so people can subscribe where the site ends up
+  const paths = await page.evaluate(
+    async (name) =>
+      (await globalThis.haxcmsWorker("siteFiles", { name })).files.map(
+        (f) => f.path,
+      ),
+    SITE,
+  );
+  for (const file of [
+    "events.ics",
+    "events.json",
+    "files/haxcms-managed/plugins/events/event-schedule.js",
+  ]) {
+    assert.ok(paths.includes(file), file + " goes with the site");
+  }
+  // the block's code comes with the plugin
+  const block = await request("GET", `${API}/events/assets/event-schedule.js`);
+  assert.equal(block.status, 200, "the block's code is served");
+});
+
 test("what a site has on goes with the site", async (t) => {
   // the ones a visitor sees something of (haxcms-plugins spec/03, a site's
   // own plugin list): a media source only helps in the editor
   const seen = here([
     "comments",
+    "events",
     "feeds",
     "glossary",
     "google-analytics",
