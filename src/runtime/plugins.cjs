@@ -56,6 +56,7 @@ const CORE = [
   "importer-hugo",
   "importer-jekyll",
   // what a site shows or writes into its files: all of it works here
+  "events",
   "feeds",
   "google-analytics",
   "network-bar",
@@ -83,6 +84,13 @@ const CORE = [
   "youtube",
   // limited: its cleanup job never runs, but every write keeps it capped
   "log",
+  // limited: nothing here has a clock, so its times are applied when a page is
+  // opened; a site is set up with it here and keeps time on a HAXcms server
+  "publish-scheduler",
+  // limited: they score the site's public address, through a service that has
+  // to allow a browser, so they help once the site is live somewhere
+  "ora",
+  "pagespeed",
 ];
 
 /**
