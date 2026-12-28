@@ -44,8 +44,10 @@ jobs:
         # haxcms-nodejs pins its tree with yarn.lock (no package-lock.json)
         working-directory: .haxcms-nodejs
         run: yarn install --frozen-lockfile --ignore-scripts --non-interactive
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+      - name: Audit dependencies
+        # every dependency here is a devDependency, and the bundle is made
+        # from them, so --omit=dev would check nothing
+        run: npm audit --audit-level=high
       - name: Format check
         run: npm run format:check
       - name: Build

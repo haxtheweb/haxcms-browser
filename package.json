@@ -88,6 +88,9 @@
     },
     "js-beautify": {
       "glob": "^14.0.2"
-    }
+    },
+    "domutils": "^4.1.2",
+    "css-select": "^7.0.0",
+    "parse5": "^8.1.1"
   }
 }

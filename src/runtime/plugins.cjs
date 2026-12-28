@@ -99,7 +99,13 @@ const CORE = [
  * instead of not knowing them; their code is never bundled, and haxcms-nodejs
  * refuses to turn them on (spec/14).
  */
-const LISTED_ONLY = ["maintenance-mode", "mcp", "oauth", "rsync-deploy"];
+const LISTED_ONLY = [
+  "maintenance-mode",
+  "mcp",
+  "oauth",
+  "rsync-deploy",
+  "scorm",
+];
 
 /** what each shipped plugin is told at boot, from what the tab can do */
 const SETTINGS = {
