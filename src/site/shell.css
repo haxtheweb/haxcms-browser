@@ -109,6 +109,17 @@ hax-network-bar {
   min-height: 48px;
   background: var(--bar-bg);
 }
+/* and the same height as the bar draws itself: its border, and on phones
+   (600px, the bar's own breakpoint) this app's controls on a second row */
+hax-network-bar:not(:defined) {
+  box-sizing: border-box;
+  height: 49px;
+}
+@media (max-width: 600px) {
+  hax-network-bar:not(:defined) {
+    height: 97px;
+  }
+}
 .bar-app {
   display: flex;
   align-items: center;
