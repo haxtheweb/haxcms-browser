@@ -53,8 +53,13 @@ jobs:
         # haxcms-nodejs pins its tree with yarn.lock (no package-lock.json)
         working-directory: .haxcms-nodejs
         run: yarn install --frozen-lockfile --ignore-scripts --non-interactive
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
+      - name: Audit dependencies
+        # Every dependency here is a devDependency, and the bundle is made
+        # from them, so --omit=dev would check nothing. Report only on pull
+        # requests, so a new advisory does not block unrelated work; build.yml
+        # fails on it (main and nightly).
+        run: |
+          npm audit --audit-level=high || echo "::warning title=Dependency advisories::npm audit found high or critical advisories (reported only on pull requests)."
       - name: Format check
         run: npm run format:check
       - name: Build
