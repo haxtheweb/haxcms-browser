@@ -389,7 +389,10 @@
       const site = siteSelect.value;
       let list = [];
       try {
-        const answer = await send("sitePlugins", { name: site });
+        const answer = await send("sitePlugins", {
+          name: site,
+          lang: document.documentElement.lang,
+        });
         list = (answer && answer.needsServer) || [];
       } catch (e) {
         // launching works without it
