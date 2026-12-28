@@ -22,12 +22,43 @@ const locales = path.join(site, "i18n/locales");
 const STRING = String.raw`("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')`;
 const VOID = /^(input|img|br|hr|link|meta|use|path)$/;
 
-// a JavaScript string literal's value
+// a JavaScript string literal's value: \n, \t, \uXXXX, or the character
+// after the backslash
 function valueOf(literal) {
-  const inside = literal.slice(1, -1).replace(/\\'/g, "'");
-  return JSON.parse(
-    '"' + (literal[0] === "'" ? inside.replace(/"/g, '\\"') : inside) + '"',
-  );
+  const inside = literal.slice(1, -1);
+  let value = "";
+  for (let i = 0; i < inside.length; i++) {
+    if (inside[i] !== "\\") {
+      value += inside[i];
+      continue;
+    }
+    const next = inside[++i];
+    if (next === "u") {
+      value += String.fromCharCode(parseInt(inside.slice(i + 1, i + 5), 16));
+      i += 4;
+    } else {
+      value += { n: "\n", t: "\t" }[next] || next;
+    }
+  }
+  return value;
+}
+
+// text without the parts that start and end with these
+function without(text, start, end) {
+  let kept = "";
+  let at = 0;
+  for (;;) {
+    const from = text.indexOf(start, at);
+    if (from === -1) {
+      return kept + text.slice(at);
+    }
+    kept += text.slice(at, from);
+    const to = text.indexOf(end, from + start.length);
+    if (to === -1) {
+      return kept;
+    }
+    at = to + end.length;
+  }
 }
 
 function decode(text) {
@@ -50,7 +81,7 @@ function fromCode(source) {
 // data-i18n and data-i18n-attr in a page
 function fromPage(source) {
   const found = [];
-  const html = source.replace(/<!--[\s\S]*?-->/g, "");
+  const html = without(source, "<!--", "-->");
   const open = [];
   for (const piece of html.match(/<[^>]+>|[^<]+/g) || []) {
     const top = open[open.length - 1];
@@ -104,7 +135,7 @@ export function strings() {
       continue;
     }
     if (name.endsWith(".html")) {
-      add(fromPage(source.replace(/<script>[\s\S]*?<\/script>/g, "")));
+      add(fromPage(without(source, "<script>", "</script>")));
     }
     add(fromCode(source));
     if (name === "sw.js") {
