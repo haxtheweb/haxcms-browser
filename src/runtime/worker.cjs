@@ -112,6 +112,29 @@ const publish = require("./publish.cjs");
 const { installShippedPlugins } = require("./plugins.cjs");
 const CORE_MODULES = require("./core-modules.cjs");
 const { createRemoteRoot } = require("./remote.cjs");
+const { createPluginText } = require("./plugin-text.cjs");
+const { getLanguage } = require("haxcms-nodejs/lib/languageRegistry.js");
+
+// how haxcms-nodejs reads a plugin's words. One from before it did has no such
+// file (scripts/build.mjs gives an empty one), and Launch names plugins in
+// English
+const pluginLocales = require("haxcms-nodejs/lib/plugins/pluginLocales.js");
+
+const pluginText = createPluginText({
+  fs,
+  path,
+  getLanguage,
+  // beside the Worker's own script
+  fetchJson: async (address) => {
+    const response = await globalThis.fetch(
+      new URL(address, globalThis.location.href).href,
+    );
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+    return response.json();
+  },
+});
 
 const DEFAULT_ORIGIN = "http://localhost";
 
@@ -321,7 +344,7 @@ async function llmsFullExtra(HAXCMS, name) {
 // pages with a block that needs the live site. { needsServer: [{ id, title,
 // instead, pages }] }. One that works the same anywhere, or only helps the
 // author, is not named.
-async function pluginsNeedingAServer(HAXCMS, name) {
+async function pluginsNeedingAServer(HAXCMS, name, lang) {
   const pluginSystem = require("haxcms-nodejs/lib/plugins/pluginSystem.js");
   const {
     staticPluginReport,
@@ -337,7 +360,7 @@ async function pluginsNeedingAServer(HAXCMS, name) {
     if (p.status !== "active" && p.status !== "inactive") {
       continue;
     }
-    const manifest = p.manifest || {};
+    const manifest = inLanguage(p, lang);
     const blocks = liveOnly.find((entry) => entry.id === p.id);
     if (manifest.staticFallback || blocks) {
       out.push({
@@ -349,6 +372,29 @@ async function pluginsNeedingAServer(HAXCMS, name) {
     }
   }
   return { needsServer: out };
+}
+
+// a plugin's manifest with its words in a language, where it has them
+function inLanguage(plugin, lang) {
+  const manifest = plugin.manifest || {};
+  return pluginLocales && pluginLocales.localize
+    ? pluginLocales.localize(
+        manifest,
+        "plugin",
+        pluginLocales.wordsOf(plugin.dir, lang),
+      )
+    : manifest;
+}
+
+// the site's own language goes out with it: a static copy carries its
+// plugins' words, and only what has been fetched is here to carry
+async function siteLanguage(HAXCMS, name) {
+  try {
+    const { metadata } = (await readSite(HAXCMS, name)).manifest;
+    await pluginText.load(metadata.site.settings.lang);
+  } catch {
+    // a site that says no language is in English
+  }
 }
 
 // HAXCMSSite.load reads the site as it is (HAXCMS.loadSite can upgrade an old
@@ -500,6 +546,7 @@ const handlers = {
       out[name.toLowerCase()] = String(incoming[name]);
     }
     out.host = state.origin.host;
+    await pluginText.loadFor(target);
     let payload = null;
     if (typeof body === "string") {
       payload = Buffer.from(body, "base64");
@@ -740,12 +787,13 @@ const handlers = {
     }
     return { entries };
   },
-  async sitePlugins({ name }) {
+  async sitePlugins({ name, lang }) {
     const HAXCMS = requireBooted();
     if (!publish.validSiteName(name)) {
       throw new Error("not a site name: " + String(name));
     }
-    return pluginsNeedingAServer(HAXCMS, name);
+    await pluginText.load(lang);
+    return pluginsNeedingAServer(HAXCMS, name, lang);
   },
   async siteFiles({ name }) {
     const HAXCMS = requireBooted();
@@ -756,6 +804,7 @@ const handlers = {
     if (!fs.existsSync(siteDir) || !fs.lstatSync(siteDir).isDirectory()) {
       throw new Error("no site named " + name);
     }
+    await siteLanguage(HAXCMS, name);
     const extras = await llmsFullExtra(HAXCMS, name);
     const pages = await renderedPages(HAXCMS, name);
     const files = publish.publishFiles(fs, path, siteDir, extras, pages);
@@ -784,6 +833,7 @@ const handlers = {
     if (!fs.existsSync(siteDir) || !fs.lstatSync(siteDir).isDirectory()) {
       throw new Error("no site named " + name);
     }
+    await siteLanguage(HAXCMS, name);
     const extras = await llmsFullExtra(HAXCMS, name);
     const pages = await renderedPages(HAXCMS, name);
     return publish.packSite(fs, path, siteDir, extras, pages);

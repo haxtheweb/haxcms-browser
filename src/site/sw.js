@@ -124,7 +124,9 @@ function isHostFile(pathname) {
     HOST_FILES.indexOf(rest) !== -1 ||
     rest.indexOf("public/") === 0 ||
     // Make's own words in each language (i18n.js)
-    /^i18n\/locales\/make\.[a-z]+\.json$/.test(rest)
+    /^i18n\/locales\/make\.[a-z]+\.json$/.test(rest) ||
+    // what plugins say in each language (src/runtime/plugin-text.cjs)
+    /^plugin-text\/locales\/plugins\.[a-z]+\.json$/.test(rest)
   );
 }
 

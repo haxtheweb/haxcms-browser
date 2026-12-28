@@ -25,6 +25,8 @@ let browser;
 let page;
 let carried;
 let errors;
+// what the page and the Worker asked the web server for
+const asked = [];
 
 before(async () => {
   if (!fs.existsSync(path.join(dist, "haxcms-worker.js"))) {
@@ -40,7 +42,14 @@ before(async () => {
       res.end("<!doctype html><title>haxcms-browser plugins</title>");
       return;
     }
-    const file = path.join(dist, path.basename(req.url));
+    const { pathname } = new URL(req.url, "http://localhost");
+    asked.push(pathname);
+    const file = path.join(
+      dist,
+      /^\/plugin-text\/locales\/[\w.]+$/.test(pathname)
+        ? pathname
+        : path.basename(pathname),
+    );
     if (!fs.existsSync(file)) {
       res.statusCode = 404;
       res.end();
@@ -179,6 +188,34 @@ test("every plugin this haxcms-nodejs carries is listed, off, with how it fits a
   }
 });
 
+test("plugins say what they are in the language asked for, fetched once and only then", async (t) => {
+  const packs = () => asked.filter((p) => p.startsWith("/plugin-text/"));
+  const words = path.join(dist, "plugin-text", "locales", "plugins.fr.json");
+  if (!fs.existsSync(words) || !carried.has("comments")) {
+    t.skip("this haxcms-nodejs carries no plugin text in other languages yet");
+    return;
+  }
+  const { files } = JSON.parse(fs.readFileSync(words, "utf8"));
+  const french = files["optional-plugins/comments/registries/locales/fr.json"];
+  const titleIn = async (lang, url = "/system/api/v1/plugins") =>
+    (await registry(url + lang)).find((e) => e.id === "comments").title;
+  assert.equal(await titleIn(""), "Comments");
+  assert.equal(await titleIn("?lang=en-US"), "Comments");
+  assert.equal(await titleIn("?lang=tlh"), "Comments");
+  assert.deepEqual(packs(), [], "English needs nothing");
+  assert.equal(await titleIn("?lang=fr-CA"), french["plugin.title"]);
+  assert.equal(await titleIn("?lang=fr", API), french["plugin.title"]);
+  assert.deepEqual(packs(), ["/plugin-text/locales/plugins.fr.json"]);
+  // a block's words in a language nothing asked for yet
+  const block = await request(
+    "GET",
+    `${API}/comments/assets/locales/comments-thread.de.json`,
+  );
+  // served once the plugin is on (haxcms-plugins spec/07)
+  assert.ok([200, 404].includes(block.status), String(block.status));
+  assert.equal(packs().length, 2);
+});
+
 test("each one turns on for a site, or for the system, in the Worker", async () => {
   const system = await registry("/system/api/v1/plugins");
   const waiting = here(CORE);
@@ -300,6 +337,32 @@ test("a schedule is imported, looked over, added and written to the calendar fil
   // the block's code comes with the plugin
   const block = await request("GET", `${API}/events/assets/event-schedule.js`);
   assert.equal(block.status, 200, "the block's code is served");
+});
+
+test("a site goes out with its plugins' words, and Launch names them in the reader's language", async (t) => {
+  const words = path.join(dist, "plugin-text", "locales", "plugins.es.json");
+  if (!fs.existsSync(words) || !carried.has("comments")) {
+    t.skip("this haxcms-nodejs carries no plugin text in other languages yet");
+    return;
+  }
+  const { files } = JSON.parse(fs.readFileSync(words, "utf8"));
+  const spanish = files["optional-plugins/comments/registries/locales/es.json"];
+  const { needsServer } = await send("sitePlugins", { name: SITE, lang: "es" });
+  const comments = needsServer.find((p) => p.id === "comments");
+  assert.equal(comments.title, spanish["plugin.title"]);
+  assert.equal(comments.instead, spanish["plugin.staticFallback"]);
+  const paths = await page.evaluate(
+    async (name) =>
+      (await globalThis.haxcmsWorker("siteFiles", { name })).files.map(
+        (f) => f.path,
+      ),
+    SITE,
+  );
+  const locales = "files/haxcms-managed/plugins/events/locales/event-schedule.";
+  assert.ok(paths.includes(locales + "es.json"));
+  assert.ok(
+    !paths.some((p) => p.includes(".haxProperties.") && /locales/.test(p)),
+  );
 });
 
 test("what a site has on goes with the site", async (t) => {

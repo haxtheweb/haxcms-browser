@@ -11,6 +11,9 @@
  *   haxcms-snapshot.json the static files haxcms-nodejs reads from disk at
  *                        runtime (boilerplate, coreConfig, lib data files),
  *                        loaded into the in-memory volume on boot
+ *   plugin-text/locales/plugins.<language>.json
+ *                        what the plugins say in one other language, fetched
+ *                        when it is needed (src/runtime/plugin-text.cjs)
  *   meta.json            esbuild metafile, for size reports
  *
  * Nothing in haxcms-nodejs is copied or edited: Node built-ins are swapped
@@ -20,6 +23,8 @@
  */
 import * as esbuild from "esbuild";
 import console from "node:console";
+import { Buffer } from "node:buffer";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -145,11 +150,14 @@ const haxcmsBrowserPlugin = {
     //   platform; without it the shipped plugins are not handed over
     // - plugins/staticPlugins.js (haxtheweb/issues#3513): what a static copy
     //   does with a plugin's blocks, said in the Launch dialog
+    // - plugins/pluginLocales.js (haxtheweb/issues#3522): what plugins say in
+    //   other languages; without it they are in English
     // - plugins/spec/{optional,core}-plugins/<id>/src/nodejs/index.js
     //   (haxtheweb/issues#3364): the core plugins this build ships (CORE in
     //   src/runtime/plugins.cjs), in whichever of the spec's two folders this
     //   haxcms-nodejs carries them; one it does not carry is skipped at boot
     const OPTIONAL = new Set([
+      "plugins/pluginLocales.js",
       "staticPages.js",
       "plugins/pluginSystem.js",
       "plugins/staticPlugins.js",
@@ -273,7 +281,18 @@ module.exports = d;`,
 };
 
 // The data files haxcms-nodejs reads at runtime, keyed by volume path.
-function snapshot() {
+// a plugin's words in one language: its own text, and its blocks'
+const PLUGIN_WORDS =
+  /^\/(?:registries|frontend\/dist)\/locales\/(?:[^/]+\.)?([A-Za-z-]+)\.json$/;
+const { INDEX: PLUGIN_TEXT_INDEX } = require(
+  path.join(root, "src/runtime/plugin-text.cjs"),
+);
+
+/**
+ * @param {Map} languages filled with what the plugins say in each other
+ *   language: code -> { path in the plugin spec: words }
+ */
+function snapshot(languages) {
   const out = {};
   const add = (abs) => {
     const st = fs.statSync(abs);
@@ -354,6 +373,19 @@ function snapshot() {
     if (["src", "tests", "node_modules"].includes(rel[0])) {
       return;
     }
+    // other languages are fetched when they are needed
+    const words = PLUGIN_WORDS.exec("/" + rel.join("/"));
+    if (words) {
+      if (words[1] !== "en") {
+        if (!languages.has(words[1])) {
+          languages.set(words[1], {});
+        }
+        languages.get(words[1])[
+          path.relative(spec, abs).split(path.sep).join("/")
+        ] = JSON.parse(fs.readFileSync(abs, "utf8"));
+      }
+      return;
+    }
     if (fs.statSync(abs).isDirectory()) {
       for (const name of fs.readdirSync(abs)) {
         addCore(path.join(abs, name), top);
@@ -378,6 +410,23 @@ function snapshot() {
       }
     }
   }
+  // which languages there are, each with a version for its address
+  if (languages.size) {
+    const versions = {};
+    for (const [code, files] of [...languages].sort()) {
+      versions[code] = crypto
+        .createHash("sha256")
+        .update(JSON.stringify(files))
+        .digest("hex")
+        .slice(0, 16);
+    }
+    out[PLUGIN_TEXT_INDEX] = Buffer.from(
+      JSON.stringify({
+        root: "/app/" + path.relative(SRC, spec).split(path.sep).join("/"),
+        languages: versions,
+      }),
+    ).toString("base64");
+  }
   // lib's data files: JSON and YAML, and markup it reads in whole
   // (viewTransitions.html, haxcms-nodejs#414)
   for (const name of fs.readdirSync(path.join(SRC, "lib"))) {
@@ -395,10 +444,19 @@ async function main() {
   const dist = path.join(root, "dist");
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(dist, { recursive: true });
+  const languages = new Map();
   fs.writeFileSync(
     path.join(dist, "haxcms-snapshot.json"),
-    JSON.stringify(snapshot()),
+    JSON.stringify(snapshot(languages)),
   );
+  const words = path.join(dist, "plugin-text", "locales");
+  fs.mkdirSync(words, { recursive: true });
+  for (const [code, files] of languages) {
+    fs.writeFileSync(
+      path.join(words, "plugins." + code + ".json"),
+      JSON.stringify({ files }),
+    );
+  }
   const result = await esbuild.build({
     entryPoints: [path.join(root, "src/runtime/worker.cjs")],
     outfile: path.join(dist, "haxcms-worker.js"),

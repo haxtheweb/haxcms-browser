@@ -220,6 +220,8 @@ writeDiscoveryFiles(out, siteUrl());
 for (const file of ["haxcms-worker.js", "haxcms-snapshot.json"]) {
   fs.copyFileSync(path.join(dist, file), path.join(out, file));
 }
+// what plugins say in other languages; the snapshot names each one's version
+copyDir(path.join(dist, "plugin-text"), path.join(out, "plugin-text"));
 // The Worker bundle and its snapshot are the biggest files the page loads,
 // and they only change together. index.html names this pair's version, the
 // page asks for ?v=<version>, and a host that sends caching headers
