@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remiksuj w Make"
+  },
+  "description": {
+    "message": "Znajduje witryny HAX, których licencja pozwala na remiksowanie, i wysyła kopię do Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Remiksuj w Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remiksuj w Make: tę witrynę HAX można zremiksować"
+  },
+  "offerTitle": {
+    "message": "Możesz zremiksować tę witrynę HAX"
+  },
+  "notRemixableTitle": {
+    "message": "Tej witryny HAX nie można zremiksować"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$” ma licencję $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Jeśli udostępnisz swój remiks, udostępnij go na tej samej licencji."
+  },
+  "term_non_commercial": {
+    "message": "Remiksów nie można używać komercyjnie."
+  },
+  "remixButton": {
+    "message": "Remiksuj w Make"
+  },
+  "hideOnSite": {
+    "message": "Ukryj na tej witrynie"
+  },
+  "statusPacking": {
+    "message": "Przygotowywanie witryny…"
+  },
+  "statusProgress": {
+    "message": "Przygotowywanie witryny: $DONE$ z $TOTAL$ plików",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Wysłano. Twoja kopia jest otwarta w Make, w nowej karcie."
+  },
+  "error_declined": {
+    "message": "Nie wysłano: w Make wybrano odmowę."
+  },
+  "error_popup_blocked": {
+    "message": "Nie udało się otworzyć Make w nowej karcie. Zezwól na wyskakujące okienka dla tej witryny i spróbuj ponownie."
+  },
+  "error_closed": {
+    "message": "Make zamknięto, zanim witryna została wysłana."
+  },
+  "error_timeout": {
+    "message": "Make nie odpowiedział na czas. Spróbuj ponownie."
+  },
+  "error_too_large": {
+    "message": "Ta witryna jest zbyt duża, aby wysłać ją do Make za jednym razem (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Nie udało się odczytać plików witryny."
+  },
+  "error_invalid_site": {
+    "message": "Make nie mógł odczytać plików tej witryny jako witryny HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Licencja tej witryny lub witryny, z której powstał remiks, nie pozwala na remiksowanie."
+  },
+  "error_busy": {
+    "message": "Ta witryna jest już wysyłana."
+  },
+  "error_not_remixable": {
+    "message": "Tej witryny nie można zremiksować."
+  },
+  "error_import_failed": {
+    "message": "Make nie mógł otworzyć witryny."
+  },
+  "reason_not_hax": {
+    "message": "Ta strona nie jest witryną HAX."
+  },
+  "reason_unreadable": {
+    "message": "To wygląda na witrynę HAX, ale nie można stąd odczytać jej pliku site.json."
+  },
+  "reason_no_license": {
+    "message": "Witryna nie podaje swojej licencji, więc nie jest proponowana."
+  },
+  "reason_unknown_license": {
+    "message": "HAX nie zna licencji tej witryny, więc nie jest proponowana."
+  },
+  "reason_no_derivatives": {
+    "message": "Licencja witryny nie pozwala na zmienione kopie (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Właściciel witryny zastrzega wszelkie prawa."
+  },
+  "reason_error": {
+    "message": "Coś poszło nie tak podczas sprawdzania tej strony."
+  },
+  "popupThisPage": {
+    "message": "Ta strona"
+  },
+  "popupCheck": {
+    "message": "Sprawdź tę stronę"
+  },
+  "popupLooking": {
+    "message": "Sprawdzanie…"
+  },
+  "popupNotHax": {
+    "message": "Ta strona nie jest witryną HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Otwórz stronę internetową, aby ją sprawdzić."
+  },
+  "popupNotChecked": {
+    "message": "Jeszcze nie sprawdzono."
+  },
+  "popupCantCheck": {
+    "message": "Tej strony nie można sprawdzić."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$” można zremiksować. Użyj „Remiksuj w Make” na stronie.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Ustawienia"
+  },
+  "popupAuto": {
+    "message": "Znajduj witryny HAX podczas przeglądania"
+  },
+  "popupAutoHelp": {
+    "message": "Wymaga dostępu do odwiedzanych witryn. Czyta plik site.json strony tylko wtedy, gdy strona informuje, że to HAX, i nigdzie niczego nie wysyła."
+  },
+  "popupMake": {
+    "message": "Adres Make"
+  },
+  "popupSave": {
+    "message": "Zapisz"
+  },
+  "popupMakeDefault": {
+    "message": "Używany adres: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Zapisano: witryny trafiają pod $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Użyj adresu https (lub http na tym komputerze)."
+  },
+  "popupUnhide": {
+    "message": "Pokaż propozycję ponownie na ukrytych witrynach: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Uznanie autorstwa (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Uznanie autorstwa – Na tych samych warunkach (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Uznanie autorstwa – Użycie niekomercyjne (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Uznanie autorstwa – Użycie niekomercyjne – Na tych samych warunkach (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (domena publiczna)"
+  },
+  "license_pdm": {
+    "message": "Znak domeny publicznej"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "I-remix sa Make"
+  },
+  "description": {
+    "message": "Naghahanap ng mga HAX site na pinapayagan ng lisensya ang pag-remix at nagpapadala ng kopya sa Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "I-remix sa Make"
+  },
+  "actionTitleRemixable": {
+    "message": "I-remix sa Make: maaaring i-remix ang HAX site na ito"
+  },
+  "offerTitle": {
+    "message": "Maaari mong i-remix ang HAX site na ito"
+  },
+  "notRemixableTitle": {
+    "message": "Hindi maaaring i-remix ang HAX site na ito"
+  },
+  "offerMeta": {
+    "message": "Lisensyado ang “$TITLE$” sa ilalim ng $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Kung ibabahagi mo ang iyong remix, ibahagi ito sa parehong lisensya."
+  },
+  "term_non_commercial": {
+    "message": "Hindi maaaring gamitin sa komersyo ang mga remix."
+  },
+  "remixButton": {
+    "message": "I-remix sa Make"
+  },
+  "hideOnSite": {
+    "message": "Itago sa site na ito"
+  },
+  "statusPacking": {
+    "message": "Inihahanda ang site…"
+  },
+  "statusProgress": {
+    "message": "Inihahanda ang site: $DONE$ sa $TOTAL$ file",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Naipadala. Bukas na ang kopya mo sa Make, sa bagong tab."
+  },
+  "error_declined": {
+    "message": "Hindi naipadala: tumanggi ka sa Make."
+  },
+  "error_popup_blocked": {
+    "message": "Hindi mabuksan ang Make sa bagong tab. Payagan ang mga pop-up sa site na ito at subukang muli."
+  },
+  "error_closed": {
+    "message": "Isinara ang Make bago naipadala ang site."
+  },
+  "error_timeout": {
+    "message": "Hindi sumagot ang Make sa oras. Subukang muli."
+  },
+  "error_too_large": {
+    "message": "Masyadong malaki ang site na ito para ipadala sa Make nang isang bagsakan (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Hindi mabasa ang mga file ng site."
+  },
+  "error_invalid_site": {
+    "message": "Hindi mabasa ng Make ang mga file ng site na ito bilang HAX site."
+  },
+  "error_license_forbids_remix": {
+    "message": "Hindi pinapayagan ang pag-remix ng lisensya ng site na ito, o ng pinagremixan nito."
+  },
+  "error_busy": {
+    "message": "Ipinapadala na ang site na ito."
+  },
+  "error_not_remixable": {
+    "message": "Hindi maaaring i-remix ang site na ito."
+  },
+  "error_import_failed": {
+    "message": "Hindi mabuksan ng Make ang site."
+  },
+  "reason_not_hax": {
+    "message": "Hindi HAX site ang pahinang ito."
+  },
+  "reason_unreadable": {
+    "message": "Mukhang HAX site ito, pero hindi mabasa mula rito ang site.json nito."
+  },
+  "reason_no_license": {
+    "message": "Hindi sinasabi ng site kung ano ang lisensya nito, kaya hindi ito inaalok."
+  },
+  "reason_unknown_license": {
+    "message": "Hindi kilala ng HAX ang lisensya ng site, kaya hindi ito inaalok."
+  },
+  "reason_no_derivatives": {
+    "message": "Hindi pinapayagan ng lisensya ng site ang mga binagong kopya (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Nakalaan sa may-ari ng site ang lahat ng karapatan."
+  },
+  "reason_error": {
+    "message": "May nangyaring mali sa pagsuri sa pahinang ito."
+  },
+  "popupThisPage": {
+    "message": "Ang pahinang ito"
+  },
+  "popupCheck": {
+    "message": "Suriin ang pahinang ito"
+  },
+  "popupLooking": {
+    "message": "Tinitingnan…"
+  },
+  "popupNotHax": {
+    "message": "Hindi HAX site ang pahinang ito."
+  },
+  "popupNotWebPage": {
+    "message": "Magbukas ng web page para suriin ito."
+  },
+  "popupNotChecked": {
+    "message": "Hindi pa nasusuri."
+  },
+  "popupCantCheck": {
+    "message": "Hindi masusuri ang pahinang ito."
+  },
+  "popupRemixable": {
+    "message": "Maaaring i-remix ang “$TITLE$”. Gamitin ang I-remix sa Make sa pahina.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Mga Setting"
+  },
+  "popupAuto": {
+    "message": "Maghanap ng mga HAX site habang nagba-browse ako"
+  },
+  "popupAutoHelp": {
+    "message": "Kailangan ng access sa mga site na binibisita mo. Binabasa lang nito ang site.json ng pahina kapag sinabi ng pahina na HAX ito, at wala itong ipinapadala saanman."
+  },
+  "popupMake": {
+    "message": "Address ng Make"
+  },
+  "popupSave": {
+    "message": "I-save"
+  },
+  "popupMakeDefault": {
+    "message": "Ginagamit ang $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Na-save: pupunta ang mga site sa $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Gumamit ng https address (o http sa computer na ito)."
+  },
+  "popupUnhide": {
+    "message": "Ipakita muli ang alok sa $COUNT$ nakatagong site",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Pagkilala (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Pagkilala-Pagbabahagi sa Parehong Lisensya (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Pagkilala-Di-Komersyal (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Pagkilala-Di-Komersyal-Pagbabahagi sa Parehong Lisensya (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (pampublikong domain)"
+  },
+  "license_pdm": {
+    "message": "Marka ng Pampublikong Domain"
+  }
+}

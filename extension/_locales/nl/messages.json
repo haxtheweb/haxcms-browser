@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remixen in Make"
+  },
+  "description": {
+    "message": "Vindt HAX-sites waarvan de licentie remixen toestaat en stuurt een kopie naar Make (browser.hax.cloud), waar je die kunt aanpassen."
+  },
+  "actionTitle": {
+    "message": "Remixen in Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remixen in Make: deze HAX-site kan worden geremixt"
+  },
+  "offerTitle": {
+    "message": "Je kunt deze HAX-site remixen"
+  },
+  "notRemixableTitle": {
+    "message": "Deze HAX-site kan niet worden geremixt"
+  },
+  "offerMeta": {
+    "message": "‘$TITLE$’ heeft de licentie $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Als je je remix deelt, doe dat dan onder dezelfde licentie."
+  },
+  "term_non_commercial": {
+    "message": "Remixen mogen niet commercieel worden gebruikt."
+  },
+  "remixButton": {
+    "message": "Remixen in Make"
+  },
+  "hideOnSite": {
+    "message": "Verbergen op deze site"
+  },
+  "statusPacking": {
+    "message": "De site klaarzetten…"
+  },
+  "statusProgress": {
+    "message": "De site klaarzetten: $DONE$ van $TOTAL$ bestanden",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Verzonden. Je kopie staat open in Make, in het nieuwe tabblad."
+  },
+  "error_declined": {
+    "message": "Niet verzonden: je hebt nee gezegd in Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make kon niet in een nieuw tabblad worden geopend. Sta pop-ups toe voor deze site en probeer het opnieuw."
+  },
+  "error_closed": {
+    "message": "Make is gesloten voordat de site was verzonden."
+  },
+  "error_timeout": {
+    "message": "Make antwoordde niet op tijd. Probeer het opnieuw."
+  },
+  "error_too_large": {
+    "message": "Deze site is te groot om in één keer naar Make te sturen (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "De bestanden van de site konden niet worden gelezen."
+  },
+  "error_invalid_site": {
+    "message": "Make kon de bestanden van deze site niet als HAX-site lezen."
+  },
+  "error_license_forbids_remix": {
+    "message": "De licentie van deze site, of van een site waarvan hij een remix is, staat remixen niet toe."
+  },
+  "error_busy": {
+    "message": "Deze site wordt al verzonden."
+  },
+  "error_not_remixable": {
+    "message": "Deze site kan niet worden geremixt."
+  },
+  "error_import_failed": {
+    "message": "Make kon de site niet openen."
+  },
+  "reason_not_hax": {
+    "message": "Deze pagina is geen HAX-site."
+  },
+  "reason_unreadable": {
+    "message": "Dit lijkt een HAX-site, maar de site.json kan vanaf hier niet worden gelezen."
+  },
+  "reason_no_license": {
+    "message": "De site vermeldt niet welke licentie hij heeft, dus wordt hij niet aangeboden."
+  },
+  "reason_unknown_license": {
+    "message": "HAX kent de licentie van de site niet, dus wordt hij niet aangeboden."
+  },
+  "reason_no_derivatives": {
+    "message": "De licentie van de site staat geen gewijzigde kopieën toe (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "De eigenaar van de site behoudt alle rechten voor."
+  },
+  "reason_error": {
+    "message": "Er ging iets mis bij het controleren van deze pagina."
+  },
+  "popupThisPage": {
+    "message": "Deze pagina"
+  },
+  "popupCheck": {
+    "message": "Deze pagina controleren"
+  },
+  "popupLooking": {
+    "message": "Zoeken…"
+  },
+  "popupNotHax": {
+    "message": "Deze pagina is geen HAX-site."
+  },
+  "popupNotWebPage": {
+    "message": "Open een webpagina om die te controleren."
+  },
+  "popupNotChecked": {
+    "message": "Nog niet gecontroleerd."
+  },
+  "popupCantCheck": {
+    "message": "Deze pagina kan niet worden gecontroleerd."
+  },
+  "popupRemixable": {
+    "message": "‘$TITLE$’ kan worden geremixt. Gebruik Remixen in Make op de pagina.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Instellingen"
+  },
+  "popupAuto": {
+    "message": "HAX-sites zoeken terwijl ik surf"
+  },
+  "popupAutoHelp": {
+    "message": "Heeft toegang nodig tot de sites die je bezoekt. Leest de site.json van een pagina alleen als de pagina zegt dat die van HAX is, en stuurt nergens iets naartoe."
+  },
+  "popupMake": {
+    "message": "Adres van Make"
+  },
+  "popupSave": {
+    "message": "Opslaan"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ wordt gebruikt.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Opgeslagen: sites gaan naar $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Gebruik een https-adres (of http op deze computer)."
+  },
+  "popupUnhide": {
+    "message": "Het aanbod weer tonen op $COUNT$ verborgen sites",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Naamsvermelding (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Naamsvermelding-GelijkDelen (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Naamsvermelding-NietCommercieel (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Naamsvermelding-NietCommercieel-GelijkDelen (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (publiek domein)"
+  },
+  "license_pdm": {
+    "message": "Publiekdomeinmarkering"
+  }
+}

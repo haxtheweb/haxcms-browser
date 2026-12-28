@@ -26,6 +26,8 @@
 (function () {
   "use strict";
 
+  const { t } = globalThis.HaxcmsI18n;
+
   const scope = new URL("./", globalThis.location.href).pathname;
   const base = globalThis.location.origin + scope;
   // shared with sw.js
@@ -187,7 +189,9 @@
       items = await inbox().catch(() => []);
       button.hidden = !(items.length && options.isRunning());
       button.textContent =
-        "Shared with HAX" + (items.length > 1 ? " (" + items.length + ")" : "");
+        items.length > 1
+          ? t("Shared with HAX ({count})", { count: items.length })
+          : t("Shared with HAX");
       return items;
     }
 
@@ -217,13 +221,15 @@
         }
         const label = document.createElement("label");
         label.htmlFor = "share-description-" + index;
-        label.textContent = 'Describe the image "' + file.name + '"';
+        label.textContent = t('Describe the image "{name}"', {
+          name: file.name,
+        });
         const input = document.createElement("input");
         input.type = "text";
         input.id = "share-description-" + index;
         input.dataset.file = String(index);
         input.maxLength = 300;
-        input.placeholder = "What it shows, for people who cannot see it";
+        input.placeholder = t("What it shows, for people who cannot see it");
         descriptions.append(label, input);
       });
     }
@@ -258,14 +264,16 @@
         (current.files && current.files[0]
           ? withoutExtension(current.files[0].name)
           : "") ||
-        "Shared with HAX";
+        t("Shared with HAX");
       let problem = "";
       if (!options.canSave()) {
-        problem =
-          "This window is not saving sites (HAX may be open in another window, which is the one saving). Add it from there: it will be waiting under Shared with HAX.";
+        problem = t(
+          "This window is not saving sites (HAX may be open in another window, which is the one saving). Add it from there: it will be waiting under Shared with HAX.",
+        );
       } else if (!sites.length) {
-        problem =
-          "There are no sites yet. Make one from the dashboard, then come back to this with Shared with HAX in the bar.";
+        problem = t(
+          "There are no sites yet. Make one from the dashboard, then come back to this with Shared with HAX in the bar.",
+        );
       }
       none.textContent = problem;
       none.hidden = !problem;
@@ -281,7 +289,9 @@
       const cache = await caches.open(CACHE);
       const saved = await cache.match(file.key);
       if (!saved) {
-        throw new Error('"' + file.name + '" is no longer in this browser');
+        throw new Error(
+          t('"{name}" is no longer in this browser', { name: file.name }),
+        );
       }
       const data = new FormData();
       data.append(
@@ -302,7 +312,10 @@
       const stored = answer.json && answer.json.data && answer.json.data.file;
       if (answer.status !== 200 || !stored || !stored.path) {
         throw new Error(
-          '"' + file.name + '" could not be added (' + answer.status + ")",
+          t('"{name}" could not be added ({status})', {
+            name: file.name,
+            status: answer.status,
+          }),
         );
       }
       return {
@@ -323,14 +336,14 @@
       const site = siteSelect.value;
       const title = pageInput.value.trim();
       if (!site || !title) {
-        setStatus("Pick a site and give the page a title.", "error");
+        setStatus(t("Pick a site and give the page a title."), "error");
         (site ? pageInput : siteSelect).focus();
         return;
       }
       const item = current;
       setBusy(true);
       try {
-        setStatus("Adding it to " + site + "…", "");
+        setStatus(t("Adding it to {site}…", { site }), "");
         // the same tokens the editor works with, for this site
         const tokens = await options.siteTokens(site);
         const uploaded = [];
@@ -364,7 +377,9 @@
         });
         if (created.status !== 200) {
           throw new Error(
-            "the page could not be created (" + created.status + ")",
+            t("the page could not be created ({status})", {
+              status: created.status,
+            }),
           );
         }
         await discard(item);
@@ -372,13 +387,13 @@
         dialog.close();
         const made = (created.json && created.json.data) || {};
         options.openPage(site, made.slug || "");
-        options.notify('Added "' + title + '" to ' + site + ".");
+        options.notify(t('Added "{title}" to {site}.', { title, site }));
       } catch (error) {
         console.error("[haxcms-browser] share", error);
         setStatus(
-          "That did not work: " +
-            String((error && error.message) || error) +
-            ". What you shared is still here.",
+          t("That did not work: {error}. What you shared is still here.", {
+            error: String((error && error.message) || error),
+          }),
           "error",
         );
       } finally {

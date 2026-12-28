@@ -24,6 +24,7 @@
     "build": "node scripts/build.mjs && node scripts/bundle-license-check.mjs",
     "test": "node --test --test-concurrency=1 test/*.test.mjs",
     "test:engines": "node --test --test-concurrency=1 test/engines/*.test.mjs",
+    "i18n": "node scripts/i18n.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:security": "eslint --config eslint.security.config.mjs \"api/**/*.js\" \"src/**/*.cjs\" \"src/**/*.js\" \"scripts/**/*.mjs\" \"extension/**/*.js\"",

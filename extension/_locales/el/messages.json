@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remix στο Make"
+  },
+  "description": {
+    "message": "Βρίσκει ιστότοπους HAX των οποίων η άδεια χρήσης επιτρέπει remix και στέλνει ένα αντίγραφο στο Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Remix στο Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remix στο Make: μπορείτε να κάνετε remix αυτόν τον ιστότοπο HAX"
+  },
+  "offerTitle": {
+    "message": "Μπορείτε να κάνετε remix αυτόν τον ιστότοπο HAX"
+  },
+  "notRemixableTitle": {
+    "message": "Δεν μπορεί να γίνει remix αυτού του ιστότοπου HAX"
+  },
+  "offerMeta": {
+    "message": "«$TITLE$»: άδεια χρήσης $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Αν μοιραστείτε το remix σας, μοιραστείτε το με την ίδια άδεια χρήσης."
+  },
+  "term_non_commercial": {
+    "message": "Τα remix δεν μπορούν να χρησιμοποιηθούν εμπορικά."
+  },
+  "remixButton": {
+    "message": "Remix στο Make"
+  },
+  "hideOnSite": {
+    "message": "Απόκρυψη σε αυτόν τον ιστότοπο"
+  },
+  "statusPacking": {
+    "message": "Ετοιμάζεται ο ιστότοπος…"
+  },
+  "statusProgress": {
+    "message": "Ετοιμάζεται ο ιστότοπος: $DONE$ από $TOTAL$ αρχεία",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Στάλθηκε. Το αντίγραφό σας είναι ανοιχτό στο Make, στη νέα καρτέλα."
+  },
+  "error_declined": {
+    "message": "Δεν στάλθηκε: αρνηθήκατε στο Make."
+  },
+  "error_popup_blocked": {
+    "message": "Δεν ήταν δυνατό το άνοιγμα του Make σε νέα καρτέλα. Επιτρέψτε τα αναδυόμενα παράθυρα για αυτόν τον ιστότοπο και δοκιμάστε ξανά."
+  },
+  "error_closed": {
+    "message": "Το Make έκλεισε πριν σταλεί ο ιστότοπος."
+  },
+  "error_timeout": {
+    "message": "Το Make δεν απάντησε εγκαίρως. Δοκιμάστε ξανά."
+  },
+  "error_too_large": {
+    "message": "Αυτός ο ιστότοπος είναι πολύ μεγάλος για να σταλεί στο Make με μία φορά (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Δεν ήταν δυνατή η ανάγνωση των αρχείων του ιστότοπου."
+  },
+  "error_invalid_site": {
+    "message": "Το Make δεν μπόρεσε να διαβάσει τα αρχεία αυτού του ιστότοπου ως ιστότοπο HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Η άδεια χρήσης αυτού του ιστότοπου, ή κάποιου από τον οποίο έγινε remix, δεν επιτρέπει remix."
+  },
+  "error_busy": {
+    "message": "Αυτός ο ιστότοπος αποστέλλεται ήδη."
+  },
+  "error_not_remixable": {
+    "message": "Δεν μπορεί να γίνει remix αυτού του ιστότοπου."
+  },
+  "error_import_failed": {
+    "message": "Το Make δεν μπόρεσε να ανοίξει τον ιστότοπο."
+  },
+  "reason_not_hax": {
+    "message": "Αυτή η σελίδα δεν είναι ιστότοπος HAX."
+  },
+  "reason_unreadable": {
+    "message": "Μοιάζει με ιστότοπο HAX, αλλά το site.json του δεν μπορεί να διαβαστεί από εδώ."
+  },
+  "reason_no_license": {
+    "message": "Ο ιστότοπος δεν δηλώνει τι άδεια χρήσης έχει, οπότε δεν προσφέρεται."
+  },
+  "reason_unknown_license": {
+    "message": "Το HAX δεν γνωρίζει την άδεια χρήσης του ιστότοπου, οπότε δεν προσφέρεται."
+  },
+  "reason_no_derivatives": {
+    "message": "Η άδεια χρήσης του ιστότοπου δεν επιτρέπει τροποποιημένα αντίγραφα (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Ο κάτοχος του ιστότοπου διατηρεί όλα τα δικαιώματα."
+  },
+  "reason_error": {
+    "message": "Κάτι πήγε στραβά κατά τον έλεγχο αυτής της σελίδας."
+  },
+  "popupThisPage": {
+    "message": "Αυτή η σελίδα"
+  },
+  "popupCheck": {
+    "message": "Έλεγχος αυτής της σελίδας"
+  },
+  "popupLooking": {
+    "message": "Αναζήτηση…"
+  },
+  "popupNotHax": {
+    "message": "Αυτή η σελίδα δεν είναι ιστότοπος HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Ανοίξτε μια ιστοσελίδα για να την ελέγξετε."
+  },
+  "popupNotChecked": {
+    "message": "Δεν έχει ελεγχθεί ακόμη."
+  },
+  "popupCantCheck": {
+    "message": "Αυτή η σελίδα δεν μπορεί να ελεγχθεί."
+  },
+  "popupRemixable": {
+    "message": "Μπορεί να γίνει remix: «$TITLE$». Χρησιμοποιήστε το «Remix στο Make» στη σελίδα.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Ρυθμίσεις"
+  },
+  "popupAuto": {
+    "message": "Εύρεση ιστότοπων HAX κατά την περιήγηση"
+  },
+  "popupAutoHelp": {
+    "message": "Χρειάζεται πρόσβαση στους ιστότοπους που επισκέπτεστε. Διαβάζει το site.json μιας σελίδας μόνο όταν η σελίδα δηλώνει ότι είναι HAX και δεν στέλνει τίποτα πουθενά."
+  },
+  "popupMake": {
+    "message": "Διεύθυνση του Make"
+  },
+  "popupSave": {
+    "message": "Αποθήκευση"
+  },
+  "popupMakeDefault": {
+    "message": "Χρησιμοποιείται: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Αποθηκεύτηκε: οι ιστότοποι πηγαίνουν στο $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Χρησιμοποιήστε διεύθυνση https (ή http σε αυτόν τον υπολογιστή)."
+  },
+  "popupUnhide": {
+    "message": "Εμφάνιση ξανά της προσφοράς σε $COUNT$ κρυμμένους ιστότοπους",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Αναφορά Δημιουργού (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Αναφορά Δημιουργού-Παρόμοια Διανομή (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Αναφορά Δημιουργού-Μη Εμπορική Χρήση (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Αναφορά Δημιουργού-Μη Εμπορική Χρήση-Παρόμοια Διανομή (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (κοινό κτήμα)"
+  },
+  "license_pdm": {
+    "message": "Σήμα Κοινού Κτήματος"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make에서 리믹스"
+  },
+  "description": {
+    "message": "라이선스가 리믹스를 허용하는 HAX 사이트를 찾아 Make(browser.hax.cloud)로 사본을 보내며, 그곳에서 수정할 수 있습니다."
+  },
+  "actionTitle": {
+    "message": "Make에서 리믹스"
+  },
+  "actionTitleRemixable": {
+    "message": "Make에서 리믹스: 이 HAX 사이트는 리믹스할 수 있습니다"
+  },
+  "offerTitle": {
+    "message": "이 HAX 사이트를 리믹스할 수 있습니다"
+  },
+  "notRemixableTitle": {
+    "message": "이 HAX 사이트는 리믹스할 수 없습니다"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$”의 라이선스: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "리믹스를 공유할 때는 같은 라이선스로 공유하세요."
+  },
+  "term_non_commercial": {
+    "message": "리믹스는 상업적으로 사용할 수 없습니다."
+  },
+  "remixButton": {
+    "message": "Make에서 리믹스"
+  },
+  "hideOnSite": {
+    "message": "이 사이트에서 숨기기"
+  },
+  "statusPacking": {
+    "message": "사이트 준비 중…"
+  },
+  "statusProgress": {
+    "message": "사이트 준비 중: 파일 $TOTAL$개 중 $DONE$개",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "보냈습니다. 새 탭의 Make에서 사본이 열려 있습니다."
+  },
+  "error_declined": {
+    "message": "보내지 않음: Make에서 거절했습니다."
+  },
+  "error_popup_blocked": {
+    "message": "Make를 새 탭에서 열 수 없습니다. 이 사이트의 팝업을 허용하고 다시 시도하세요."
+  },
+  "error_closed": {
+    "message": "사이트를 보내기 전에 Make가 닫혔습니다."
+  },
+  "error_timeout": {
+    "message": "Make에서 제시간에 응답하지 않았습니다. 다시 시도하세요."
+  },
+  "error_too_large": {
+    "message": "이 사이트는 너무 커서 Make에 한 번에 보낼 수 없습니다(100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "사이트 파일을 읽을 수 없습니다."
+  },
+  "error_invalid_site": {
+    "message": "Make에서 이 사이트의 파일을 HAX 사이트로 읽을 수 없습니다."
+  },
+  "error_license_forbids_remix": {
+    "message": "이 사이트의 라이선스 또는 원본 사이트의 라이선스가 리믹스를 허용하지 않습니다."
+  },
+  "error_busy": {
+    "message": "이미 이 사이트를 보내는 중입니다."
+  },
+  "error_not_remixable": {
+    "message": "이 사이트는 리믹스할 수 없습니다."
+  },
+  "error_import_failed": {
+    "message": "Make에서 사이트를 열 수 없습니다."
+  },
+  "reason_not_hax": {
+    "message": "이 페이지는 HAX 사이트가 아닙니다."
+  },
+  "reason_unreadable": {
+    "message": "HAX 사이트로 보이지만 여기서는 site.json을 읽을 수 없습니다."
+  },
+  "reason_no_license": {
+    "message": "사이트에 라이선스가 표시되어 있지 않아 제공하지 않습니다."
+  },
+  "reason_unknown_license": {
+    "message": "사이트의 라이선스가 HAX에서 아는 라이선스가 아니어서 제공하지 않습니다."
+  },
+  "reason_no_derivatives": {
+    "message": "사이트의 라이선스가 변경한 사본을 허용하지 않습니다(NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "사이트 소유자가 모든 권리를 보유합니다."
+  },
+  "reason_error": {
+    "message": "이 페이지를 확인하는 중에 문제가 발생했습니다."
+  },
+  "popupThisPage": {
+    "message": "이 페이지"
+  },
+  "popupCheck": {
+    "message": "이 페이지 확인"
+  },
+  "popupLooking": {
+    "message": "확인 중…"
+  },
+  "popupNotHax": {
+    "message": "이 페이지는 HAX 사이트가 아닙니다."
+  },
+  "popupNotWebPage": {
+    "message": "확인하려면 웹 페이지를 여세요."
+  },
+  "popupNotChecked": {
+    "message": "아직 확인하지 않았습니다."
+  },
+  "popupCantCheck": {
+    "message": "이 페이지는 확인할 수 없습니다."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$”은(는) 리믹스할 수 있습니다. 페이지의 ‘Make에서 리믹스’를 사용하세요.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "설정"
+  },
+  "popupAuto": {
+    "message": "탐색하면서 HAX 사이트 찾기"
+  },
+  "popupAutoHelp": {
+    "message": "방문하는 사이트에 대한 접근 권한이 필요합니다. 페이지가 HAX라고 밝힐 때만 해당 페이지의 site.json을 읽으며, 어디에도 아무것도 보내지 않습니다."
+  },
+  "popupMake": {
+    "message": "Make 주소"
+  },
+  "popupSave": {
+    "message": "저장"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ 사용 중.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "저장됨: 사이트는 $ADDRESS$(으)로 보냅니다.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "https 주소(또는 이 컴퓨터의 http)를 사용하세요."
+  },
+  "popupUnhide": {
+    "message": "숨긴 사이트 $COUNT$개에 제안 다시 표시",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "크리에이티브 커먼즈 저작자표시(CC BY)"
+  },
+  "license_by_sa": {
+    "message": "크리에이티브 커먼즈 저작자표시-동일조건변경허락(CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "크리에이티브 커먼즈 저작자표시-비영리(CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "크리에이티브 커먼즈 저작자표시-비영리-동일조건변경허락(CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0(퍼블릭 도메인)"
+  },
+  "license_pdm": {
+    "message": "퍼블릭 도메인 마크"
+  }
+}

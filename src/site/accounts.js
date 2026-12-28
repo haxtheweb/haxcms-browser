@@ -16,6 +16,8 @@
 (function () {
   "use strict";
 
+  const { t } = globalThis.HaxcmsI18n;
+
   const STORAGE_LABELS = {
     google: "Google Drive",
     microsoft: "OneDrive",
@@ -63,17 +65,18 @@
       const identity = auth.identity();
       signinCurrent.hidden = !identity;
       if (identity) {
-        signinCurrentText.textContent =
-          "Signed in as " +
-          (identity.name || identity.email || "you") +
-          (identity.email && identity.name ? " (" + identity.email + ")" : "") +
-          " with " +
-          auth.label(identity.provider) +
-          ".";
+        const who =
+          identity.name && identity.email
+            ? identity.name + " (" + identity.email + ")"
+            : identity.name || identity.email;
+        const service = auth.label(identity.provider);
+        signinCurrentText.textContent = who
+          ? t("Signed in as {who} with {place}.", { who, place: service })
+          : t("Signed in with {place}.", { place: service });
       }
       signinButton.textContent = identity
-        ? identity.name || identity.email || "Signed in"
-        : "Sign in";
+        ? identity.name || identity.email || t("Signed in")
+        : t("Sign in");
     }
 
     function providerButton(text, onClick) {
@@ -104,39 +107,45 @@
       signinProviders.textContent = "";
       for (const provider of providers) {
         signinProviders.append(
-          providerButton("Continue with " + provider.label, () => {
-            // straight from the click, so the popup isn't blocked
-            const signing = auth.signIn(provider.id);
-            setStatus(
-              signinStatus,
-              "Waiting for " +
-                provider.label +
-                "… finish signing in in the window that opened.",
-              "busy",
-            );
-            signing
-              .then((profile) => {
-                auth.setIdentity({
-                  provider: provider.id,
-                  name: (profile && profile.name) || "",
-                  email: (profile && profile.email) || "",
-                  image: (profile && profile.image) || "",
-                });
-                showIdentity();
-                setStatus(
-                  signinStatus,
-                  "Signed in. New sites you make will have you as their author.",
-                  "ready",
-                );
-              })
-              .catch((error) =>
-                setStatus(
-                  signinStatus,
-                  String((error && error.message) || error),
-                  "error",
+          providerButton(
+            t("Continue with {place}", { place: provider.label }),
+            () => {
+              // straight from the click, so the popup isn't blocked
+              const signing = auth.signIn(provider.id);
+              setStatus(
+                signinStatus,
+                t(
+                  "Waiting for {place}… finish signing in in the window that opened.",
+                  { place: provider.label },
                 ),
+                "busy",
               );
-          }),
+              signing
+                .then((profile) => {
+                  auth.setIdentity({
+                    provider: provider.id,
+                    name: (profile && profile.name) || "",
+                    email: (profile && profile.email) || "",
+                    image: (profile && profile.image) || "",
+                  });
+                  showIdentity();
+                  setStatus(
+                    signinStatus,
+                    t(
+                      "Signed in. New sites you make will have you as their author.",
+                    ),
+                    "ready",
+                  );
+                })
+                .catch((error) =>
+                  setStatus(
+                    signinStatus,
+                    String((error && error.message) || error),
+                    "error",
+                  ),
+                );
+            },
+          ),
         );
       }
       signinNone.hidden = providers.length > 0;
@@ -156,11 +165,15 @@
       for (const provider of providers) {
         const label = STORAGE_LABELS[provider.id];
         cloudProviders.append(
-          providerButton("Use " + label, () => {
+          providerButton(t("Use {place}", { place: label }), () => {
             const signing = auth.signedIn(provider.id)
               ? Promise.resolve()
               : auth.signIn(provider.id);
-            setStatus(cloudStatus, "Connecting to " + label + "…", "busy");
+            setStatus(
+              cloudStatus,
+              t("Connecting to {place}…", { place: label }),
+              "busy",
+            );
             signing
               .then(() =>
                 useCloud({ remote: { provider: provider.id }, label }),
@@ -168,7 +181,7 @@
               .then(() => {
                 setStatus(
                   cloudStatus,
-                  "Your sites are now saved to " + label + ".",
+                  t("Your sites are now saved to {place}.", { place: label }),
                   "ready",
                 );
               })
@@ -198,7 +211,7 @@
       } catch (e) {
         setStatus(
           cloudStatus,
-          "Enter the server's https WebDAV address.",
+          t("Enter the server's https WebDAV address."),
           "error",
         );
         webdavUrl.focus();
@@ -207,12 +220,16 @@
       if (!webdavUser.value.trim() || !webdavPassword.value) {
         setStatus(
           cloudStatus,
-          "Enter your user name and an app password.",
+          t("Enter your user name and an app password."),
           "error",
         );
         return;
       }
-      setStatus(cloudStatus, "Connecting to " + host + "…", "busy");
+      setStatus(
+        cloudStatus,
+        t("Connecting to {place}…", { place: host }),
+        "busy",
+      );
       useCloud({
         remote: {
           provider: "webdav",
@@ -228,7 +245,7 @@
           webdavPassword.value = "";
           setStatus(
             cloudStatus,
-            "Your sites are now saved to " + host + ".",
+            t("Your sites are now saved to {place}.", { place: host }),
             "ready",
           );
         })
@@ -253,7 +270,7 @@
         auth.setIdentity(null);
       }
       showIdentity();
-      setStatus(signinStatus, "Signed out.", "");
+      setStatus(signinStatus, t("Signed out."), "");
     });
     signinClose.addEventListener("click", () => signinDialog.close());
     signinDialog.addEventListener("close", () => signinButton.focus());

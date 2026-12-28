@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remixovať v Make"
+  },
+  "description": {
+    "message": "Vyhľadá weby HAX, ktorých licencia povoľuje remixovanie, a pošle kópiu do Make (browser.hax.cloud), kde ju môžete upraviť."
+  },
+  "actionTitle": {
+    "message": "Remixovať v Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remixovať v Make: tento web HAX možno remixovať"
+  },
+  "offerTitle": {
+    "message": "Tento web HAX môžete remixovať"
+  },
+  "notRemixableTitle": {
+    "message": "Tento web HAX nemožno remixovať"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$“ má licenciu $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Ak svoj remix zdieľate, zdieľajte ho pod rovnakou licenciou."
+  },
+  "term_non_commercial": {
+    "message": "Remixy sa nesmú používať komerčne."
+  },
+  "remixButton": {
+    "message": "Remixovať v Make"
+  },
+  "hideOnSite": {
+    "message": "Skryť na tomto webe"
+  },
+  "statusPacking": {
+    "message": "Web sa pripravuje…"
+  },
+  "statusProgress": {
+    "message": "Web sa pripravuje: $DONE$ z $TOTAL$ súborov",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Odoslané. Vaša kópia je otvorená v Make na novej karte."
+  },
+  "error_declined": {
+    "message": "Neodoslané: v Make ste to odmietli."
+  },
+  "error_popup_blocked": {
+    "message": "Make sa nemohol otvoriť na novej karte. Povoľte pre tento web vyskakovacie okná a skúste to znova."
+  },
+  "error_closed": {
+    "message": "Make sa zavrel skôr, než sa web odoslal."
+  },
+  "error_timeout": {
+    "message": "Make neodpovedal včas. Skúste to znova."
+  },
+  "error_too_large": {
+    "message": "Tento web je priveľký na odoslanie do Make naraz (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Súbory webu sa nepodarilo prečítať."
+  },
+  "error_invalid_site": {
+    "message": "Make nedokázal prečítať súbory tohto webu ako web HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Licencia tohto webu alebo webu, z ktorého bol remixovaný, nepovoľuje remixovanie."
+  },
+  "error_busy": {
+    "message": "Tento web sa už odosiela."
+  },
+  "error_not_remixable": {
+    "message": "Tento web nemožno remixovať."
+  },
+  "error_import_failed": {
+    "message": "Make nemohol otvoriť web."
+  },
+  "reason_not_hax": {
+    "message": "Táto stránka nie je web HAX."
+  },
+  "reason_unreadable": {
+    "message": "Vyzerá to na web HAX, ale jeho site.json sa odtiaľto nedá prečítať."
+  },
+  "reason_no_license": {
+    "message": "Web neuvádza, akú má licenciu, preto sa neponúka."
+  },
+  "reason_unknown_license": {
+    "message": "HAX nepozná licenciu tohto webu, preto sa neponúka."
+  },
+  "reason_no_derivatives": {
+    "message": "Licencia webu nepovoľuje upravené kópie (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Vlastník webu si vyhradzuje všetky práva."
+  },
+  "reason_error": {
+    "message": "Pri kontrole tejto stránky sa niečo pokazilo."
+  },
+  "popupThisPage": {
+    "message": "Táto stránka"
+  },
+  "popupCheck": {
+    "message": "Skontrolovať túto stránku"
+  },
+  "popupLooking": {
+    "message": "Hľadá sa…"
+  },
+  "popupNotHax": {
+    "message": "Táto stránka nie je web HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Otvorte webovú stránku, ktorú chcete skontrolovať."
+  },
+  "popupNotChecked": {
+    "message": "Zatiaľ neskontrolované."
+  },
+  "popupCantCheck": {
+    "message": "Túto stránku nemožno skontrolovať."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$“ možno remixovať. Na stránke použite Remixovať v Make.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Nastavenia"
+  },
+  "popupAuto": {
+    "message": "Vyhľadávať weby HAX počas prehliadania"
+  },
+  "popupAutoHelp": {
+    "message": "Potrebuje prístup k webom, ktoré navštevujete. Súbor site.json stránky číta, len keď stránka uvádza, že je HAX, a nikam nič neposiela."
+  },
+  "popupMake": {
+    "message": "Adresa Make"
+  },
+  "popupSave": {
+    "message": "Uložiť"
+  },
+  "popupMakeDefault": {
+    "message": "Používa sa $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Uložené: weby sa posielajú na $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Použite adresu https (alebo http v tomto počítači)."
+  },
+  "popupUnhide": {
+    "message": "Znova zobrazovať ponuku na skrytých weboch ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Uvedenie autora (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Uvedenie autora-Rovnaké šírenie (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Uvedenie autora-Nekomerčné použitie (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Uvedenie autora-Nekomerčné použitie-Rovnaké šírenie (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (voľné dielo)"
+  },
+  "license_pdm": {
+    "message": "Označenie Public Domain Mark"
+  }
+}

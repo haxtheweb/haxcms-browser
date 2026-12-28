@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Ремікс у Make"
+  },
+  "description": {
+    "message": "Знаходить сайти HAX, ліцензія яких дозволяє ремікс, і надсилає копію в Make (browser.hax.cloud), де її можна змінити."
+  },
+  "actionTitle": {
+    "message": "Ремікс у Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Ремікс у Make: для цього сайту HAX можна зробити ремікс"
+  },
+  "offerTitle": {
+    "message": "Ви можете зробити ремікс цього сайту HAX"
+  },
+  "notRemixableTitle": {
+    "message": "Для цього сайту HAX не можна зробити ремікс"
+  },
+  "offerMeta": {
+    "message": "Ліцензія «$TITLE$»: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Якщо ділитеся своїм реміксом, поширюйте його за тією самою ліцензією."
+  },
+  "term_non_commercial": {
+    "message": "Ремікси не можна використовувати в комерційних цілях."
+  },
+  "remixButton": {
+    "message": "Ремікс у Make"
+  },
+  "hideOnSite": {
+    "message": "Сховати на цьому сайті"
+  },
+  "statusPacking": {
+    "message": "Готуємо сайт…"
+  },
+  "statusProgress": {
+    "message": "Готуємо сайт: $DONE$ з $TOTAL$ файлів",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Надіслано. Ваша копія відкрита в Make, у новій вкладці."
+  },
+  "error_declined": {
+    "message": "Не надіслано: ви відповіли «ні» в Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make не вдалося відкрити в новій вкладці. Дозвольте спливні вікна для цього сайту та спробуйте ще раз."
+  },
+  "error_closed": {
+    "message": "Make закрили раніше, ніж сайт було надіслано."
+  },
+  "error_timeout": {
+    "message": "Make не відповів вчасно. Спробуйте ще раз."
+  },
+  "error_too_large": {
+    "message": "Цей сайт завеликий, щоб надіслати його в Make за один раз (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Не вдалося прочитати файли сайту."
+  },
+  "error_invalid_site": {
+    "message": "Make не зміг прочитати файли цього сайту як сайт HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Ліцензія цього сайту або того, з якого зроблено ремікс, не дозволяє ремікс."
+  },
+  "error_busy": {
+    "message": "Цей сайт уже надсилається."
+  },
+  "error_not_remixable": {
+    "message": "Для цього сайту не можна зробити ремікс."
+  },
+  "error_import_failed": {
+    "message": "Make не вдалося відкрити сайт."
+  },
+  "reason_not_hax": {
+    "message": "Ця сторінка не є сайтом HAX."
+  },
+  "reason_unreadable": {
+    "message": "Це схоже на сайт HAX, але його site.json звідси прочитати не можна."
+  },
+  "reason_no_license": {
+    "message": "Сайт не вказує свою ліцензію, тому його не пропонуємо."
+  },
+  "reason_unknown_license": {
+    "message": "Ліцензія сайту невідома HAX, тому його не пропонуємо."
+  },
+  "reason_no_derivatives": {
+    "message": "Ліцензія сайту не дозволяє змінених копій (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Власник сайту залишає за собою всі права."
+  },
+  "reason_error": {
+    "message": "Під час перевірки цієї сторінки щось пішло не так."
+  },
+  "popupThisPage": {
+    "message": "Ця сторінка"
+  },
+  "popupCheck": {
+    "message": "Перевірити цю сторінку"
+  },
+  "popupLooking": {
+    "message": "Шукаємо…"
+  },
+  "popupNotHax": {
+    "message": "Ця сторінка не є сайтом HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Відкрийте вебсторінку, щоб перевірити її."
+  },
+  "popupNotChecked": {
+    "message": "Ще не перевірено."
+  },
+  "popupCantCheck": {
+    "message": "Цю сторінку не можна перевірити."
+  },
+  "popupRemixable": {
+    "message": "Для «$TITLE$» можна зробити ремікс. Скористайтеся кнопкою «Ремікс у Make» на сторінці.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Налаштування"
+  },
+  "popupAuto": {
+    "message": "Шукати сайти HAX під час перегляду"
+  },
+  "popupAutoHelp": {
+    "message": "Потрібен доступ до сайтів, які ви відвідуєте. Читається лише site.json сторінки, яка повідомляє, що це HAX, і нікуди нічого не надсилається."
+  },
+  "popupMake": {
+    "message": "Адреса Make"
+  },
+  "popupSave": {
+    "message": "Зберегти"
+  },
+  "popupMakeDefault": {
+    "message": "Використовується $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Збережено: сайти надсилатимуться на $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Використовуйте https-адресу (або http на цьому комп’ютері)."
+  },
+  "popupUnhide": {
+    "message": "Знову показувати пропозицію на прихованих сайтах: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons «Із зазначенням авторства» (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons «Із зазначенням авторства — Поширення на тих самих умовах» (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons «Із зазначенням авторства — Некомерційна» (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons «Із зазначенням авторства — Некомерційна — Поширення на тих самих умовах» (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (суспільне надбання)"
+  },
+  "license_pdm": {
+    "message": "Позначка суспільного надбання"
+  }
+}

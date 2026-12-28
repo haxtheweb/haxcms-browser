@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "በMake ውስጥ እንደገና ቀላቅል"
+  },
+  "description": {
+    "message": "ፈቃዳቸው እንደገና መቀላቀልን የሚፈቅድ የHAX ድረ-ገጾችን አግኝቶ ቅጂ ወደ Make (browser.hax.cloud) ይልካል፣ እዚያም መቀየር ይችላሉ።"
+  },
+  "actionTitle": {
+    "message": "በMake ውስጥ እንደገና ቀላቅል"
+  },
+  "actionTitleRemixable": {
+    "message": "በMake ውስጥ እንደገና ቀላቅል፦ ይህ የHAX ድረ-ገጽ እንደገና ሊቀላቀል ይችላል"
+  },
+  "offerTitle": {
+    "message": "ይህን የHAX ድረ-ገጽ እንደገና መቀላቀል ይችላሉ"
+  },
+  "notRemixableTitle": {
+    "message": "ይህ የHAX ድረ-ገጽ እንደገና ሊቀላቀል አይችልም"
+  },
+  "offerMeta": {
+    "message": "«$TITLE$» ፈቃዱ $LICENSE$ ነው።",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "እንደገና የቀላቀሉትን ካጋሩ በተመሳሳይ ፈቃድ ያጋሩት።"
+  },
+  "term_non_commercial": {
+    "message": "እንደገና የተቀላቀሉ ሥራዎች ለንግድ ሊውሉ አይችሉም።"
+  },
+  "remixButton": {
+    "message": "በMake ውስጥ እንደገና ቀላቅል"
+  },
+  "hideOnSite": {
+    "message": "በዚህ ድረ-ገጽ ደብቅ"
+  },
+  "statusPacking": {
+    "message": "ድረ-ገጹን በማዘጋጀት ላይ…"
+  },
+  "statusProgress": {
+    "message": "ድረ-ገጹን በማዘጋጀት ላይ፦ $DONE$ ከ$TOTAL$ ፋይሎች",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "ተልኳል። ቅጂዎ በMake ውስጥ በአዲሱ ትር ተከፍቷል።"
+  },
+  "error_declined": {
+    "message": "አልተላከም፦ በMake ውስጥ እምቢ ብለዋል።"
+  },
+  "error_popup_blocked": {
+    "message": "Make በአዲስ ትር መከፈት አልቻለም። ለዚህ ድረ-ገጽ ብቅ-ባይ መስኮቶችን ፍቀድና እንደገና ይሞክሩ።"
+  },
+  "error_closed": {
+    "message": "ድረ-ገጹ ከመላኩ በፊት Make ተዘግቷል።"
+  },
+  "error_timeout": {
+    "message": "Make በጊዜ አልመለሰም። እንደገና ይሞክሩ።"
+  },
+  "error_too_large": {
+    "message": "ይህ ድረ-ገጽ በአንድ ጊዜ ወደ Make ለመላክ በጣም ትልቅ ነው (100 MB)።"
+  },
+  "error_not_a_zip": {
+    "message": "የድረ-ገጹን ፋይሎች ማንበብ አልተቻለም።"
+  },
+  "error_invalid_site": {
+    "message": "Make የዚህን ድረ-ገጽ ፋይሎች እንደ HAX ድረ-ገጽ ማንበብ አልቻለም።"
+  },
+  "error_license_forbids_remix": {
+    "message": "የዚህ ድረ-ገጽ ፈቃድ፣ ወይም የተቀላቀለበት ድረ-ገጽ ፈቃድ፣ እንደገና መቀላቀልን አይፈቅድም።"
+  },
+  "error_busy": {
+    "message": "ይህ ድረ-ገጽ አስቀድሞ እየተላከ ነው።"
+  },
+  "error_not_remixable": {
+    "message": "ይህ ድረ-ገጽ እንደገና ሊቀላቀል አይችልም።"
+  },
+  "error_import_failed": {
+    "message": "Make ድረ-ገጹን መክፈት አልቻለም።"
+  },
+  "reason_not_hax": {
+    "message": "ይህ ገጽ የHAX ድረ-ገጽ አይደለም።"
+  },
+  "reason_unreadable": {
+    "message": "ይህ የHAX ድረ-ገጽ ይመስላል፣ ግን site.json ፋይሉ ከዚህ ሊነበብ አይችልም።"
+  },
+  "reason_no_license": {
+    "message": "ድረ-ገጹ ምን ፈቃድ እንዳለው ስለማይገልጽ አይቀርብም።"
+  },
+  "reason_unknown_license": {
+    "message": "የድረ-ገጹ ፈቃድ HAX የሚያውቀው ስላልሆነ አይቀርብም።"
+  },
+  "reason_no_derivatives": {
+    "message": "የድረ-ገጹ ፈቃድ የተቀየሩ ቅጂዎችን አይፈቅድም (NoDerivatives)።"
+  },
+  "reason_all_rights_reserved": {
+    "message": "የድረ-ገጹ ባለቤት ሁሉንም መብቶች አስጠብቋል።"
+  },
+  "reason_error": {
+    "message": "ይህ ገጽ ሲፈተሽ የሆነ ችግር ተፈጥሯል።"
+  },
+  "popupThisPage": {
+    "message": "ይህ ገጽ"
+  },
+  "popupCheck": {
+    "message": "ይህን ገጽ ፈትሽ"
+  },
+  "popupLooking": {
+    "message": "በመፈለግ ላይ…"
+  },
+  "popupNotHax": {
+    "message": "ይህ ገጽ የHAX ድረ-ገጽ አይደለም።"
+  },
+  "popupNotWebPage": {
+    "message": "ለመፈተሽ የድር ገጽ ይክፈቱ።"
+  },
+  "popupNotChecked": {
+    "message": "እስካሁን አልተፈተሸም።"
+  },
+  "popupCantCheck": {
+    "message": "ይህ ገጽ ሊፈተሽ አይችልም።"
+  },
+  "popupRemixable": {
+    "message": "«$TITLE$» እንደገና ሊቀላቀል ይችላል። በገጹ ላይ «በMake ውስጥ እንደገና ቀላቅል»ን ይጠቀሙ።",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "ቅንብሮች"
+  },
+  "popupAuto": {
+    "message": "ሳስስ የHAX ድረ-ገጾችን ፈልግ"
+  },
+  "popupAutoHelp": {
+    "message": "የሚጎበኟቸውን ድረ-ገጾች የመድረስ ፈቃድ ያስፈልገዋል። የገጽን site.json የሚያነበው ገጹ HAX ነኝ ሲል ብቻ ነው፣ ወደ የትም ምንም አይልክም።"
+  },
+  "popupMake": {
+    "message": "የMake አድራሻ"
+  },
+  "popupSave": {
+    "message": "አስቀምጥ"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ በመጠቀም ላይ።",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "ተቀምጧል፦ ድረ-ገጾች ወደ $ADDRESS$ ይሄዳሉ።",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "የhttps አድራሻ ይጠቀሙ (ወይም በዚህ ኮምፒውተር ላይ http)።"
+  },
+  "popupUnhide": {
+    "message": "በ$COUNT$ የተደበቁ ድረ-ገጾች ላይ ግብዣውን እንደገና አሳይ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons ዕውቅና መስጠት (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons ዕውቅና መስጠት-በተመሳሳይ ማጋራት (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons ዕውቅና መስጠት-ንግድ ላልሆነ (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons ዕውቅና መስጠት-ንግድ ላልሆነ-በተመሳሳይ ማጋራት (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (የሕዝብ ንብረት)"
+  },
+  "license_pdm": {
+    "message": "የሕዝብ ንብረት ምልክት"
+  }
+}

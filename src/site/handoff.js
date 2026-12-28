@@ -61,6 +61,8 @@
 (function () {
   "use strict";
 
+  const { t, nodes } = globalThis.HaxcmsI18n;
+
   const PROTOCOL = "hax-handoff";
   const VERSION = 1;
   const FORMAT = "haxcms-zip";
@@ -260,13 +262,17 @@
     }
     const last = entries[entries.length - 1];
     const credit = document.createElement("p");
-    credit.append("Made by " + text(last.author.name, 200) + ", licensed ");
     const license = document.createElement("a");
     license.href = webAddress(last.license.url);
     license.rel = "license noopener noreferrer";
     license.target = "_blank";
     license.textContent = text(String(last.license.id), 64);
-    credit.append(license, ".");
+    credit.append(
+      ...nodes("Made by {name}, licensed {license}.", {
+        name: text(last.author.name, 200),
+        license,
+      }),
+    );
     box.append(credit);
     if (
       entries.some(
@@ -276,8 +282,9 @@
     ) {
       const note = document.createElement("p");
       note.className = "publish-help";
-      note.textContent =
-        "This is ShareAlike: if you share your remix, share it under the same license and keep the credit to who made it.";
+      note.textContent = t(
+        "This is ShareAlike: if you share your remix, share it under the same license and keep the credit to who made it.",
+      );
       box.append(note);
     }
     box.hidden = false;
@@ -413,8 +420,12 @@
     name.textContent = info.kit ? info.kit + " Kit" : info.name;
     const by = document.createElement("p");
     by.className = "kit-by";
-    by.textContent =
-      "From " + info.name + (info.owner ? ", made by " + info.owner : "");
+    by.textContent = info.owner
+      ? t("From {place}, made by {owner}", {
+          place: info.name,
+          owner: info.owner,
+        })
+      : t("From {place}", { place: info.name });
     titles.append(name, by);
     head.append(titles);
     box.append(head);
@@ -428,21 +439,25 @@
       const chips = document.createElement("p");
       chips.className = "wp-chips";
       if (info.can.buildsInBrowser) {
-        chips.append(cards.chip("browser", "Built in your browser"));
+        chips.append(cards.chip("browser", t("Built in your browser")));
       }
       if (info.can.choices) {
-        chips.append(cards.chip("question", "Asked you questions"));
+        chips.append(cards.chip("question", t("Asked you questions")));
       }
       if (info.can.customCode) {
-        chips.append(cards.chip("code", "Carries its own code"));
+        chips.append(cards.chip("code", t("Carries its own code")));
       }
       if (info.can.plugins) {
-        chips.append(cards.chip("plug", "Turns on plugins"));
+        chips.append(cards.chip("plug", t("Turns on plugins")));
       }
       chips.append(
         info.certifiedBy
-          ? cards.chip("shield", "Certified by " + info.certifiedBy, "wp-trust")
-          : cards.chip("alert", "Not certified", "wp-trust wp-untrusted"),
+          ? cards.chip(
+              "shield",
+              t("Certified by {list}", { list: info.certifiedBy }),
+              "wp-trust",
+            )
+          : cards.chip("alert", t("Not certified"), "wp-trust wp-untrusted"),
       );
       box.append(chips);
     }
@@ -451,22 +466,24 @@
       // plugins Make ships can turn on, and the person is told about any
       // that can't once the site is made
       const set = pluginChecks(
-        "Turn on these plugins for the site",
+        t("Turn on these plugins for the site"),
         info.plugins,
       );
       const help = document.createElement("p");
       help.className = "publish-help";
       help.setAttribute("role", "status");
-      help.textContent =
-        "Make turns on the ones it has. Any it can't are listed after the site opens.";
+      help.textContent = t(
+        "Make turns on the ones it has. Any it can't are listed after the site opens.",
+      );
       set.append(help);
       box.append(set);
     }
     if (info.can.customCode) {
       const note = document.createElement("p");
       note.className = "publish-help";
-      note.textContent =
-        "This site comes with its own code (a custom theme), which runs when the site is shown.";
+      note.textContent = t(
+        "This site comes with its own code (a custom theme), which runs when the site is shown.",
+      );
       box.append(note);
     }
     box.hidden = false;
@@ -574,7 +591,7 @@
         if (state === "waiting-offer" || state === "waiting-payload") {
           finish({ ok: false, error: "timeout" });
           options.notify(
-            "The site that was being sent did not arrive in time.",
+            t("The site that was being sent did not arrive in time."),
           );
         }
       }, WAIT_MS);
@@ -594,15 +611,17 @@
     function ask() {
       const sender = new URL(origin).host;
       from.textContent = sender;
-      title.textContent = offer.title || "Untitled site";
+      title.textContent = offer.title || t("Untitled site");
       details.textContent =
         (offer.generator.name
-          ? "It says it comes from " + offer.generator.name + ". "
+          ? t("It says it comes from {name}.", {
+              name: offer.generator.name,
+            }) + " "
           : "") +
-        "Size: " +
-        size(offer.size) +
-        ". It becomes a new site here, in this browser; nothing is sent " +
-        "anywhere else.";
+        t(
+          "Size: {size}. It becomes a new site here, in this browser; nothing is sent anywhere else.",
+          { size: size(offer.size) },
+        );
       status.textContent = "";
       state = "asking";
       clearTimeout(timer);
@@ -642,20 +661,20 @@
         if (offer.size === 0 || offer.size > MAX_BYTES) {
           finish({ ok: false, error: "too-large" });
           options.notify(
-            "A site was offered from " +
-              new URL(origin).host +
-              ", but it is larger than " +
-              size(MAX_BYTES) +
-              ". Download it there and upload it here instead.",
+            t(
+              "A site was offered from {place}, but it is larger than {size}. Download it there and upload it here instead.",
+              { place: new URL(origin).host, size: size(MAX_BYTES) },
+            ),
           );
           return;
         }
         if (offer.lineage && offer.lineage.refused) {
           finish({ ok: false, error: "license-forbids-remix" });
           options.notify(
-            "A site was offered from " +
-              new URL(origin).host +
-              ", but its license does not allow remixing it, so it was not opened.",
+            t(
+              "A site was offered from {place}, but its license does not allow remixing it, so it was not opened.",
+              { place: new URL(origin).host },
+            ),
           );
           return;
         }
@@ -700,16 +719,19 @@
       }
       if (blob.size > offer.size || blob.size > MAX_BYTES) {
         finish({ ok: false, error: "too-large" });
-        options.notify("The site that arrived was larger than offered.");
+        options.notify(t("The site that arrived was larger than offered."));
         return;
       }
-      options.notify("Opening the site from " + new URL(origin).host + "...");
+      options.notify(
+        t("Opening the site from {place}...", { place: new URL(origin).host }),
+      );
       await running;
       if (!options.canSave()) {
         finish({ ok: false, error: "import-failed" });
         options.notify(
-          "HAX is open in another tab, which saves your sites. Close it and " +
-            "send the site again.",
+          t(
+            "HAX is open in another tab, which saves your sites. Close it and send the site again.",
+          ),
         );
         return;
       }
@@ -731,10 +753,10 @@
         console.warn("[haxcms-browser] handoff", error);
         finish({ ok: false, error: error.handoff || "import-failed" });
         options.notify(
-          "The site from " +
-            new URL(origin).host +
-            " could not be opened: " +
-            String((error && error.message) || error),
+          t("The site from {place} could not be opened: {error}", {
+            place: new URL(origin).host,
+            error: String((error && error.message) || error),
+          }),
         );
       }
     }
@@ -773,22 +795,26 @@
         const label = check.closest("label");
         const server =
           entry && entry.targets && entry.targets.server === "full"
-            ? " It works fully on a hosted HAXcms server."
+            ? " " + t("It works fully on a hosted HAXcms server.")
             : "";
         let why = "";
         let note = "";
         if (!entry) {
-          why = "Make doesn't have it, so it can't be turned on here.";
+          why = t("Make doesn't have it, so it can't be turned on here.");
         } else if (reasons(entry.unfit)) {
           why =
-            "Can't be turned on here. " + reasons(entry.unfit) + "." + server;
+            t("Can't be turned on here. {reasons}.", {
+              reasons: reasons(entry.unfit),
+            }) + server;
         } else if (
           Array.isArray(entry.enableScopes) &&
           !entry.enableScopes.includes("site")
         ) {
-          why = "It isn't turned on site by site.";
+          why = t("It isn't turned on site by site.");
         } else if (reasons(entry.limited)) {
-          note = "Limited here. " + reasons(entry.limited) + "." + server;
+          note =
+            t("Limited here. {reasons}.", { reasons: reasons(entry.limited) }) +
+            server;
         }
         if (entry && text(entry.title, 100)) {
           label.querySelector("span").textContent = text(entry.title, 100);
@@ -826,10 +852,12 @@
       const count = set.querySelectorAll('input[name="kit-plugin"]').length;
       set.querySelector('[role="status"]').textContent =
         stopped === 0
-          ? "Make turns these on once the site is made."
+          ? t("Make turns these on once the site is made.")
           : stopped === count
-            ? "None of these can be turned on here. The site is made without them."
-            : "Make turns on the checked ones once the site is made.";
+            ? t(
+                "None of these can be turned on here. The site is made without them.",
+              )
+            : t("Make turns on the checked ones once the site is made.");
     }
 
     // The plugins a site had on where it came from (its own list, which the
@@ -848,11 +876,11 @@
       }
       const registry = await pluginRegistry();
       pluginsBox.textContent = "";
-      pluginsBox.append(pluginChecks("Turn on for this site", wanted));
+      pluginsBox.append(pluginChecks(t("Turn on for this site"), wanted));
       const stopped = registry ? explainPlugins(pluginsBox, registry) : 0;
       const all = stopped === wanted.length;
       pluginsOn.hidden = all;
-      pluginsSkip.textContent = all ? "Open the site" : "Not now";
+      pluginsSkip.textContent = all ? t("Open the site") : t("Not now");
       pluginsDialog.showModal();
       (all ? pluginsSkip : pluginsOn).focus();
       return new Promise((resolve) => {
@@ -921,7 +949,7 @@
             (item) => item && typeof item === "object" && item.id === id,
           );
           if (!entry) {
-            problems.push(id + " (Make doesn't have it)");
+            problems.push(t("{id} (Make doesn't have it)", { id }));
             continue;
           }
           const enabled = await options.request({
@@ -941,19 +969,23 @@
                 : typeof body.message === "string"
                   ? body.message
                   : "";
-            const why = text(message, 160) || "it could not be turned on";
+            const why = text(message, 160) || t("it could not be turned on");
             problems.push(id + " (" + why + ")");
           }
         }
       } catch (error) {
         console.warn("[haxcms-browser] handoff plugins", error);
-        problems.push(ids.join(", ") + " (Make could not reach the site)");
+        problems.push(
+          t("{plugins} (Make could not reach the site)", {
+            plugins: ids.join(", "),
+          }),
+        );
       }
       if (problems.length > 0) {
         options.notify(
-          "The site is open, but these plugins are not on: " +
-            problems.join("; ") +
-            ".",
+          t("The site is open, but these plugins are not on: {plugins}.", {
+            plugins: problems.join("; "),
+          }),
         );
       }
       return problems;
@@ -984,7 +1016,7 @@
       const read = imported.json && imported.json.data;
       if (imported.status !== 200 || !read || !Array.isArray(read.items)) {
         const error = new Error(
-          (read && read.error) || "HAXcms could not read the site",
+          (read && read.error) || t("HAXcms could not read the site"),
         );
         error.handoff = importError(imported.json);
         throw error;
@@ -1041,7 +1073,9 @@
       const made = /\/_sites\/([^/]+)\/?$/.exec(address);
       if (created.status !== 200 || !made) {
         throw new Error(
-          "HAXcms could not make the site (" + created.status + ")",
+          t("HAXcms could not make the site ({status})", {
+            status: created.status,
+          }),
         );
       }
       return { name: decodeURIComponent(made[1]), plugins: read.plugins };
@@ -1083,12 +1117,16 @@
        */
       importZip(blob, title) {
         if (!(blob instanceof Blob) || blob.size > MAX_BYTES) {
-          return Promise.reject(new Error("That site is too large to open."));
+          return Promise.reject(
+            new Error(t("That site is too large to open.")),
+          );
         }
         if (!options.canSave()) {
           return Promise.reject(
             new Error(
-              "HAX is open in another tab, which saves your sites. Close it and try again.",
+              t(
+                "HAX is open in another tab, which saves your sites. Close it and try again.",
+              ),
             ),
           );
         }
@@ -1122,8 +1160,9 @@
         opener = globalThis.opener || null;
         if (!opener) {
           options.notify(
-            "This link is for a site sent from another tab. Use the Open in " +
-              "HAX button where the site was made.",
+            t(
+              "This link is for a site sent from another tab. Use the Open in HAX button where the site was made.",
+            ),
           );
           return false;
         }

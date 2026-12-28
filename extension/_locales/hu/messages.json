@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Újrakeverés a Make-ben"
+  },
+  "description": {
+    "message": "Megkeresi azokat a HAX-webhelyeket, amelyek licence engedi az újrakeverést, és elküld egy példányt a Make-be (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Újrakeverés a Make-ben"
+  },
+  "actionTitleRemixable": {
+    "message": "Újrakeverés a Make-ben: ez a HAX-webhely újrakeverhető"
+  },
+  "offerTitle": {
+    "message": "Ezt a HAX-webhelyet újrakeverheti"
+  },
+  "notRemixableTitle": {
+    "message": "Ez a HAX-webhely nem keverhető újra"
+  },
+  "offerMeta": {
+    "message": "A(z) „$TITLE$” licence: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Ha megosztja a saját újrakeverését, ugyanazon licenc alatt tegye."
+  },
+  "term_non_commercial": {
+    "message": "Az újrakeverések nem használhatók kereskedelmi célra."
+  },
+  "remixButton": {
+    "message": "Újrakeverés a Make-ben"
+  },
+  "hideOnSite": {
+    "message": "Elrejtés ezen a webhelyen"
+  },
+  "statusPacking": {
+    "message": "A webhely előkészítése…"
+  },
+  "statusProgress": {
+    "message": "A webhely előkészítése: $DONE$/$TOTAL$ fájl",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Elküldve. A példánya megnyílt a Make-ben, az új lapon."
+  },
+  "error_declined": {
+    "message": "Nem lett elküldve: a Make-ben nemet mondott."
+  },
+  "error_popup_blocked": {
+    "message": "A Make nem tudott új lapon megnyílni. Engedélyezze az előugró ablakokat ezen a webhelyen, és próbálja újra."
+  },
+  "error_closed": {
+    "message": "A Make-et bezárták, mielőtt a webhely elküldésre került volna."
+  },
+  "error_timeout": {
+    "message": "A Make nem válaszolt időben. Próbálja újra."
+  },
+  "error_too_large": {
+    "message": "Ez a webhely túl nagy ahhoz, hogy egyszerre elküldhető legyen a Make-nek (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "A webhely fájljait nem sikerült beolvasni."
+  },
+  "error_invalid_site": {
+    "message": "A Make nem tudta HAX-webhelyként beolvasni a webhely fájljait."
+  },
+  "error_license_forbids_remix": {
+    "message": "E webhely licence, vagy annak a licence, amelyből újrakeverték, nem engedi az újrakeverést."
+  },
+  "error_busy": {
+    "message": "Ez a webhely már küldés alatt van."
+  },
+  "error_not_remixable": {
+    "message": "Ez a webhely nem keverhető újra."
+  },
+  "error_import_failed": {
+    "message": "A Make nem tudta megnyitni a webhelyet."
+  },
+  "reason_not_hax": {
+    "message": "Ez az oldal nem HAX-webhely."
+  },
+  "reason_unreadable": {
+    "message": "Ez HAX-webhelynek tűnik, de a site.json fájlja innen nem olvasható."
+  },
+  "reason_no_license": {
+    "message": "A webhely nem adja meg a licencét, ezért nem kínáljuk fel."
+  },
+  "reason_unknown_license": {
+    "message": "A webhely licencét a HAX nem ismeri, ezért nem kínáljuk fel."
+  },
+  "reason_no_derivatives": {
+    "message": "A webhely licence nem engedi a módosított példányokat (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "A webhely tulajdonosa minden jogot fenntart."
+  },
+  "reason_error": {
+    "message": "Hiba történt az oldal ellenőrzése közben."
+  },
+  "popupThisPage": {
+    "message": "Ez az oldal"
+  },
+  "popupCheck": {
+    "message": "Az oldal ellenőrzése"
+  },
+  "popupLooking": {
+    "message": "Keresés…"
+  },
+  "popupNotHax": {
+    "message": "Ez az oldal nem HAX-webhely."
+  },
+  "popupNotWebPage": {
+    "message": "Nyisson meg egy weboldalt az ellenőrzéshez."
+  },
+  "popupNotChecked": {
+    "message": "Még nincs ellenőrizve."
+  },
+  "popupCantCheck": {
+    "message": "Ez az oldal nem ellenőrizhető."
+  },
+  "popupRemixable": {
+    "message": "A(z) „$TITLE$” újrakeverhető. Használja az oldalon az Újrakeverés a Make-ben lehetőséget.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Beállítások"
+  },
+  "popupAuto": {
+    "message": "HAX-webhelyek keresése böngészés közben"
+  },
+  "popupAutoHelp": {
+    "message": "Hozzáférés kell a felkeresett webhelyekhez. Csak akkor olvassa be egy oldal site.json fájlját, ha az oldal HAX-nak mondja magát, és semmit sem küld sehová."
+  },
+  "popupMake": {
+    "message": "A Make címe"
+  },
+  "popupSave": {
+    "message": "Mentés"
+  },
+  "popupMakeDefault": {
+    "message": "Használatban: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Mentve: a webhelyek ide kerülnek: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Használjon https címet (vagy http címet ezen a számítógépen)."
+  },
+  "popupUnhide": {
+    "message": "Az ajánlat újbóli megjelenítése $COUNT$ elrejtett webhelyen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Nevezd meg! (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Nevezd meg! – Így add tovább! (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Nevezd meg! – Ne add el! (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Nevezd meg! – Ne add el! – Így add tovább! (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (közkincs)"
+  },
+  "license_pdm": {
+    "message": "Közkincs jelölés"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "รีมิกซ์ใน Make"
+  },
+  "description": {
+    "message": "ค้นหาเว็บไซต์ HAX ที่สัญญาอนุญาตให้รีมิกซ์ได้ แล้วส่งสำเนาไปยัง Make (browser.hax.cloud) ซึ่งคุณแก้ไขได้"
+  },
+  "actionTitle": {
+    "message": "รีมิกซ์ใน Make"
+  },
+  "actionTitleRemixable": {
+    "message": "รีมิกซ์ใน Make: เว็บไซต์ HAX นี้รีมิกซ์ได้"
+  },
+  "offerTitle": {
+    "message": "คุณรีมิกซ์เว็บไซต์ HAX นี้ได้"
+  },
+  "notRemixableTitle": {
+    "message": "รีมิกซ์เว็บไซต์ HAX นี้ไม่ได้"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” ใช้สัญญาอนุญาต $LICENSE$",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "หากคุณแชร์งานรีมิกซ์ ให้แชร์ภายใต้สัญญาอนุญาตเดียวกัน"
+  },
+  "term_non_commercial": {
+    "message": "ห้ามใช้งานรีมิกซ์ในเชิงพาณิชย์"
+  },
+  "remixButton": {
+    "message": "รีมิกซ์ใน Make"
+  },
+  "hideOnSite": {
+    "message": "ซ่อนบนเว็บไซต์นี้"
+  },
+  "statusPacking": {
+    "message": "กำลังเตรียมเว็บไซต์…"
+  },
+  "statusProgress": {
+    "message": "กำลังเตรียมเว็บไซต์: $DONE$ จาก $TOTAL$ ไฟล์",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "ส่งแล้ว สำเนาของคุณเปิดอยู่ใน Make ในแท็บใหม่"
+  },
+  "error_declined": {
+    "message": "ไม่ได้ส่ง: คุณตอบปฏิเสธใน Make"
+  },
+  "error_popup_blocked": {
+    "message": "เปิด Make ในแท็บใหม่ไม่ได้ อนุญาตป๊อปอัปสำหรับเว็บไซต์นี้แล้วลองอีกครั้ง"
+  },
+  "error_closed": {
+    "message": "Make ถูกปิดก่อนที่จะส่งเว็บไซต์"
+  },
+  "error_timeout": {
+    "message": "Make ไม่ตอบกลับทันเวลา ลองอีกครั้ง"
+  },
+  "error_too_large": {
+    "message": "เว็บไซต์นี้ใหญ่เกินกว่าจะส่งไปยัง Make ในครั้งเดียว (100 MB)"
+  },
+  "error_not_a_zip": {
+    "message": "อ่านไฟล์ของเว็บไซต์ไม่ได้"
+  },
+  "error_invalid_site": {
+    "message": "Make อ่านไฟล์ของเว็บไซต์นี้เป็นเว็บไซต์ HAX ไม่ได้"
+  },
+  "error_license_forbids_remix": {
+    "message": "สัญญาอนุญาตของเว็บไซต์นี้ หรือของเว็บไซต์ต้นทางที่ถูกรีมิกซ์มา ไม่อนุญาตให้รีมิกซ์"
+  },
+  "error_busy": {
+    "message": "กำลังส่งเว็บไซต์นี้อยู่แล้ว"
+  },
+  "error_not_remixable": {
+    "message": "รีมิกซ์เว็บไซต์นี้ไม่ได้"
+  },
+  "error_import_failed": {
+    "message": "Make เปิดเว็บไซต์ไม่ได้"
+  },
+  "reason_not_hax": {
+    "message": "หน้านี้ไม่ใช่เว็บไซต์ HAX"
+  },
+  "reason_unreadable": {
+    "message": "ดูเหมือนเป็นเว็บไซต์ HAX แต่อ่าน site.json จากที่นี่ไม่ได้"
+  },
+  "reason_no_license": {
+    "message": "เว็บไซต์ไม่ได้ระบุสัญญาอนุญาต จึงไม่เสนอให้รีมิกซ์"
+  },
+  "reason_unknown_license": {
+    "message": "HAX ไม่รู้จักสัญญาอนุญาตของเว็บไซต์นี้ จึงไม่เสนอให้รีมิกซ์"
+  },
+  "reason_no_derivatives": {
+    "message": "สัญญาอนุญาตของเว็บไซต์ไม่ให้ทำสำเนาดัดแปลง (NoDerivatives)"
+  },
+  "reason_all_rights_reserved": {
+    "message": "เจ้าของเว็บไซต์สงวนลิขสิทธิ์ทั้งหมด"
+  },
+  "reason_error": {
+    "message": "เกิดข้อผิดพลาดขณะตรวจสอบหน้านี้"
+  },
+  "popupThisPage": {
+    "message": "หน้านี้"
+  },
+  "popupCheck": {
+    "message": "ตรวจสอบหน้านี้"
+  },
+  "popupLooking": {
+    "message": "กำลังดู…"
+  },
+  "popupNotHax": {
+    "message": "หน้านี้ไม่ใช่เว็บไซต์ HAX"
+  },
+  "popupNotWebPage": {
+    "message": "เปิดหน้าเว็บเพื่อตรวจสอบ"
+  },
+  "popupNotChecked": {
+    "message": "ยังไม่ได้ตรวจสอบ"
+  },
+  "popupCantCheck": {
+    "message": "ตรวจสอบหน้านี้ไม่ได้"
+  },
+  "popupRemixable": {
+    "message": "รีมิกซ์ “$TITLE$” ได้ ใช้รีมิกซ์ใน Make บนหน้านั้น",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "การตั้งค่า"
+  },
+  "popupAuto": {
+    "message": "ค้นหาเว็บไซต์ HAX ขณะที่ฉันท่องเว็บ"
+  },
+  "popupAutoHelp": {
+    "message": "ต้องมีสิทธิ์เข้าถึงเว็บไซต์ที่คุณเข้าชม จะอ่าน site.json ของหน้าเฉพาะเมื่อหน้านั้นระบุว่าเป็น HAX และไม่ส่งข้อมูลใดไปที่ใด"
+  },
+  "popupMake": {
+    "message": "ที่อยู่ Make"
+  },
+  "popupSave": {
+    "message": "บันทึก"
+  },
+  "popupMakeDefault": {
+    "message": "กำลังใช้ $ADDRESS$",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "บันทึกแล้ว: เว็บไซต์จะส่งไปที่ $ADDRESS$",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "ใช้ที่อยู่ https (หรือ http บนคอมพิวเตอร์เครื่องนี้)"
+  },
+  "popupUnhide": {
+    "message": "แสดงข้อเสนออีกครั้งบนเว็บไซต์ที่ซ่อนไว้ $COUNT$ ไซต์",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "ครีเอทีฟคอมมอนส์ แสดงที่มา (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "ครีเอทีฟคอมมอนส์ แสดงที่มา-อนุญาตแบบเดียวกัน (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "ครีเอทีฟคอมมอนส์ แสดงที่มา-ไม่ใช้เพื่อการค้า (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "ครีเอทีฟคอมมอนส์ แสดงที่มา-ไม่ใช้เพื่อการค้า-อนุญาตแบบเดียวกัน (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (สาธารณสมบัติ)"
+  },
+  "license_pdm": {
+    "message": "เครื่องหมายสาธารณสมบัติ"
+  }
+}

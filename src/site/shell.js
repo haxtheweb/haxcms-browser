@@ -40,6 +40,8 @@
 (function () {
   "use strict";
 
+  const { t } = globalThis.HaxcmsI18n;
+
   const statusText = document.getElementById("status");
   const dot = document.getElementById("dot");
   const note = document.getElementById("note");
@@ -77,7 +79,8 @@
   });
   let pendingReplay = replayer.take();
 
-  const RUNNING = "HAXcms is running in your browser";
+  // asked for each time, because translations arrive after this file runs
+  const runningText = () => t("HAXcms is running in your browser");
   // The version of the Worker bundle and its snapshot this page was built
   // with (scripts/build-site.mjs). Asking for them at ?v=<version> lets the
   // browser keep them cached until a build changes them (haxtheweb/issues#3452).
@@ -88,7 +91,7 @@
   const runtimeQuery = /^[0-9a-f]{16}$/.test(runtimeVersion)
     ? "?v=" + runtimeVersion
     : "";
-  const NOT_SAVED = "Not saved: your last change did not reach storage";
+  const notSaved = () => t("Not saved: your last change did not reach storage");
   const BROWSER_STORE = "haxcms-sites";
   const BROWSER_LOCK = "haxcms-browser:browser-storage";
   // the cloud storage last used (no secrets): { provider, label, webdav: { url, username } }
@@ -174,7 +177,7 @@
     publisher.show(false);
     accounts.show(false);
     sharer.hide();
-    setStatus("HAXcms could not start", "error");
+    setStatus(t("HAXcms could not start"), "error");
     hideLoading();
     frame.hidden = true;
     message.hidden = false;
@@ -221,7 +224,7 @@
     toastOnDismiss = options.onDismiss || null;
     toastAction.hidden = !options.action;
     toastAction.textContent = options.action || "";
-    toastDismiss.textContent = options.dismiss || "Not now";
+    toastDismiss.textContent = options.dismiss || t("Not now");
     // shown first, then filled, so screen readers announce the text
     toastBox.hidden = false;
     toastText.textContent = options.text;
@@ -251,25 +254,25 @@
 
   // what the runtime could not load, as the features people know
   const FEATURES = {
-    "git-interface": "revisions (git history)",
+    "git-interface": () => t("revisions (git history)"),
     // PDF export falls back to the browser's print dialog instead
     // (haxtheweb/issues#3389)
-    "puppeteer-core": "PDFs made on a server (use Save as PDF when printing)",
+    "puppeteer-core": () =>
+      t("PDFs made on a server (use Save as PDF when printing)"),
   };
   // works only part of the way here: the browser makes these requests, and
   // only sites that allow requests from other websites answer them
   // (src/runtime/shims/outbound.cjs, haxtheweb/issues#3389)
-  const LIMITED =
-    "Anything fetched from a web address (importing a site from its " +
-    "address, adding a file from a link, video details, link checks) " +
-    "only works for sites that allow requests from other websites. " +
-    "Otherwise, download the file and upload it.";
+  const limited = () =>
+    t(
+      "Anything fetched from a web address (importing a site from its address, adding a file from a link, video details, link checks) only works for sites that allow requests from other websites. Otherwise, download the file and upload it.",
+    );
 
   function unavailableFeatures(names) {
     const features = (names || [])
       .filter((name) => Object.prototype.hasOwnProperty.call(FEATURES, name))
-      .map((name) => FEATURES[name]);
-    return features.length ? features.join(", ") : "nothing";
+      .map((name) => FEATURES[name]());
+    return features.length ? features.join(", ") : t("nothing");
   }
 
   function showDetailsPanel(open) {
@@ -291,33 +294,33 @@
 
   function storageSentence() {
     if (storage.kind === "folder") {
-      return (
-        'Saving to the folder "' +
-        storage.handle.name +
-        '" on this computer. Nothing is sent to a server.'
+      return t(
+        'Saving to the folder "{folder}" on this computer. Nothing is sent to a server.',
+        { folder: storage.handle.name },
       );
     }
     if (storage.kind === "cloud") {
-      return (
-        "Saving to " +
-        storage.label +
-        (storage.remote.provider === "webdav"
-          ? "."
-          : ', in a "HAXcms sites" folder there.')
-      );
+      return storage.remote.provider === "webdav"
+        ? t("Saving to {place}.", { place: storage.label })
+        : t('Saving to {place}, in a "HAXcms sites" folder there.', {
+            place: storage.label,
+          });
     }
     if (storage.kind === "browser") {
-      return (
-        "Saved in this browser, on this computer. Browsers can clear this storage when space runs low: " +
-        (canPickFolder
-          ? "save to a folder or the cloud to keep your sites."
-          : "save to the cloud to keep your sites.")
-      );
+      return canPickFolder
+        ? t(
+            "Saved in this browser, on this computer. Browsers can clear this storage when space runs low: save to a folder or the cloud to keep your sites.",
+          )
+        : t(
+            "Saved in this browser, on this computer. Browsers can clear this storage when space runs low: save to the cloud to keep your sites.",
+          );
     }
-    return (
-      "Not being saved: " +
-      (storage.reason || "this browser has no storage this page can use") +
-      ". Sites made here are gone when you reload or close this tab."
+    return t(
+      "Not being saved: {reason}. Sites made here are gone when you reload or close this tab.",
+      {
+        reason:
+          storage.reason || t("this browser has no storage this page can use"),
+      },
     );
   }
 
@@ -330,9 +333,9 @@
       return { label: storage.label, icon: "cloud" };
     }
     if (storage.kind === "browser") {
-      return { label: "This browser", icon: "browser" };
+      return { label: t("This browser"), icon: "browser" };
     }
-    return { label: "Not saved", icon: "memory" };
+    return { label: t("Not saved"), icon: "memory" };
   }
 
   function showStorage() {
@@ -348,22 +351,28 @@
     detailsButton.dataset.where = place.icon;
     folderButton.hidden = !canPickFolder;
     folderButton.textContent =
-      storage.kind === "folder" ? "Change folder" : "Save to a folder";
+      storage.kind === "folder" ? t("Change folder") : t("Save to a folder");
     browserButton.hidden =
       storage.kind !== "folder" && storage.kind !== "cloud";
     browserButton.textContent =
       storage.kind === "cloud"
-        ? "Stop using " + storage.label
-        : "Stop using the folder";
+        ? t("Stop using {place}", { place: storage.label })
+        : t("Stop using the folder");
     cloudButton.textContent =
-      storage.kind === "cloud" ? "Change cloud storage" : "Save to the cloud";
+      storage.kind === "cloud"
+        ? t("Change cloud storage")
+        : t("Save to the cloud");
     if (rememberedCloud && storage.kind !== "cloud") {
       reopenButton.hidden = false;
-      reopenButton.textContent = "Reconnect " + rememberedCloud.label;
+      reopenButton.textContent = t("Reconnect {place}", {
+        place: rememberedCloud.label,
+      });
     } else {
       reopenButton.hidden = !(remembered && storage.kind !== "folder");
       if (remembered) {
-        reopenButton.textContent = 'Reopen folder "' + remembered.name + '"';
+        reopenButton.textContent = t('Reopen folder "{folder}"', {
+          folder: remembered.name,
+        });
       }
     }
   }
@@ -441,10 +450,13 @@
     await forgetFolder();
     remembered = null;
     if (inspected.entries === 0 && running) {
-      setStatus("Saving your sites to " + choice.label + "…", "");
+      setStatus(
+        t("Saving your sites to {place}…", { place: choice.label }),
+        "",
+      );
       await send("useStorage", { remote: choice.remote });
       storage = chosen;
-      setStatus(RUNNING, "ready");
+      setStatus(runningText(), "ready");
       showStorage();
       showDetails();
       return;
@@ -545,15 +557,16 @@
       return {
         kind: "memory",
         handle: null,
-        reason: "this browser has no storage this page can use",
+        reason: t("this browser has no storage this page can use"),
       };
     }
     if (!(await holdBrowserLock())) {
       return {
         kind: "memory",
         handle: null,
-        reason:
+        reason: t(
           "HAXcms is already open in another tab, which is the one saving",
+        ),
         elsewhere: true,
       };
     }
@@ -571,7 +584,7 @@
       return {
         kind: "memory",
         handle: null,
-        reason: "this browser would not open its storage for this page",
+        reason: t("this browser would not open its storage for this page"),
       };
     }
   }
@@ -644,23 +657,25 @@
 
   async function useFolder(handle) {
     if ((await permission(handle, true)) !== "granted") {
-      notify("HAXcms was not given permission to save to that folder.");
+      notify(t("HAXcms was not given permission to save to that folder."));
       return;
     }
     const contents = await inspectFolder(handle);
     if (contents === "site") {
       notify(
-        'The folder "' +
-          handle.name +
-          '" is a single HAX site. Pick the folder it sits in, so HAXcms can keep each site in its own folder there.',
+        t(
+          'The folder "{folder}" is a single HAX site. Pick the folder it sits in, so HAXcms can keep each site in its own folder there.',
+          { folder: handle.name },
+        ),
       );
       return;
     }
     if (contents === "other") {
       notify(
-        'The folder "' +
-          handle.name +
-          '" has other things in it. Pick an empty folder, or one that only holds HAX sites.',
+        t(
+          'The folder "{folder}" has other things in it. Pick an empty folder, or one that only holds HAX sites.',
+          { folder: handle.name },
+        ),
       );
       return;
     }
@@ -680,10 +695,10 @@
     rememberedCloud = null;
     if (contents === "empty" && running) {
       // keep working: the sites open now are written into the new folder
-      setStatus("Saving your sites to the folder…", "");
+      setStatus(t("Saving your sites to the folder…"), "");
       await send("useStorage", { handle });
       storage = { kind: "folder", handle, reason: "" };
-      setStatus(RUNNING, "ready");
+      setStatus(runningText(), "ready");
       showStorage();
       showDetails();
       return;
@@ -701,7 +716,7 @@
   // starts again from it.
   async function moveSitesInto(handle) {
     const previous = storage;
-    setStatus("Moving your sites into the folder…", "");
+    setStatus(t("Moving your sites into the folder…"), "");
     const { clashes } = await send("beginMerge", { handle });
     const clones = [];
     try {
@@ -722,7 +737,10 @@
             : "";
         if (answer.status !== 200 || !made) {
           throw new Error(
-            'HAXcms could not copy "' + name + '" (' + answer.status + ")",
+            t('HAXcms could not copy "{name}" ({status})', {
+              name,
+              status: answer.status,
+            }),
           );
         }
         clones.push({ from: name, to: made });
@@ -732,10 +750,11 @@
         cancel: true,
         clones: clones.map((clone) => clone.to),
       }).catch(() => {});
-      setStatus(RUNNING, "ready");
+      setStatus(runningText(), "ready");
       notify(
-        "Your sites were not moved into the folder. " +
-          String((error && error.message) || error),
+        t("Your sites were not moved into the folder. {error}", {
+          error: String((error && error.message) || error),
+        }),
       );
       return;
     }
@@ -745,9 +764,10 @@
       // this browser's storage is as it was: start again from it
       await restart(previous);
       notify(
-        "Your sites could not all be written into the folder, so HAXcms is " +
-          "still saving them in this browser. " +
-          String((error && error.message) || error),
+        t(
+          "Your sites could not all be written into the folder, so HAXcms is still saving them in this browser. {error}",
+          { error: String((error && error.message) || error) },
+        ),
       );
       return;
     }
@@ -756,7 +776,7 @@
     saveCloudChoice(null);
     rememberedCloud = null;
     storage = { kind: "folder", handle, reason: "" };
-    setStatus(RUNNING, "ready");
+    setStatus(runningText(), "ready");
     showStorage();
     showDetails();
     if (frame.getAttribute("src") && frame.contentWindow) {
@@ -765,15 +785,18 @@
     }
     notify(
       clones.length
-        ? "Your sites are in the folder now. The folder already had a site " +
-            "with the same name as " +
-            clones
-              .map(
-                (clone) => '"' + clone.from + '" (saved as "' + clone.to + '")',
-              )
-              .join(", ") +
-            "."
-        : "Your sites are in the folder now.",
+        ? t(
+            "Your sites are in the folder now. The folder already had a site with the same name as {sites}.",
+            {
+              sites: clones
+                .map(
+                  (clone) =>
+                    '"' + clone.from + '" (saved as "' + clone.to + '")',
+                )
+                .join(", "),
+            },
+          )
+        : t("Your sites are in the folder now."),
     );
   }
 
@@ -783,7 +806,11 @@
       .then(useFolder)
       .catch((error) => {
         if (!error || error.name !== "AbortError") {
-          notify("That folder could not be opened. " + String(error));
+          notify(
+            t("That folder could not be opened. {error}", {
+              error: String(error),
+            }),
+          );
         }
       });
   });
@@ -806,16 +833,18 @@
         )
         .catch((error) =>
           notify(
-            "Could not reconnect " +
-              choice.label +
-              ". " +
-              String((error && error.message) || error),
+            t("Could not reconnect {place}. {error}", {
+              place: choice.label,
+              error: String((error && error.message) || error),
+            }),
           ),
         );
       return;
     }
     useFolder(remembered).catch((error) =>
-      notify("That folder could not be opened. " + String(error)),
+      notify(
+        t("That folder could not be opened. {error}", { error: String(error) }),
+      ),
     );
   });
   browserButton.addEventListener("click", () => {
@@ -827,7 +856,7 @@
         return browserStorage();
       })
       .then(restart)
-      .catch((error) => fail("HAXcms could not start", error));
+      .catch((error) => fail(t("HAXcms could not start"), error));
   });
 
   // --- the Worker that runs haxcms-nodejs ------------------------------
@@ -838,7 +867,7 @@
   function send(type, args, transfer) {
     return new Promise((resolve, reject) => {
       if (!worker) {
-        reject(new Error("HAXcms is restarting"));
+        reject(new Error(t("HAXcms is restarting")));
         return;
       }
       const id = ++nextId;
@@ -867,7 +896,7 @@
       }
     };
     worker.onerror = (event) => {
-      fail("The HAXcms runtime stopped", event.message);
+      fail(t("The HAXcms runtime stopped"), event.message);
     };
   }
 
@@ -877,7 +906,7 @@
       worker = null;
     }
     for (const waiting of pending.values()) {
-      waiting.reject(new Error("HAXcms is restarting"));
+      waiting.reject(new Error(t("HAXcms is restarting")));
     }
     pending.clear();
   }
@@ -1161,13 +1190,13 @@
           // HAXcms shows its own error; the bar says why, until a later
           // change is saved
           saveProblem = true;
-          setStatus(NOT_SAVED, "error");
+          setStatus(notSaved(), "error");
         } else if (
           saveProblem &&
           !/^(GET|HEAD|OPTIONS)$/.test(request.method)
         ) {
           saveProblem = false;
-          setStatus(RUNNING, "ready");
+          setStatus(runningText(), "ready");
         }
         return response;
       },
@@ -1230,7 +1259,7 @@
         };
       }
     }
-    throw new Error("HAXcms did not open the site for writing");
+    throw new Error(t("HAXcms did not open the site for writing"));
   }
 
   // the headers HAXcms wants on a request that is not for one site (making a
@@ -1294,7 +1323,9 @@
   async function loadJson(url, cache) {
     const response = await fetch(url, { cache: cache || "no-cache" });
     if (!response.ok) {
-      throw new Error(url + " answered " + response.status);
+      throw new Error(
+        t("{url} answered {status}", { url, status: response.status }),
+      );
     }
     return response.json();
   }
@@ -1316,36 +1347,42 @@
     };
     if (lastBoot) {
       add(
-        "Running",
-        "haxcms-nodejs in this browser tab (" +
-          lastBoot.mode +
-          " mode), started in " +
-          lastBoot.seconds +
-          " s",
+        t("Running"),
+        t(
+          "haxcms-nodejs in this browser tab ({mode} mode), started in {seconds} s",
+          { mode: lastBoot.mode, seconds: lastBoot.seconds },
+        ),
       );
     }
     add(
-      "Saving to",
+      t("Saving to"),
       storage.kind === "folder"
-        ? 'The folder "' +
-            storage.handle.name +
-            '" on this computer. Each site is its own folder in it.'
+        ? t(
+            'The folder "{folder}" on this computer. Each site is its own folder in it.',
+            { folder: storage.handle.name },
+          )
         : storage.kind === "cloud"
-          ? storage.label +
-            (storage.remote.provider === "webdav"
-              ? ", at " + storage.remote.webdav.url
-              : ', in the "HAXcms sites" folder HAXcms made there') +
-            ". Each site is its own folder in it."
+          ? storage.remote.provider === "webdav"
+            ? t("{place}, at {url}. Each site is its own folder in it.", {
+                place: storage.label,
+                url: storage.remote.webdav.url,
+              })
+            : t(
+                '{place}, in the "HAXcms sites" folder HAXcms made there. Each site is its own folder in it.',
+                { place: storage.label },
+              )
           : storage.kind === "browser"
-            ? "This browser's storage for this page. Clearing site data for this page removes it."
-            : "Nowhere: " + storage.reason,
+            ? t(
+                "This browser's storage for this page. Clearing site data for this page removes it.",
+              )
+            : t("Nowhere: {reason}", { reason: storage.reason }),
     );
     if (lastBoot) {
-      add("Not available here", unavailableFeatures(lastBoot.unavailable));
-      add("Limited here", LIMITED);
+      add(t("Not available here"), unavailableFeatures(lastBoot.unavailable));
+      add(t("Limited here"), limited());
     }
     add(
-      "Build",
+      t("Build"),
       "haxcms-browser " +
         (version.haxcmsBrowser || "local") +
         ", haxcms-nodejs " +
@@ -1397,7 +1434,11 @@
     try {
       const opened = await replayer.open(replay);
       notify(
-        ["Goggles replay: a scratch site in this tab only. Nothing is saved."]
+        [
+          t(
+            "Goggles replay: a scratch site in this tab only. Nothing is saved.",
+          ),
+        ]
           .concat(opened.notes)
           .join(" "),
       );
@@ -1413,8 +1454,9 @@
     } catch (error) {
       console.warn("[haxcms-browser] replay", error);
       notify(
-        "The goggles replay could not be opened: " +
-          String((error && error.message) || error),
+        t("The goggles replay could not be opened: {error}", {
+          error: String((error && error.message) || error),
+        }),
       );
       return mount;
     }
@@ -1491,7 +1533,7 @@
   async function boot(chosen) {
     const began = performance.now();
     storage = chosen;
-    showLoading("Downloading HAXcms and starting it in this tab…");
+    showLoading(t("Downloading HAXcms and starting it in this tab…"));
     // the first start made the Worker as the page loaded (see start)
     if (!worker) {
       startWorker();
@@ -1515,11 +1557,13 @@
             : null,
     });
     // one local user, so sign in for them: HAXcms then opens signed in
-    showLoading("Signing you in…");
+    showLoading(t("Signing you in…"));
     const signedIn = await send("signIn", {});
     if (signedIn.status !== 200) {
       throw new Error(
-        "could not sign in the local user (" + signedIn.status + ")",
+        t("could not sign in the local user ({status})", {
+          status: signedIn.status,
+        }),
       );
     }
     rememberSignIn(signedIn);
@@ -1539,7 +1583,7 @@
     // a create link opens once, on the first start that can take it
     const link = pendingCreate;
     pendingCreate = null;
-    showLoading("Opening the HAX dashboard…");
+    showLoading(t("Opening the HAX dashboard…"));
     let address = await dashboardAddress(link);
     const replay = pendingReplay;
     pendingReplay = null;
@@ -1585,7 +1629,7 @@
     accounts.show(false);
     sharer.hide();
     saveProblem = false;
-    showLoading("Starting HAXcms in your browser…");
+    showLoading(t("Starting HAXcms in your browser…"));
     await emptyFrame();
     stopWorker();
     cookies.clear();
@@ -1594,15 +1638,18 @@
   }
 
   async function start() {
+    await globalThis.HaxcmsI18n.ready;
     if (!("serviceWorker" in navigator) || !globalThis.Worker) {
       fail(
-        "This browser can't run HAXcms in a tab",
-        "It needs service workers and web workers. Private windows in some browsers turn service workers off.",
+        t("This browser can't run HAXcms in a tab"),
+        t(
+          "It needs service workers and web workers. Private windows in some browsers turn service workers off.",
+        ),
       );
       return;
     }
     navigator.serviceWorker.addEventListener("message", onServiceWorkerMessage);
-    showLoading("Getting things ready…");
+    showLoading(t("Getting things ready…"));
     // Make the Worker now, so its script (the biggest file here) downloads
     // and compiles while the service worker, the snapshot and the storage
     // choice are settled; boot is sent to it once they are
@@ -1612,7 +1659,7 @@
       if (running) {
         hideLoading();
         setStatus(
-          saveProblem ? NOT_SAVED : RUNNING,
+          saveProblem ? notSaved() : runningText(),
           saveProblem ? "error" : "ready",
         );
       }
@@ -1628,7 +1675,7 @@
         ? Promise.resolve({
             kind: "memory",
             handle: null,
-            reason: "this is a goggles replay",
+            reason: t("this is a goggles replay"),
           })
         : chooseStorage(),
     ]);
@@ -1645,9 +1692,13 @@
         rememberedCloud = loadCloudChoice();
         await restart(await browserStorage());
         notify(
-          loaded[3].label +
-            " could not be opened, so HAXcms started from this browser's storage. " +
-            String((error && error.message) || error),
+          t(
+            "{place} could not be opened, so HAXcms started from this browser's storage. {error}",
+            {
+              place: loaded[3].label,
+              error: String((error && error.message) || error),
+            },
+          ),
         );
         return;
       }
@@ -1660,7 +1711,9 @@
       remembered = null;
       await restart(await browserStorage());
       notify(
-        "The folder used last time could not be opened, so HAXcms started from this browser's storage.",
+        t(
+          "The folder used last time could not be opened, so HAXcms started from this browser's storage.",
+        ),
       );
     }
   }
@@ -1682,9 +1735,10 @@
       .then((result) => {
         if (result.updated || result.removed) {
           notify(
-            "Picked up changes made in the folder outside HAXcms (" +
-              (result.updated + result.removed) +
-              " file(s)). Reload the page you are on to see them.",
+            t(
+              "Picked up changes made in the folder outside HAXcms ({count} file(s)). Reload the page you are on to see them.",
+              { count: result.updated + result.removed },
+            ),
           );
         }
       })
@@ -1703,5 +1757,5 @@
     }
   });
 
-  start().catch((error) => fail("HAXcms could not start", error));
+  start().catch((error) => fail(t("HAXcms could not start"), error));
 })();

@@ -24,6 +24,8 @@
 (function () {
   "use strict";
 
+  const { t } = globalThis.HaxcmsI18n;
+
   const STORE = "haxcms-browser:sign-in:";
   const PROFILE = "haxcms-browser:profile";
   const WAIT_MS = 10 * 60 * 1000;
@@ -320,8 +322,10 @@
       const result = await readJson(response);
       if (!response.ok || !result) {
         throw new Error(
-          (result && result.error) ||
-            "The sign-in could not be finished (" + response.status + ")",
+          (result && typeof result.error === "string" && t(result.error)) ||
+            t("The sign-in could not be finished ({status})", {
+              status: response.status,
+            }),
         );
       }
       return result;
@@ -369,8 +373,10 @@
       } catch (error) {
         if (controller.signal.aborted) {
           const late = new Error(
-            label(id) +
-              " didn't answer in time. Check your connection and try again.",
+            t(
+              "{place} didn't answer in time. Check your connection and try again.",
+              { place: label(id) },
+            ),
           );
           late.status = 0;
           late.timedOut = true;
@@ -386,7 +392,7 @@
     async function call(id, url, init) {
       let accessToken = await token(id);
       if (!accessToken) {
-        throw new Error("Sign in to " + label(id) + " first");
+        throw new Error(t("Sign in to {place} first", { place: label(id) }));
       }
       const send = (value) =>
         withTimeLimit(id, (signal) =>
@@ -404,7 +410,7 @@
       if (response.status === 401) {
         accessToken = await token(id, true);
         if (!accessToken) {
-          throw new Error("Sign in to " + label(id) + " again");
+          throw new Error(t("Sign in to {place} again", { place: label(id) }));
         }
         response = await send(accessToken);
       }
@@ -419,7 +425,11 @@
           (body && (body.message || body.error_description || body.error)) ||
           response.status;
         const error = new Error(
-          label(id) + " answered " + response.status + ": " + reason,
+          t("{place} answered {status}: {reason}", {
+            place: label(id),
+            status: response.status,
+            reason,
+          }),
         );
         error.status = response.status;
         error.body = body;
@@ -502,7 +512,9 @@
       try {
         if (!win) {
           throw new Error(
-            "The sign-in window was blocked. Allow pop-ups for this page and try again.",
+            t(
+              "The sign-in window was blocked. Allow pop-ups for this page and try again.",
+            ),
           );
         }
         const result = await new Promise((resolve, reject) => {
@@ -511,22 +523,22 @@
             reject,
             timer: setTimeout(() => {
               waiting.delete(nonce);
-              reject(new Error("The sign-in took too long. Try again."));
+              reject(new Error(t("The sign-in took too long. Try again.")));
             }, WAIT_MS),
           });
         });
         if (!result.box) {
-          throw new Error(String(result.error || "The sign-in failed."));
+          throw new Error(t(String(result.error || "The sign-in failed.")));
         }
         let data;
         try {
           data = await openBox(keyBytes, result.box);
         } catch (e) {
-          throw new Error("The sign-in could not be read. Try again.");
+          throw new Error(t("The sign-in could not be read. Try again."));
         }
         if (!data || data.error) {
           throw new Error(
-            String((data && data.error) || "The sign-in failed."),
+            t(String((data && data.error) || "The sign-in failed.")),
           );
         }
         await list();
@@ -550,7 +562,7 @@
         ) {
           session = fromTokens(data.tokens, null);
         } else {
-          throw new Error("The sign-in failed.");
+          throw new Error(t("The sign-in failed."));
         }
         remember(id, session);
         if (!session.profile && PROFILES[id]) {

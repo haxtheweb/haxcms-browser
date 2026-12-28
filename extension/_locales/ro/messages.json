@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remixează în Make"
+  },
+  "description": {
+    "message": "Găsește site-uri HAX a căror licență permite remixarea și trimite o copie în Make (browser.hax.cloud), unde o poți modifica."
+  },
+  "actionTitle": {
+    "message": "Remixează în Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remixează în Make: acest site HAX poate fi remixat"
+  },
+  "offerTitle": {
+    "message": "Poți remixa acest site HAX"
+  },
+  "notRemixableTitle": {
+    "message": "Acest site HAX nu poate fi remixat"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$” are licența $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Dacă îți distribui remixul, distribuie-l sub aceeași licență."
+  },
+  "term_non_commercial": {
+    "message": "Remixurile nu pot fi folosite în scop comercial."
+  },
+  "remixButton": {
+    "message": "Remixează în Make"
+  },
+  "hideOnSite": {
+    "message": "Ascunde pe acest site"
+  },
+  "statusPacking": {
+    "message": "Se pregătește site-ul…"
+  },
+  "statusProgress": {
+    "message": "Se pregătește site-ul: $DONE$ din $TOTAL$ fișiere",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Trimis. Copia ta este deschisă în Make, în fila nouă."
+  },
+  "error_declined": {
+    "message": "Netrimis: ai refuzat în Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make nu s-a putut deschide într-o filă nouă. Permite ferestrele pop-up pentru acest site și încearcă din nou."
+  },
+  "error_closed": {
+    "message": "Make a fost închis înainte ca site-ul să fie trimis."
+  },
+  "error_timeout": {
+    "message": "Make nu a răspuns la timp. Încearcă din nou."
+  },
+  "error_too_large": {
+    "message": "Acest site este prea mare pentru a fi trimis în Make dintr-o dată (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Fișierele site-ului nu au putut fi citite."
+  },
+  "error_invalid_site": {
+    "message": "Make nu a putut citi fișierele acestui site ca site HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Licența acestui site sau a unuia din care a fost remixat nu permite remixarea."
+  },
+  "error_busy": {
+    "message": "Acest site se trimite deja."
+  },
+  "error_not_remixable": {
+    "message": "Acest site nu poate fi remixat."
+  },
+  "error_import_failed": {
+    "message": "Make nu a putut deschide site-ul."
+  },
+  "reason_not_hax": {
+    "message": "Această pagină nu este un site HAX."
+  },
+  "reason_unreadable": {
+    "message": "Pare a fi un site HAX, dar site.json al lui nu poate fi citit de aici."
+  },
+  "reason_no_license": {
+    "message": "Site-ul nu spune ce licență are, așa că nu este oferit."
+  },
+  "reason_unknown_license": {
+    "message": "Licența site-ului nu este una cunoscută de HAX, așa că nu este oferit."
+  },
+  "reason_no_derivatives": {
+    "message": "Licența site-ului nu permite copii modificate (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Proprietarul site-ului își rezervă toate drepturile."
+  },
+  "reason_error": {
+    "message": "Ceva nu a mers la verificarea acestei pagini."
+  },
+  "popupThisPage": {
+    "message": "Această pagină"
+  },
+  "popupCheck": {
+    "message": "Verifică această pagină"
+  },
+  "popupLooking": {
+    "message": "Se caută…"
+  },
+  "popupNotHax": {
+    "message": "Această pagină nu este un site HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Deschide o pagină web ca să o verifici."
+  },
+  "popupNotChecked": {
+    "message": "Încă neverificată."
+  },
+  "popupCantCheck": {
+    "message": "Această pagină nu poate fi verificată."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$” poate fi remixat. Folosește Remixează în Make pe pagină.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Setări"
+  },
+  "popupAuto": {
+    "message": "Găsește site-uri HAX în timp ce navighez"
+  },
+  "popupAutoHelp": {
+    "message": "Are nevoie de acces la site-urile pe care le vizitezi. Citește site.json al unei pagini doar când pagina spune că este HAX și nu trimite nimic nicăieri."
+  },
+  "popupMake": {
+    "message": "Adresa Make"
+  },
+  "popupSave": {
+    "message": "Salvează"
+  },
+  "popupMakeDefault": {
+    "message": "Se folosește $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Salvat: site-urile merg la $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Folosește o adresă https (sau http pe acest computer)."
+  },
+  "popupUnhide": {
+    "message": "Arată din nou oferta pe site-urile ascunse ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Atribuire (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Atribuire-Distribuire în condiții identice (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Atribuire-Necomercial (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Atribuire-Necomercial-Distribuire în condiții identice (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (domeniu public)"
+  },
+  "license_pdm": {
+    "message": "Marcă de domeniu public"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Преправи у Make-у"
+  },
+  "description": {
+    "message": "Проналази HAX сајтове чија лиценца дозвољава прерађивање и шаље копију у Make (browser.hax.cloud), где можете да је мењате."
+  },
+  "actionTitle": {
+    "message": "Преправи у Make-у"
+  },
+  "actionTitleRemixable": {
+    "message": "Преправи у Make-у: овај HAX сајт може да се преправи"
+  },
+  "offerTitle": {
+    "message": "Можете да преправите овај HAX сајт"
+  },
+  "notRemixableTitle": {
+    "message": "Овај HAX сајт не може да се преправи"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$“ има лиценцу $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Ако делите своју прераду, делите је под истом лиценцом."
+  },
+  "term_non_commercial": {
+    "message": "Прераде не смеју да се користе комерцијално."
+  },
+  "remixButton": {
+    "message": "Преправи у Make-у"
+  },
+  "hideOnSite": {
+    "message": "Сакриј на овом сајту"
+  },
+  "statusPacking": {
+    "message": "Припрема сајта…"
+  },
+  "statusProgress": {
+    "message": "Припрема сајта: $DONE$ од $TOTAL$ датотека",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Послато. Ваша копија је отворена у Make-у, у новој картици."
+  },
+  "error_declined": {
+    "message": "Није послато: у Make-у сте одговорили не."
+  },
+  "error_popup_blocked": {
+    "message": "Make није могао да се отвори у новој картици. Дозволите искачуће прозоре за овај сајт и покушајте поново."
+  },
+  "error_closed": {
+    "message": "Make је затворен пре него што је сајт послат."
+  },
+  "error_timeout": {
+    "message": "Make није одговорио на време. Покушајте поново."
+  },
+  "error_too_large": {
+    "message": "Овај сајт је превелик да би се у једном потезу послао у Make (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Датотеке сајта нису могле да се прочитају."
+  },
+  "error_invalid_site": {
+    "message": "Make није могао да прочита датотеке овог сајта као HAX сајт."
+  },
+  "error_license_forbids_remix": {
+    "message": "Лиценца овог сајта, или неког од кога је прерађен, не дозвољава прерађивање."
+  },
+  "error_busy": {
+    "message": "Овај сајт се већ шаље."
+  },
+  "error_not_remixable": {
+    "message": "Овај сајт не може да се преправи."
+  },
+  "error_import_failed": {
+    "message": "Make није могао да отвори сајт."
+  },
+  "reason_not_hax": {
+    "message": "Ова страница није HAX сајт."
+  },
+  "reason_unreadable": {
+    "message": "Ово изгледа као HAX сајт, али његов site.json не може да се прочита одавде."
+  },
+  "reason_no_license": {
+    "message": "Сајт не наводи коју лиценцу има, па се не нуди."
+  },
+  "reason_unknown_license": {
+    "message": "Лиценца сајта није од оних које HAX познаје, па се не нуди."
+  },
+  "reason_no_derivatives": {
+    "message": "Лиценца сајта не дозвољава измењене копије (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Власник сајта задржава сва права."
+  },
+  "reason_error": {
+    "message": "Нешто је пошло наопако при провери ове странице."
+  },
+  "popupThisPage": {
+    "message": "Ова страница"
+  },
+  "popupCheck": {
+    "message": "Провери ову страницу"
+  },
+  "popupLooking": {
+    "message": "Тражење…"
+  },
+  "popupNotHax": {
+    "message": "Ова страница није HAX сајт."
+  },
+  "popupNotWebPage": {
+    "message": "Отворите веб страницу да бисте је проверили."
+  },
+  "popupNotChecked": {
+    "message": "Још није проверено."
+  },
+  "popupCantCheck": {
+    "message": "Ова страница не може да се провери."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$“ може да се преправи. Употребите „Преправи у Make-у“ на страници.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Подешавања"
+  },
+  "popupAuto": {
+    "message": "Проналази HAX сајтове док прегледам"
+  },
+  "popupAutoHelp": {
+    "message": "Потребан је приступ сајтовима које посећујете. Чита site.json странице само када страница наведе да је HAX и ништа нигде не шаље."
+  },
+  "popupMake": {
+    "message": "Адреса Make-а"
+  },
+  "popupSave": {
+    "message": "Сачувај"
+  },
+  "popupMakeDefault": {
+    "message": "Користи се $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Сачувано: сајтови иду на $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Користите https адресу (или http на овом рачунару)."
+  },
+  "popupUnhide": {
+    "message": "Поново прикажи понуду на скривеним сајтовима ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Ауторство (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Ауторство-Делити под истим условима (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Ауторство-Некомерцијално (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Ауторство-Некомерцијално-Делити под истим условима (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (јавно власништво)"
+  },
+  "license_pdm": {
+    "message": "Ознака јавног власништва"
+  }
+}

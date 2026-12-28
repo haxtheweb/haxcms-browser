@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Adun semula dalam Make"
+  },
+  "description": {
+    "message": "Mencari laman HAX yang lesennya membenarkan adun semula dan menghantar salinan ke Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Adun semula dalam Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Adun semula dalam Make: laman HAX ini boleh diadun semula"
+  },
+  "offerTitle": {
+    "message": "Anda boleh mengadun semula laman HAX ini"
+  },
+  "notRemixableTitle": {
+    "message": "Laman HAX ini tidak boleh diadun semula"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” dilesenkan di bawah $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Jika anda berkongsi adunan semula anda, kongsikannya di bawah lesen yang sama."
+  },
+  "term_non_commercial": {
+    "message": "Adunan semula tidak boleh digunakan secara komersial."
+  },
+  "remixButton": {
+    "message": "Adun semula dalam Make"
+  },
+  "hideOnSite": {
+    "message": "Sembunyikan pada laman ini"
+  },
+  "statusPacking": {
+    "message": "Menyediakan laman…"
+  },
+  "statusProgress": {
+    "message": "Menyediakan laman: $DONE$ daripada $TOTAL$ fail",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Dihantar. Salinan anda dibuka dalam Make, di tab baharu."
+  },
+  "error_declined": {
+    "message": "Tidak dihantar: anda menjawab tidak dalam Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make tidak dapat dibuka dalam tab baharu. Benarkan tetingkap timbul untuk laman ini dan cuba lagi."
+  },
+  "error_closed": {
+    "message": "Make ditutup sebelum laman dihantar."
+  },
+  "error_timeout": {
+    "message": "Make tidak menjawab tepat pada masanya. Cuba lagi."
+  },
+  "error_too_large": {
+    "message": "Laman ini terlalu besar untuk dihantar ke Make sekali gus (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Fail laman tidak dapat dibaca."
+  },
+  "error_invalid_site": {
+    "message": "Make tidak dapat membaca fail laman ini sebagai laman HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Lesen laman ini, atau lesen laman yang menjadi sumber adunan semulanya, tidak membenarkan adun semula."
+  },
+  "error_busy": {
+    "message": "Laman ini sudah sedang dihantar."
+  },
+  "error_not_remixable": {
+    "message": "Laman ini tidak boleh diadun semula."
+  },
+  "error_import_failed": {
+    "message": "Make tidak dapat membuka laman."
+  },
+  "reason_not_hax": {
+    "message": "Halaman ini bukan laman HAX."
+  },
+  "reason_unreadable": {
+    "message": "Ini kelihatan seperti laman HAX, tetapi site.jsonnya tidak dapat dibaca dari sini."
+  },
+  "reason_no_license": {
+    "message": "Laman tidak menyatakan lesennya, jadi ia tidak ditawarkan."
+  },
+  "reason_unknown_license": {
+    "message": "Lesen laman bukan lesen yang dikenali oleh HAX, jadi ia tidak ditawarkan."
+  },
+  "reason_no_derivatives": {
+    "message": "Lesen laman tidak membenarkan salinan yang diubah (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Pemilik laman memelihara semua hak."
+  },
+  "reason_error": {
+    "message": "Sesuatu tidak kena semasa menyemak halaman ini."
+  },
+  "popupThisPage": {
+    "message": "Halaman ini"
+  },
+  "popupCheck": {
+    "message": "Semak halaman ini"
+  },
+  "popupLooking": {
+    "message": "Mencari…"
+  },
+  "popupNotHax": {
+    "message": "Halaman ini bukan laman HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Buka halaman web untuk menyemaknya."
+  },
+  "popupNotChecked": {
+    "message": "Belum disemak."
+  },
+  "popupCantCheck": {
+    "message": "Halaman ini tidak dapat disemak."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” boleh diadun semula. Gunakan Adun semula dalam Make pada halaman.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Tetapan"
+  },
+  "popupAuto": {
+    "message": "Cari laman HAX semasa saya melayari web"
+  },
+  "popupAutoHelp": {
+    "message": "Memerlukan akses kepada laman yang anda lawati. Ia hanya membaca site.json sesuatu halaman apabila halaman itu menyatakan ia HAX, dan tidak menghantar apa-apa ke mana-mana."
+  },
+  "popupMake": {
+    "message": "Alamat Make"
+  },
+  "popupSave": {
+    "message": "Simpan"
+  },
+  "popupMakeDefault": {
+    "message": "Menggunakan $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Disimpan: laman dihantar ke $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Gunakan alamat https (atau http pada komputer ini)."
+  },
+  "popupUnhide": {
+    "message": "Tunjukkan tawaran semula pada $COUNT$ laman tersembunyi",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Atribusi Creative Commons (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Atribusi-PerkongsianSerupa Creative Commons (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Atribusi-BukanKomersial Creative Commons (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Atribusi-BukanKomersial-PerkongsianSerupa Creative Commons (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (domain awam)"
+  },
+  "license_pdm": {
+    "message": "Tanda Domain Awam"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remiks i Make"
+  },
+  "description": {
+    "message": "Finner HAX-nettsteder med en lisens som tillater remiksing, og sender en kopi til Make (browser.hax.cloud), der du kan endre den."
+  },
+  "actionTitle": {
+    "message": "Remiks i Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remiks i Make: dette HAX-nettstedet kan remikses"
+  },
+  "offerTitle": {
+    "message": "Du kan remikse dette HAX-nettstedet"
+  },
+  "notRemixableTitle": {
+    "message": "Dette HAX-nettstedet kan ikke remikses"
+  },
+  "offerMeta": {
+    "message": "«$TITLE$» har lisensen $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Deler du remiksen din, må du dele den under samme lisens."
+  },
+  "term_non_commercial": {
+    "message": "Remikser kan ikke brukes kommersielt."
+  },
+  "remixButton": {
+    "message": "Remiks i Make"
+  },
+  "hideOnSite": {
+    "message": "Skjul på dette nettstedet"
+  },
+  "statusPacking": {
+    "message": "Gjør nettstedet klart …"
+  },
+  "statusProgress": {
+    "message": "Gjør nettstedet klart: $DONE$ av $TOTAL$ filer",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Sendt. Kopien din er åpen i Make, i den nye fanen."
+  },
+  "error_declined": {
+    "message": "Ikke sendt: du sa nei i Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make kunne ikke åpnes i en ny fane. Tillat popup-vinduer for dette nettstedet og prøv igjen."
+  },
+  "error_closed": {
+    "message": "Make ble lukket før nettstedet var sendt."
+  },
+  "error_timeout": {
+    "message": "Make svarte ikke i tide. Prøv igjen."
+  },
+  "error_too_large": {
+    "message": "Dette nettstedet er for stort til å sendes til Make i én omgang (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Filene til nettstedet kunne ikke leses."
+  },
+  "error_invalid_site": {
+    "message": "Make kunne ikke lese filene til dette nettstedet som et HAX-nettsted."
+  },
+  "error_license_forbids_remix": {
+    "message": "Lisensen til dette nettstedet, eller til et det ble remikset fra, tillater ikke remiksing."
+  },
+  "error_busy": {
+    "message": "Sender allerede dette nettstedet."
+  },
+  "error_not_remixable": {
+    "message": "Dette nettstedet kan ikke remikses."
+  },
+  "error_import_failed": {
+    "message": "Make kunne ikke åpne nettstedet."
+  },
+  "reason_not_hax": {
+    "message": "Denne siden er ikke et HAX-nettsted."
+  },
+  "reason_unreadable": {
+    "message": "Dette ser ut som et HAX-nettsted, men site.json kan ikke leses herfra."
+  },
+  "reason_no_license": {
+    "message": "Nettstedet oppgir ikke hvilken lisens det har, så det tilbys ikke."
+  },
+  "reason_unknown_license": {
+    "message": "Lisensen til nettstedet er ikke en HAX kjenner, så det tilbys ikke."
+  },
+  "reason_no_derivatives": {
+    "message": "Lisensen til nettstedet tillater ikke endrede kopier (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Eieren av nettstedet har forbeholdt alle rettigheter."
+  },
+  "reason_error": {
+    "message": "Noe gikk galt under kontrollen av denne siden."
+  },
+  "popupThisPage": {
+    "message": "Denne siden"
+  },
+  "popupCheck": {
+    "message": "Sjekk denne siden"
+  },
+  "popupLooking": {
+    "message": "Ser etter …"
+  },
+  "popupNotHax": {
+    "message": "Denne siden er ikke et HAX-nettsted."
+  },
+  "popupNotWebPage": {
+    "message": "Åpne en nettside for å sjekke den."
+  },
+  "popupNotChecked": {
+    "message": "Ikke sjekket ennå."
+  },
+  "popupCantCheck": {
+    "message": "Denne siden kan ikke sjekkes."
+  },
+  "popupRemixable": {
+    "message": "«$TITLE$» kan remikses. Bruk Remiks i Make på siden.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Innstillinger"
+  },
+  "popupAuto": {
+    "message": "Finn HAX-nettsteder mens jeg surfer"
+  },
+  "popupAutoHelp": {
+    "message": "Trenger tilgang til nettstedene du besøker. Den leser bare en sides site.json når siden sier den er HAX, og sender ingenting noe sted."
+  },
+  "popupMake": {
+    "message": "Make-adresse"
+  },
+  "popupSave": {
+    "message": "Lagre"
+  },
+  "popupMakeDefault": {
+    "message": "Bruker $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Lagret: nettsteder sendes til $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Bruk en https-adresse (eller http på denne datamaskinen)."
+  },
+  "popupUnhide": {
+    "message": "Vis tilbudet igjen på $COUNT$ skjulte nettsteder",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Navngivelse (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Navngivelse-DelPåSammeVilkår (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Navngivelse-IkkeKommersiell (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Navngivelse-IkkeKommersiell-DelPåSammeVilkår (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (fri bruk, public domain)"
+  },
+  "license_pdm": {
+    "message": "Public Domain-merking"
+  }
+}

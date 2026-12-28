@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make-এ রিমিক্স করুন"
+  },
+  "description": {
+    "message": "যেসব HAX সাইটের লাইসেন্স রিমিক্স করার অনুমতি দেয় সেগুলো খুঁজে বের করে এবং Make-এ (browser.hax.cloud) একটি কপি পাঠায়।"
+  },
+  "actionTitle": {
+    "message": "Make-এ রিমিক্স করুন"
+  },
+  "actionTitleRemixable": {
+    "message": "Make-এ রিমিক্স করুন: এই HAX সাইট রিমিক্স করা যায়"
+  },
+  "offerTitle": {
+    "message": "আপনি এই HAX সাইট রিমিক্স করতে পারেন"
+  },
+  "notRemixableTitle": {
+    "message": "এই HAX সাইট রিমিক্স করা যায় না"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$”-এর লাইসেন্স $LICENSE$।",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "আপনার রিমিক্স শেয়ার করলে একই লাইসেন্সে শেয়ার করুন।"
+  },
+  "term_non_commercial": {
+    "message": "রিমিক্স বাণিজ্যিকভাবে ব্যবহার করা যাবে না।"
+  },
+  "remixButton": {
+    "message": "Make-এ রিমিক্স করুন"
+  },
+  "hideOnSite": {
+    "message": "এই সাইটে লুকান"
+  },
+  "statusPacking": {
+    "message": "সাইট প্রস্তুত করা হচ্ছে…"
+  },
+  "statusProgress": {
+    "message": "সাইট প্রস্তুত করা হচ্ছে: $TOTAL$টির মধ্যে $DONE$টি ফাইল",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "পাঠানো হয়েছে। আপনার কপিটি নতুন ট্যাবে Make-এ খোলা আছে।"
+  },
+  "error_declined": {
+    "message": "পাঠানো হয়নি: আপনি Make-এ না বলেছেন।"
+  },
+  "error_popup_blocked": {
+    "message": "Make নতুন ট্যাবে খুলতে পারেনি। এই সাইটের জন্য পপ-আপের অনুমতি দিয়ে আবার চেষ্টা করুন।"
+  },
+  "error_closed": {
+    "message": "সাইট পাঠানোর আগেই Make বন্ধ করা হয়েছে।"
+  },
+  "error_timeout": {
+    "message": "Make সময়মতো উত্তর দেয়নি। আবার চেষ্টা করুন।"
+  },
+  "error_too_large": {
+    "message": "এই সাইটটি একবারে Make-এ পাঠানোর জন্য অনেক বড় (100 MB)।"
+  },
+  "error_not_a_zip": {
+    "message": "সাইটের ফাইলগুলো পড়া যায়নি।"
+  },
+  "error_invalid_site": {
+    "message": "Make এই সাইটের ফাইলগুলোকে HAX সাইট হিসেবে পড়তে পারেনি।"
+  },
+  "error_license_forbids_remix": {
+    "message": "এই সাইটের লাইসেন্স, অথবা যেটি থেকে এটি রিমিক্স করা হয়েছে তার লাইসেন্স, রিমিক্স করার অনুমতি দেয় না।"
+  },
+  "error_busy": {
+    "message": "এই সাইট আগে থেকেই পাঠানো হচ্ছে।"
+  },
+  "error_not_remixable": {
+    "message": "এই সাইট রিমিক্স করা যায় না।"
+  },
+  "error_import_failed": {
+    "message": "Make সাইটটি খুলতে পারেনি।"
+  },
+  "reason_not_hax": {
+    "message": "এই পৃষ্ঠাটি HAX সাইট নয়।"
+  },
+  "reason_unreadable": {
+    "message": "এটি HAX সাইট বলে মনে হচ্ছে, কিন্তু এর site.json এখান থেকে পড়া যাচ্ছে না।"
+  },
+  "reason_no_license": {
+    "message": "সাইটটি তার লাইসেন্স কী তা জানায় না, তাই এটি দেওয়া হচ্ছে না।"
+  },
+  "reason_unknown_license": {
+    "message": "সাইটের লাইসেন্সটি HAX-এর পরিচিত নয়, তাই এটি দেওয়া হচ্ছে না।"
+  },
+  "reason_no_derivatives": {
+    "message": "সাইটের লাইসেন্স পরিবর্তিত কপির অনুমতি দেয় না (NoDerivatives)।"
+  },
+  "reason_all_rights_reserved": {
+    "message": "সাইটের মালিক সব স্বত্ব সংরক্ষণ করেন।"
+  },
+  "reason_error": {
+    "message": "এই পৃষ্ঠা পরীক্ষা করতে গিয়ে কিছু ভুল হয়েছে।"
+  },
+  "popupThisPage": {
+    "message": "এই পৃষ্ঠা"
+  },
+  "popupCheck": {
+    "message": "এই পৃষ্ঠা পরীক্ষা করুন"
+  },
+  "popupLooking": {
+    "message": "দেখা হচ্ছে…"
+  },
+  "popupNotHax": {
+    "message": "এই পৃষ্ঠাটি HAX সাইট নয়।"
+  },
+  "popupNotWebPage": {
+    "message": "পরীক্ষা করতে একটি ওয়েব পৃষ্ঠা খুলুন।"
+  },
+  "popupNotChecked": {
+    "message": "এখনও পরীক্ষা করা হয়নি।"
+  },
+  "popupCantCheck": {
+    "message": "এই পৃষ্ঠা পরীক্ষা করা যায় না।"
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” রিমিক্স করা যায়। পৃষ্ঠায় “Make-এ রিমিক্স করুন” ব্যবহার করুন।",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "সেটিংস"
+  },
+  "popupAuto": {
+    "message": "ব্রাউজ করার সময় HAX সাইট খুঁজুন"
+  },
+  "popupAutoHelp": {
+    "message": "আপনি যেসব সাইটে যান সেগুলোতে প্রবেশাধিকার দরকার। পৃষ্ঠা নিজেকে HAX বললে তবেই এটি পৃষ্ঠার site.json পড়ে, আর কোথাও কিছু পাঠায় না।"
+  },
+  "popupMake": {
+    "message": "Make-এর ঠিকানা"
+  },
+  "popupSave": {
+    "message": "সংরক্ষণ করুন"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ ব্যবহার করা হচ্ছে।",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "সংরক্ষিত: সাইটগুলো $ADDRESS$ ঠিকানায় যাবে।",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "একটি https ঠিকানা (বা এই কম্পিউটারে http) ব্যবহার করুন।"
+  },
+  "popupUnhide": {
+    "message": "$COUNT$টি লুকানো সাইটে প্রস্তাবটি আবার দেখান",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons অ্যাট্রিবিউশন (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons অ্যাট্রিবিউশন-শেয়ারঅ্যালাইক (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons অ্যাট্রিবিউশন-অবাণিজ্যিক (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons অ্যাট্রিবিউশন-অবাণিজ্যিক-শেয়ারঅ্যালাইক (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (পাবলিক ডোমেইন)"
+  },
+  "license_pdm": {
+    "message": "পাবলিক ডোমেইন মার্ক"
+  }
+}

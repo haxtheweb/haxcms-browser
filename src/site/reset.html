@@ -45,7 +45,8 @@
       offline copy, so the next visit loads everything from the web again.
 
       Rules this page keeps:
-      - It needs nothing else to work: no other file, no service worker. The
+      - It needs nothing else to work: no other file (i18n.js only puts it in
+        the reader's language), no service worker. The
         service worker never answers for this page (sw.js), so it always
         comes from the web server.
       - It only removes what can be fetched again: the service worker, the
@@ -55,25 +56,32 @@
         same origin.
     -->
     <main>
-      <h1>Reset HAX in this browser</h1>
-      <p>
+      <h1 data-i18n>Reset HAX in this browser</h1>
+      <p data-i18n>
         Use this if HAX will not start here, or keeps showing an old version. It
         removes the offline copy of HAX and the service worker that runs it, so
         HAX loads fresh from the web the next time you open it.
       </p>
-      <p>
-        <strong>Your sites are not touched.</strong> Sites saved in this
-        browser, or in a folder on your computer, stay where they are.
+      <p data-i18n>
+        <strong data-i18n>Your sites are not touched.</strong> Sites saved in
+        this browser, or in a folder on your computer, stay where they are.
       </p>
       <p>
-        <button type="button" id="reset">Reset HAX</button>
-        <a class="open" href="./">Open HAX</a>
+        <button type="button" id="reset" data-i18n>Reset HAX</button>
+        <a class="open" href="./" data-i18n>Open HAX</a>
       </p>
       <p id="result" role="status"></p>
     </main>
     <script>
       (function () {
         "use strict";
+        // this page's words in the reader's language, when i18n.js has
+        // loaded; it works in English without it
+        function t(english, values) {
+          return self.HaxcmsI18n
+            ? self.HaxcmsI18n.t(english, values)
+            : english.replace("{error}", (values && values.error) || "");
+        }
         var scope = new URL("./", location.href).pathname;
         var result = document.getElementById("result");
 
@@ -110,24 +118,29 @@
         }
 
         document.getElementById("reset").addEventListener("click", function () {
-          result.textContent = "Resetting…";
+          result.textContent = t("Resetting…");
           reset().then(
             function (removed) {
               result.dataset.done = "true";
               result.textContent =
                 removed.workers || removed.caches
-                  ? "Done. The service worker and the offline copy are gone. Close any other HAX tabs, then open HAX."
-                  : "There was nothing to remove: HAX is already loading from the web here.";
+                  ? t(
+                      "Done. The service worker and the offline copy are gone. Close any other HAX tabs, then open HAX.",
+                    )
+                  : t(
+                      "There was nothing to remove: HAX is already loading from the web here.",
+                    );
             },
             function (error) {
-              result.textContent =
-                "That did not work (" +
-                String((error && error.message) || error) +
-                "). Clearing site data for this page in your browser's settings does the same, but that also removes sites saved in this browser.";
+              result.textContent = t(
+                "That did not work ({error}). Clearing site data for this page in your browser's settings does the same, but that also removes sites saved in this browser.",
+                { error: String((error && error.message) || error) },
+              );
             },
           );
         });
       })();
     </script>
+    <script src="./i18n.js" async></script>
   </body>
 </html>

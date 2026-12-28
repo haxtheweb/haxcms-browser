@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "在 Make 中再创作"
+  },
+  "description": {
+    "message": "查找许可证允许再创作的 HAX 站点，并将副本发送到 Make（browser.hax.cloud），你可以在那里修改。"
+  },
+  "actionTitle": {
+    "message": "在 Make 中再创作"
+  },
+  "actionTitleRemixable": {
+    "message": "在 Make 中再创作：此 HAX 站点可再创作"
+  },
+  "offerTitle": {
+    "message": "你可以对此 HAX 站点进行再创作"
+  },
+  "notRemixableTitle": {
+    "message": "此 HAX 站点不可再创作"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$”采用 $LICENSE$ 许可。",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "如果你分享再创作作品，须以相同许可证分享。"
+  },
+  "term_non_commercial": {
+    "message": "再创作作品不得用于商业用途。"
+  },
+  "remixButton": {
+    "message": "在 Make 中再创作"
+  },
+  "hideOnSite": {
+    "message": "在此网站上隐藏"
+  },
+  "statusPacking": {
+    "message": "正在准备站点…"
+  },
+  "statusProgress": {
+    "message": "正在准备站点：$DONE$/$TOTAL$ 个文件",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "已发送。你的副本已在新标签页的 Make 中打开。"
+  },
+  "error_declined": {
+    "message": "未发送：你在 Make 中拒绝了。"
+  },
+  "error_popup_blocked": {
+    "message": "Make 无法在新标签页中打开。请允许此网站弹出窗口后重试。"
+  },
+  "error_closed": {
+    "message": "站点发送前 Make 已关闭。"
+  },
+  "error_timeout": {
+    "message": "Make 未及时响应。请重试。"
+  },
+  "error_too_large": {
+    "message": "此站点过大，无法一次发送到 Make（100 MB）。"
+  },
+  "error_not_a_zip": {
+    "message": "无法读取该站点的文件。"
+  },
+  "error_invalid_site": {
+    "message": "Make 无法将此站点的文件识别为 HAX 站点。"
+  },
+  "error_license_forbids_remix": {
+    "message": "此站点的许可证，或其再创作来源的许可证，不允许再创作。"
+  },
+  "error_busy": {
+    "message": "此站点正在发送中。"
+  },
+  "error_not_remixable": {
+    "message": "此站点不可再创作。"
+  },
+  "error_import_failed": {
+    "message": "Make 无法打开该站点。"
+  },
+  "reason_not_hax": {
+    "message": "此页面不是 HAX 站点。"
+  },
+  "reason_unreadable": {
+    "message": "这看起来是一个 HAX 站点，但无法从这里读取它的 site.json。"
+  },
+  "reason_no_license": {
+    "message": "该站点未说明采用何种许可证，因此不提供。"
+  },
+  "reason_unknown_license": {
+    "message": "该站点的许可证不是 HAX 所识别的，因此不提供。"
+  },
+  "reason_no_derivatives": {
+    "message": "该站点的许可证不允许修改后的副本（NoDerivatives）。"
+  },
+  "reason_all_rights_reserved": {
+    "message": "该站点所有者保留所有权利。"
+  },
+  "reason_error": {
+    "message": "检查此页面时出错。"
+  },
+  "popupThisPage": {
+    "message": "此页面"
+  },
+  "popupCheck": {
+    "message": "检查此页面"
+  },
+  "popupLooking": {
+    "message": "正在查找…"
+  },
+  "popupNotHax": {
+    "message": "此页面不是 HAX 站点。"
+  },
+  "popupNotWebPage": {
+    "message": "请打开一个网页后进行检查。"
+  },
+  "popupNotChecked": {
+    "message": "尚未检查。"
+  },
+  "popupCantCheck": {
+    "message": "无法检查此页面。"
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$”可以再创作。请使用页面上的“在 Make 中再创作”。",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "设置"
+  },
+  "popupAuto": {
+    "message": "浏览时查找 HAX 站点"
+  },
+  "popupAutoHelp": {
+    "message": "需要访问你浏览的网站。仅当页面表明自己是 HAX 时才读取其 site.json，且不向任何地方发送内容。"
+  },
+  "popupMake": {
+    "message": "Make 地址"
+  },
+  "popupSave": {
+    "message": "保存"
+  },
+  "popupMakeDefault": {
+    "message": "正在使用 $ADDRESS$。",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "已保存：站点将发送到 $ADDRESS$。",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "请使用 https 地址（本机上可用 http）。"
+  },
+  "popupUnhide": {
+    "message": "在 $COUNT$ 个已隐藏的网站上重新显示提示",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "知识共享 署名（CC BY）"
+  },
+  "license_by_sa": {
+    "message": "知识共享 署名-相同方式共享（CC BY-SA）"
+  },
+  "license_by_nc": {
+    "message": "知识共享 署名-非商业性使用（CC BY-NC）"
+  },
+  "license_by_nc_sa": {
+    "message": "知识共享 署名-非商业性使用-相同方式共享（CC BY-NC-SA）"
+  },
+  "license_cc0": {
+    "message": "CC0（公有领域）"
+  },
+  "license_pdm": {
+    "message": "公有领域标记"
+  }
+}

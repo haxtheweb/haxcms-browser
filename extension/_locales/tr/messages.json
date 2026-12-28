@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make'te yeniden düzenle"
+  },
+  "description": {
+    "message": "Lisansı yeniden düzenlemeye izin veren HAX sitelerini bulur ve bir kopyasını Make'e (browser.hax.cloud) gönderir."
+  },
+  "actionTitle": {
+    "message": "Make'te yeniden düzenle"
+  },
+  "actionTitleRemixable": {
+    "message": "Make'te yeniden düzenle: bu HAX sitesi yeniden düzenlenebilir"
+  },
+  "offerTitle": {
+    "message": "Bu HAX sitesini yeniden düzenleyebilirsiniz"
+  },
+  "notRemixableTitle": {
+    "message": "Bu HAX sitesi yeniden düzenlenemez"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” lisansı: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Yeniden düzenlemenizi paylaşırsanız aynı lisansla paylaşın."
+  },
+  "term_non_commercial": {
+    "message": "Yeniden düzenlemeler ticari amaçla kullanılamaz."
+  },
+  "remixButton": {
+    "message": "Make'te yeniden düzenle"
+  },
+  "hideOnSite": {
+    "message": "Bu sitede gizle"
+  },
+  "statusPacking": {
+    "message": "Site hazırlanıyor…"
+  },
+  "statusProgress": {
+    "message": "Site hazırlanıyor: $DONE$/$TOTAL$ dosya",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Gönderildi. Kopyanız yeni sekmede, Make'te açık."
+  },
+  "error_declined": {
+    "message": "Gönderilmedi: Make'te hayır dediniz."
+  },
+  "error_popup_blocked": {
+    "message": "Make yeni sekmede açılamadı. Bu site için açılır pencerelere izin verip tekrar deneyin."
+  },
+  "error_closed": {
+    "message": "Site gönderilmeden önce Make kapatıldı."
+  },
+  "error_timeout": {
+    "message": "Make zamanında yanıt vermedi. Tekrar deneyin."
+  },
+  "error_too_large": {
+    "message": "Bu site Make'e tek seferde gönderilemeyecek kadar büyük (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Sitenin dosyaları okunamadı."
+  },
+  "error_invalid_site": {
+    "message": "Make bu sitenin dosyalarını bir HAX sitesi olarak okuyamadı."
+  },
+  "error_license_forbids_remix": {
+    "message": "Bu sitenin veya yeniden düzenlendiği sitenin lisansı yeniden düzenlemeye izin vermiyor."
+  },
+  "error_busy": {
+    "message": "Bu site zaten gönderiliyor."
+  },
+  "error_not_remixable": {
+    "message": "Bu site yeniden düzenlenemez."
+  },
+  "error_import_failed": {
+    "message": "Make siteyi açamadı."
+  },
+  "reason_not_hax": {
+    "message": "Bu sayfa bir HAX sitesi değil."
+  },
+  "reason_unreadable": {
+    "message": "Bu bir HAX sitesine benziyor, ancak site.json dosyası buradan okunamıyor."
+  },
+  "reason_no_license": {
+    "message": "Site lisansını belirtmiyor, bu yüzden sunulmuyor."
+  },
+  "reason_unknown_license": {
+    "message": "Sitenin lisansı HAX'ın tanıdığı bir lisans değil, bu yüzden sunulmuyor."
+  },
+  "reason_no_derivatives": {
+    "message": "Sitenin lisansı değiştirilmiş kopyalara izin vermiyor (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Sitenin sahibi tüm hakları saklı tutuyor."
+  },
+  "reason_error": {
+    "message": "Bu sayfa denetlenirken bir şeyler ters gitti."
+  },
+  "popupThisPage": {
+    "message": "Bu sayfa"
+  },
+  "popupCheck": {
+    "message": "Bu sayfayı denetle"
+  },
+  "popupLooking": {
+    "message": "Bakılıyor…"
+  },
+  "popupNotHax": {
+    "message": "Bu sayfa bir HAX sitesi değil."
+  },
+  "popupNotWebPage": {
+    "message": "Denetlemek için bir web sayfası açın."
+  },
+  "popupNotChecked": {
+    "message": "Henüz denetlenmedi."
+  },
+  "popupCantCheck": {
+    "message": "Bu sayfa denetlenemiyor."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” yeniden düzenlenebilir. Sayfadaki Make'te yeniden düzenle'yi kullanın.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Ayarlar"
+  },
+  "popupAuto": {
+    "message": "Gezinirken HAX sitelerini bul"
+  },
+  "popupAutoHelp": {
+    "message": "Ziyaret ettiğiniz sitelere erişim gerektirir. Bir sayfanın site.json dosyasını yalnızca sayfa HAX olduğunu belirttiğinde okur ve hiçbir yere bir şey göndermez."
+  },
+  "popupMake": {
+    "message": "Make adresi"
+  },
+  "popupSave": {
+    "message": "Kaydet"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ kullanılıyor.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Kaydedildi: siteler $ADDRESS$ adresine gidecek.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Bir https adresi kullanın (veya bu bilgisayarda http)."
+  },
+  "popupUnhide": {
+    "message": "Gizlenen $COUNT$ sitede teklifi yeniden göster",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Atıf (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Atıf-AynıLisanslaPaylaş (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Atıf-GayriTicari (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Atıf-GayriTicari-AynıLisanslaPaylaş (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (kamu malı)"
+  },
+  "license_pdm": {
+    "message": "Kamu Malı İşareti"
+  }
+}

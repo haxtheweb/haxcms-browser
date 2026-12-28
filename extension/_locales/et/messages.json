@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remiksi rakenduses Make"
+  },
+  "description": {
+    "message": "Leiab HAX-i saidid, mille litsents lubab remiksimist, ja saadab koopia rakendusse Make (browser.hax.cloud), kus saad seda muuta."
+  },
+  "actionTitle": {
+    "message": "Remiksi rakenduses Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remiksi rakenduses Make: seda HAX-i saiti saab remiksida"
+  },
+  "offerTitle": {
+    "message": "Saad seda HAX-i saiti remiksida"
+  },
+  "notRemixableTitle": {
+    "message": "Seda HAX-i saiti ei saa remiksida"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$“ litsents on $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Kui jagad oma remiksi, jaga seda sama litsentsiga."
+  },
+  "term_non_commercial": {
+    "message": "Remikse ei tohi kasutada ärilisel eesmärgil."
+  },
+  "remixButton": {
+    "message": "Remiksi rakenduses Make"
+  },
+  "hideOnSite": {
+    "message": "Peida sellel saidil"
+  },
+  "statusPacking": {
+    "message": "Saidi ettevalmistamine…"
+  },
+  "statusProgress": {
+    "message": "Saidi ettevalmistamine: $DONE$/$TOTAL$ faili",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Saadetud. Sinu koopia on avatud rakenduses Make, uuel vahekaardil."
+  },
+  "error_declined": {
+    "message": "Ei saadetud: ütlesid rakenduses Make ei."
+  },
+  "error_popup_blocked": {
+    "message": "Make ei saanud uuel vahekaardil avaneda. Luba selle saidi hüpikaknad ja proovi uuesti."
+  },
+  "error_closed": {
+    "message": "Make suleti enne, kui sait saadeti."
+  },
+  "error_timeout": {
+    "message": "Make ei vastanud õigel ajal. Proovi uuesti."
+  },
+  "error_too_large": {
+    "message": "See sait on liiga suur, et saata see rakendusse Make ühe korraga (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Saidi faile ei õnnestunud lugeda."
+  },
+  "error_invalid_site": {
+    "message": "Make ei saanud selle saidi faile HAX-i saidina lugeda."
+  },
+  "error_license_forbids_remix": {
+    "message": "Selle saidi või saidi, millest see remiksiti, litsents ei luba remiksimist."
+  },
+  "error_busy": {
+    "message": "Seda saiti juba saadetakse."
+  },
+  "error_not_remixable": {
+    "message": "Seda saiti ei saa remiksida."
+  },
+  "error_import_failed": {
+    "message": "Make ei saanud saiti avada."
+  },
+  "reason_not_hax": {
+    "message": "See leht pole HAX-i sait."
+  },
+  "reason_unreadable": {
+    "message": "See näib olevat HAX-i sait, kuid selle faili site.json ei saa siit lugeda."
+  },
+  "reason_no_license": {
+    "message": "Sait ei ütle, mis litsents sellel on, seega seda ei pakuta."
+  },
+  "reason_unknown_license": {
+    "message": "HAX ei tunne saidi litsentsi, seega seda ei pakuta."
+  },
+  "reason_no_derivatives": {
+    "message": "Saidi litsents ei luba muudetud koopiaid (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Saidi omanik jätab endale kõik õigused."
+  },
+  "reason_error": {
+    "message": "Selle lehe kontrollimisel läks midagi valesti."
+  },
+  "popupThisPage": {
+    "message": "See leht"
+  },
+  "popupCheck": {
+    "message": "Kontrolli seda lehte"
+  },
+  "popupLooking": {
+    "message": "Otsimine…"
+  },
+  "popupNotHax": {
+    "message": "See leht pole HAX-i sait."
+  },
+  "popupNotWebPage": {
+    "message": "Kontrollimiseks ava veebileht."
+  },
+  "popupNotChecked": {
+    "message": "Pole veel kontrollitud."
+  },
+  "popupCantCheck": {
+    "message": "Seda lehte ei saa kontrollida."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$“ on remiksitav. Kasuta lehel valikut „Remiksi rakenduses Make“.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Seaded"
+  },
+  "popupAuto": {
+    "message": "Otsi sirvimise ajal HAX-i saite"
+  },
+  "popupAutoHelp": {
+    "message": "Vajab juurdepääsu külastatavatele saitidele. Lehe faili site.json loetakse ainult siis, kui leht ütleb, et see on HAX, ja midagi kuhugi ei saadeta."
+  },
+  "popupMake": {
+    "message": "Make'i aadress"
+  },
+  "popupSave": {
+    "message": "Salvesta"
+  },
+  "popupMakeDefault": {
+    "message": "Kasutusel: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Salvestatud: saidid saadetakse aadressile $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Kasuta https-aadressi (või selles arvutis http)."
+  },
+  "popupUnhide": {
+    "message": "Näita pakkumist uuesti peidetud saitidel ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commonsi autorile viitamine (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commonsi autorile viitamine + jagamine samadel tingimustel (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commonsi autorile viitamine + mitteäriline eesmärk (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commonsi autorile viitamine + mitteäriline eesmärk + jagamine samadel tingimustel (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (avalik omand)"
+  },
+  "license_pdm": {
+    "message": "Avaliku omandi märk"
+  }
+}

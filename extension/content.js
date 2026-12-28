@@ -125,7 +125,7 @@
     :host { all: initial; }
     [hidden] { display: none !important; }
     .card {
-      position: fixed; right: 16px; bottom: 16px; z-index: 2147483647;
+      position: fixed; inset-inline-end: 16px; bottom: 16px; z-index: 2147483647;
       box-sizing: border-box; max-width: min(360px, calc(100vw - 32px));
       padding: 12px 12px 12px 16px; border-radius: 8px;
       background: #ffffff; color: #262626; border: 2px solid #001e44;
@@ -175,6 +175,9 @@
     style.textContent = STYLE;
     const card = document.createElement("div");
     card.className = "card";
+    // the reader's language, whatever the page is in
+    card.lang = api.i18n.getUILanguage() || "en";
+    card.dir = api.i18n.getMessage("@@bidi_dir") || "ltr";
     card.setAttribute("role", "region");
     card.setAttribute("aria-label", t("name"));
     const head = document.createElement("div");

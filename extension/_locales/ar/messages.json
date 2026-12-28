@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "إعادة المزج في Make"
+  },
+  "description": {
+    "message": "يعثر على مواقع HAX التي يسمح ترخيصها بإعادة المزج ويرسل نسخة إلى Make ‏(browser.hax.cloud) حيث يمكنك تغييرها."
+  },
+  "actionTitle": {
+    "message": "إعادة المزج في Make"
+  },
+  "actionTitleRemixable": {
+    "message": "إعادة المزج في Make: يمكن إعادة مزج موقع HAX هذا"
+  },
+  "offerTitle": {
+    "message": "يمكنك إعادة مزج موقع HAX هذا"
+  },
+  "notRemixableTitle": {
+    "message": "لا يمكن إعادة مزج موقع HAX هذا"
+  },
+  "offerMeta": {
+    "message": "«$TITLE$» مرخّص بموجب $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "إذا شاركت نسختك المُعاد مزجها، فشاركها بالترخيص نفسه."
+  },
+  "term_non_commercial": {
+    "message": "لا يمكن استخدام النسخ المُعاد مزجها تجاريًا."
+  },
+  "remixButton": {
+    "message": "إعادة المزج في Make"
+  },
+  "hideOnSite": {
+    "message": "إخفاء في هذا الموقع"
+  },
+  "statusPacking": {
+    "message": "جارٍ تجهيز الموقع…"
+  },
+  "statusProgress": {
+    "message": "جارٍ تجهيز الموقع: $DONE$ من $TOTAL$ من الملفات",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "أُرسل. نسختك مفتوحة في Make في علامة التبويب الجديدة."
+  },
+  "error_declined": {
+    "message": "لم يُرسَل: رفضت ذلك في Make."
+  },
+  "error_popup_blocked": {
+    "message": "تعذّر فتح Make في علامة تبويب جديدة. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى."
+  },
+  "error_closed": {
+    "message": "أُغلق Make قبل إرسال الموقع."
+  },
+  "error_timeout": {
+    "message": "لم يردّ Make في الوقت المناسب. حاول مرة أخرى."
+  },
+  "error_too_large": {
+    "message": "هذا الموقع أكبر من أن يُرسَل إلى Make دفعة واحدة (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "تعذّرت قراءة ملفات الموقع."
+  },
+  "error_invalid_site": {
+    "message": "تعذّر على Make قراءة ملفات هذا الموقع بوصفه موقع HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "ترخيص هذا الموقع، أو ترخيص موقع أُعيد مزجه منه، لا يسمح بإعادة المزج."
+  },
+  "error_busy": {
+    "message": "يجري إرسال هذا الموقع بالفعل."
+  },
+  "error_not_remixable": {
+    "message": "لا يمكن إعادة مزج هذا الموقع."
+  },
+  "error_import_failed": {
+    "message": "تعذّر على Make فتح الموقع."
+  },
+  "reason_not_hax": {
+    "message": "هذه الصفحة ليست موقع HAX."
+  },
+  "reason_unreadable": {
+    "message": "يبدو هذا موقع HAX، لكن تتعذّر قراءة ملف site.json الخاص به من هنا."
+  },
+  "reason_no_license": {
+    "message": "لا يذكر الموقع ترخيصه، لذا لا يُعرض."
+  },
+  "reason_unknown_license": {
+    "message": "ترخيص الموقع ليس من التراخيص التي يعرفها HAX، لذا لا يُعرض."
+  },
+  "reason_no_derivatives": {
+    "message": "لا يسمح ترخيص الموقع بالنسخ المعدّلة (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "يحتفظ صاحب الموقع بجميع الحقوق."
+  },
+  "reason_error": {
+    "message": "حدث خطأ أثناء فحص هذه الصفحة."
+  },
+  "popupThisPage": {
+    "message": "هذه الصفحة"
+  },
+  "popupCheck": {
+    "message": "فحص هذه الصفحة"
+  },
+  "popupLooking": {
+    "message": "جارٍ البحث…"
+  },
+  "popupNotHax": {
+    "message": "هذه الصفحة ليست موقع HAX."
+  },
+  "popupNotWebPage": {
+    "message": "افتح صفحة ويب لفحصها."
+  },
+  "popupNotChecked": {
+    "message": "لم تُفحص بعد."
+  },
+  "popupCantCheck": {
+    "message": "لا يمكن فحص هذه الصفحة."
+  },
+  "popupRemixable": {
+    "message": "يمكن إعادة مزج «$TITLE$». استخدم «إعادة المزج في Make» في الصفحة.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "الإعدادات"
+  },
+  "popupAuto": {
+    "message": "البحث عن مواقع HAX أثناء تصفحي"
+  },
+  "popupAutoHelp": {
+    "message": "يتطلب الوصول إلى المواقع التي تزورها. لا يقرأ ملف site.json الخاص بالصفحة إلا عندما تعلن الصفحة أنها HAX، ولا يرسل أي شيء إلى أي مكان."
+  },
+  "popupMake": {
+    "message": "عنوان Make"
+  },
+  "popupSave": {
+    "message": "حفظ"
+  },
+  "popupMakeDefault": {
+    "message": "يُستخدم $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "تم الحفظ: تُرسَل المواقع إلى $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "استخدم عنوان https (أو http على هذا الحاسوب)."
+  },
+  "popupUnhide": {
+    "message": "إظهار العرض مجددًا في المواقع المخفية ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "المشاع الإبداعي: نَسب المصنَّف (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "المشاع الإبداعي: نَسب المصنَّف - المشاركة بالمثل (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "المشاع الإبداعي: نَسب المصنَّف - غير تجاري (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "المشاع الإبداعي: نَسب المصنَّف - غير تجاري - المشاركة بالمثل (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (الملك العام)"
+  },
+  "license_pdm": {
+    "message": "علامة الملك العام"
+  }
+}

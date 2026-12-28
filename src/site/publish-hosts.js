@@ -17,6 +17,9 @@
 (function (root) {
   "use strict";
 
+  const { t } =
+    typeof require === "function" ? require("./i18n.js") : root.HaxcmsI18n;
+
   // ---- helpers ------------------------------------------------------------
 
   function base64(bytes) {
@@ -173,9 +176,14 @@
     }
     const minutes = Math.max(1, Math.ceil((error.retryAfter || 60) / 60));
     const friendly = new Error(
-      "GitHub asked to slow down: too many changes in a short time. Try launching again in " +
-        minutes +
-        (minutes === 1 ? " minute." : " minutes."),
+      minutes === 1
+        ? t(
+            "GitHub asked to slow down: too many changes in a short time. Try launching again in 1 minute.",
+          )
+        : t(
+            "GitHub asked to slow down: too many changes in a short time. Try launching again in {minutes} minutes.",
+            { minutes },
+          ),
     );
     friendly.status = error.status;
     friendly.retryAfter = error.retryAfter;
@@ -216,12 +224,19 @@
     );
     if (!installed) {
       const error = new Error(
-        "The HAX app isn't installed on your GitHub account yet. Install it, then publish again.",
+        t(
+          "The HAX app isn't installed on your GitHub account yet. Install it, then publish again.",
+        ),
       );
       error.action = "install-github-app";
       throw error;
     }
-    ctx.status("Finding the repository " + owner + "/" + repoName + "…");
+    ctx.status(
+      t("Finding the repository {owner}/{repository}…", {
+        owner,
+        repository: repoName,
+      }),
+    );
     let repo = await maybe(
       api(
         "/repos/" +
@@ -231,7 +246,12 @@
       ),
     );
     if (!repo) {
-      ctx.status("Making the repository " + owner + "/" + repoName + "…");
+      ctx.status(
+        t("Making the repository {owner}/{repository}…", {
+          owner,
+          repository: repoName,
+        }),
+      );
       repo = await api(
         "/user/repos",
         withMethod(
@@ -271,7 +291,7 @@
     let parentTree = "";
     const existing = new Map();
     if (ref) {
-      ctx.status("Comparing with what is on GitHub…");
+      ctx.status(t("Comparing with what is on GitHub…"));
       const parent = await maybe(
         api(base + "/git/commits/" + encodeURIComponent(ref.object.sha)),
       );
@@ -323,15 +343,18 @@
       });
       done++;
       ctx.status(
-        "Uploading files to GitHub (" +
-          done +
-          " of " +
-          changed.length +
-          (changed.length === files.length ? "" : " changed") +
-          ")…",
+        changed.length === files.length
+          ? t("Uploading files to GitHub ({done} of {total})…", {
+              done,
+              total: changed.length,
+            })
+          : t("Uploading files to GitHub ({done} of {total} changed)…", {
+              done,
+              total: changed.length,
+            }),
       );
     });
-    ctx.status("Making the commit…");
+    ctx.status(t("Making the commit…"));
     // a whole new tree: files the site no longer has are removed
     const newTree = await api(
       base + "/git/trees",
@@ -370,7 +393,7 @@
 
     // Pages on (if it isn't yet), and the repository's website set to it
     async function pagesFor(unchanged) {
-      ctx.status("Turning on GitHub Pages…");
+      ctx.status(t("Turning on GitHub Pages…"));
       let pages = await maybe(api(base + "/pages"));
       if (!pages) {
         pages = await api(
@@ -397,8 +420,12 @@
       return {
         url,
         note: unchanged
-          ? "Nothing changed since the last launch, so GitHub already has this version."
-          : "GitHub Pages usually takes about a minute to build the first time.",
+          ? t(
+              "Nothing changed since the last launch, so GitHub already has this version.",
+            )
+          : t(
+              "GitHub Pages usually takes about a minute to build the first time.",
+            ),
         source: repo.html_url,
       };
     }
@@ -427,10 +454,10 @@
     const user = await api("/user");
     const path = slugName(ctx.name, 100);
     const fullPath = user.username + "/" + path;
-    ctx.status("Finding the project " + fullPath + "…");
+    ctx.status(t("Finding the project {project}…", { project: fullPath }));
     let project = await maybe(api("/projects/" + encodeURIComponent(fullPath)));
     if (!project) {
-      ctx.status("Making the project " + fullPath + "…");
+      ctx.status(t("Making the project {project}…", { project: fullPath }));
       project = await api(
         "/projects",
         withMethod(
@@ -465,7 +492,9 @@
         break; // an empty project has no branch yet
       }
       if (!response.ok) {
-        throw new Error("GitLab answered " + response.status);
+        throw new Error(
+          t("GitLab answered {status}", { status: response.status }),
+        );
       }
       for (const entry of await response.json()) {
         if (entry.type === "blob") {
@@ -510,7 +539,10 @@
     let created = existing.size > 0;
     for (let i = 0; i < batches.length; i++) {
       ctx.status(
-        "Committing to GitLab (" + (i + 1) + " of " + batches.length + ")…",
+        t("Committing to GitLab ({done} of {total})…", {
+          done: i + 1,
+          total: batches.length,
+        }),
       );
       await api(
         "/projects/" + id + "/repository/commits",
@@ -543,8 +575,12 @@
     return {
       url: url || project.web_url + "/pages",
       note: url
-        ? "GitLab builds the site with CI first; it is live when the pipeline finishes."
-        : "GitLab builds the site with CI first. The address appears under Deploy > Pages in the project once the pipeline finishes. New GitLab accounts must verify their identity before CI runs.",
+        ? t(
+            "GitLab builds the site with CI first; it is live when the pipeline finishes.",
+          )
+        : t(
+            "GitLab builds the site with CI first. The address appears under Deploy > Pages in the project once the pipeline finishes. New GitLab accounts must verify their identity before CI runs.",
+          ),
       source: project.web_url,
     };
   }
@@ -568,10 +604,20 @@
       encodeURIComponent(repoName);
     const siteUrl =
       "https://" + owner.toLowerCase() + ".codeberg.page/" + repoName + "/";
-    ctx.status("Finding the repository " + owner + "/" + repoName + "…");
+    ctx.status(
+      t("Finding the repository {owner}/{repository}…", {
+        owner,
+        repository: repoName,
+      }),
+    );
     let repo = await maybe(api(base));
     if (!repo) {
-      ctx.status("Making the repository " + owner + "/" + repoName + "…");
+      ctx.status(
+        t("Making the repository {owner}/{repository}…", {
+          owner,
+          repository: repoName,
+        }),
+      );
       repo = await api(
         "/user/repos",
         withMethod(
@@ -592,7 +638,7 @@
       (hook) => hook.config && String(hook.config.url).indexOf(siteUrl) === 0,
     );
     if (!hasHook) {
-      ctx.status("Connecting the repository to Codeberg Pages…");
+      ctx.status(t("Connecting the repository to Codeberg Pages…"));
       await api(
         base + "/hooks",
         withMethod(
@@ -637,7 +683,10 @@
     let branchReady = hasPages;
     for (let i = 0; i < batches.length; i++) {
       ctx.status(
-        "Committing to Codeberg (" + (i + 1) + " of " + batches.length + ")…",
+        t("Committing to Codeberg ({done} of {total})…", {
+          done: i + 1,
+          total: batches.length,
+        }),
       );
       const body = {
         message:
@@ -662,7 +711,9 @@
     }
     return {
       url: siteUrl,
-      note: "Codeberg publishes the pages branch when its webhook runs; this can take a minute.",
+      note: t(
+        "Codeberg publishes the pages branch when its webhook runs; this can take a minute.",
+      ),
       source: repo.html_url,
     };
   }
@@ -676,13 +727,13 @@
     const API = "https://api.netlify.com/api/v1";
     const api = (path, init) => auth.callJson("netlify", API + path, init);
     const name = slugName(ctx.name, 63);
-    ctx.status("Finding the Netlify site " + name + "…");
+    ctx.status(t("Finding the Netlify site {name}…", { name }));
     const found = await api(
       "/sites?name=" + encodeURIComponent(name) + "&filter=all",
     );
     let site = (found || []).find((item) => item.name === name) || null;
     if (!site) {
-      ctx.status("Making the Netlify site " + name + "…");
+      ctx.status(t("Making the Netlify site {name}…", { name }));
       try {
         site = await api("/sites", withMethod("POST", json({ name })));
       } catch (error) {
@@ -694,7 +745,7 @@
         }
       }
     }
-    ctx.status("Working out which files changed…");
+    ctx.status(t("Working out which files changed…"));
     const digests = {};
     const byDigest = new Map();
     for (const file of ctx.files) {
@@ -726,14 +777,19 @@
       );
       done++;
       ctx.status(
-        "Uploading to Netlify (" + done + " of " + required.length + ")…",
+        t("Uploading to Netlify ({done} of {total})…", {
+          done,
+          total: required.length,
+        }),
       );
     });
     let state = deploy;
     for (let attempt = 0; attempt < 60 && state.state !== "ready"; attempt++) {
       if (state.state === "error") {
         throw new Error(
-          "Netlify could not publish: " + (state.error_message || "error"),
+          t("Netlify could not publish: {error}", {
+            error: state.error_message || "error",
+          }),
         );
       }
       await wait(2000);
@@ -741,7 +797,7 @@
     }
     return {
       url: site.ssl_url || site.url || state.ssl_url,
-      note: "Netlify's plan limits for your account apply.",
+      note: t("Netlify's plan limits for your account apply."),
       source: site.admin_url,
     };
   }
@@ -762,7 +818,7 @@
     const name = slugName(ctx.name, 100);
     const listed = [];
     let done = 0;
-    ctx.status("Uploading to Vercel…");
+    ctx.status(t("Uploading to Vercel…"));
     await eachLimited(ctx.files, 6, async (file) => {
       const digest = await sha1(file.body);
       const response = await auth.call("vercel", API + withTeam("/v2/files"), {
@@ -775,16 +831,22 @@
       });
       if (!response.ok && response.status !== 409) {
         throw new Error(
-          "Vercel did not take " + file.path + " (" + response.status + ")",
+          t("Vercel did not take {path} ({status})", {
+            path: file.path,
+            status: response.status,
+          }),
         );
       }
       listed.push({ file: file.path, sha: digest, size: file.body.byteLength });
       done++;
       ctx.status(
-        "Uploading to Vercel (" + done + " of " + ctx.files.length + ")…",
+        t("Uploading to Vercel ({done} of {total})…", {
+          done,
+          total: ctx.files.length,
+        }),
       );
     });
-    ctx.status("Starting the deployment…");
+    ctx.status(t("Starting the deployment…"));
     const deployment = await auth.callJson(
       "vercel",
       API + withTeam("/v13/deployments"),
@@ -810,7 +872,11 @@
       attempt++
     ) {
       if (state.readyState === "ERROR" || state.readyState === "CANCELED") {
-        throw new Error("Vercel could not publish (" + state.readyState + ")");
+        throw new Error(
+          t("Vercel could not publish ({readyState})", {
+            readyState: state.readyState,
+          }),
+        );
       }
       await wait(2000);
       state = await auth.callJson(
@@ -821,7 +887,7 @@
     const alias = (state.alias && state.alias[0]) || name + ".vercel.app";
     return {
       url: "https://" + alias,
-      note: "Vercel's Hobby plan is for personal, non-commercial use.",
+      note: t("Vercel's Hobby plan is for personal, non-commercial use."),
       source: "",
     };
   }
@@ -877,7 +943,7 @@
     },
   };
 
-  /* global module */
+  /* global module, require */
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   } else {

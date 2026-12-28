@@ -9,7 +9,7 @@
   two pages talk over a BroadcastChannel, which only reaches pages of this
   origin, and this window cuts its link to the page that opened it before it
   goes to the Waypoint. Like reset.html, the service worker never handles
-  this page and it needs no other file.
+  this page and it needs no other file (i18n.js only translates it).
 -->
 <html lang="en">
   <head>
@@ -28,8 +28,8 @@
   </head>
   <body>
     <main>
-      <h1>Launch your site</h1>
-      <p id="text" role="status">Getting ready…</p>
+      <h1 data-i18n>Launch your site</h1>
+      <p id="text" role="status" data-i18n>Getting ready…</p>
     </main>
     <script>
       (function () {
@@ -100,5 +100,8 @@
         announce();
       })();
     </script>
+    <!-- puts this page in the reader's language, and it works without it. The
+      address can hold a one-time code, so it is not sent along -->
+    <script src="./i18n.js" referrerpolicy="no-referrer" async></script>
   </body>
 </html>

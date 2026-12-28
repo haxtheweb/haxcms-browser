@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Pārveidot ar Make"
+  },
+  "description": {
+    "message": "Atrod HAX vietnes, kuru licence atļauj pārveidošanu, un nosūta kopiju uz Make (browser.hax.cloud), kur to varat mainīt."
+  },
+  "actionTitle": {
+    "message": "Pārveidot ar Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Pārveidot ar Make: šo HAX vietni var pārveidot"
+  },
+  "offerTitle": {
+    "message": "Jūs varat pārveidot šo HAX vietni"
+  },
+  "notRemixableTitle": {
+    "message": "Šo HAX vietni nevar pārveidot"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$” licence: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Ja kopīgojat savu pārveidojumu, kopīgojiet to ar tādu pašu licenci."
+  },
+  "term_non_commercial": {
+    "message": "Pārveidojumus nedrīkst izmantot komerciāli."
+  },
+  "remixButton": {
+    "message": "Pārveidot ar Make"
+  },
+  "hideOnSite": {
+    "message": "Paslēpt šajā vietnē"
+  },
+  "statusPacking": {
+    "message": "Sagatavo vietni…"
+  },
+  "statusProgress": {
+    "message": "Sagatavo vietni: $DONE$ no $TOTAL$ failiem",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Nosūtīts. Jūsu kopija ir atvērta lietotnē Make, jaunajā cilnē."
+  },
+  "error_declined": {
+    "message": "Nav nosūtīts: lietotnē Make jūs atteicāties."
+  },
+  "error_popup_blocked": {
+    "message": "Make neizdevās atvērt jaunā cilnē. Atļaujiet šai vietnei uznirstošos logus un mēģiniet vēlreiz."
+  },
+  "error_closed": {
+    "message": "Make tika aizvērts, pirms vietne tika nosūtīta."
+  },
+  "error_timeout": {
+    "message": "Make neatbildēja laikā. Mēģiniet vēlreiz."
+  },
+  "error_too_large": {
+    "message": "Šī vietne ir pārāk liela, lai to uzreiz nosūtītu uz Make (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Vietnes failus neizdevās nolasīt."
+  },
+  "error_invalid_site": {
+    "message": "Make neizdevās nolasīt šīs vietnes failus kā HAX vietni."
+  },
+  "error_license_forbids_remix": {
+    "message": "Šīs vietnes licence vai tās vietnes licence, no kuras tā pārveidota, neatļauj pārveidošanu."
+  },
+  "error_busy": {
+    "message": "Šī vietne jau tiek sūtīta."
+  },
+  "error_not_remixable": {
+    "message": "Šo vietni nevar pārveidot."
+  },
+  "error_import_failed": {
+    "message": "Make neizdevās atvērt vietni."
+  },
+  "reason_not_hax": {
+    "message": "Šī lapa nav HAX vietne."
+  },
+  "reason_unreadable": {
+    "message": "Šī izskatās pēc HAX vietnes, taču tās site.json no šejienes nevar nolasīt."
+  },
+  "reason_no_license": {
+    "message": "Vietne nenorāda savu licenci, tāpēc tā netiek piedāvāta."
+  },
+  "reason_unknown_license": {
+    "message": "Vietnes licence HAX nav zināma, tāpēc vietne netiek piedāvāta."
+  },
+  "reason_no_derivatives": {
+    "message": "Vietnes licence neatļauj mainītas kopijas (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Vietnes īpašnieks patur visas tiesības."
+  },
+  "reason_error": {
+    "message": "Pārbaudot šo lapu, radās kļūme."
+  },
+  "popupThisPage": {
+    "message": "Šī lapa"
+  },
+  "popupCheck": {
+    "message": "Pārbaudīt šo lapu"
+  },
+  "popupLooking": {
+    "message": "Meklē…"
+  },
+  "popupNotHax": {
+    "message": "Šī lapa nav HAX vietne."
+  },
+  "popupNotWebPage": {
+    "message": "Atveriet tīmekļa lapu, lai to pārbaudītu."
+  },
+  "popupNotChecked": {
+    "message": "Vēl nav pārbaudīts."
+  },
+  "popupCantCheck": {
+    "message": "Šo lapu nevar pārbaudīt."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$” var pārveidot. Lapā izmantojiet „Pārveidot ar Make”.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Iestatījumi"
+  },
+  "popupAuto": {
+    "message": "Meklēt HAX vietnes pārlūkošanas laikā"
+  },
+  "popupAutoHelp": {
+    "message": "Nepieciešama piekļuve apmeklētajām vietnēm. Lapas site.json tiek lasīts tikai tad, ja lapa norāda, ka tā ir HAX, un nekas nekur netiek sūtīts."
+  },
+  "popupMake": {
+    "message": "Make adrese"
+  },
+  "popupSave": {
+    "message": "Saglabāt"
+  },
+  "popupMakeDefault": {
+    "message": "Izmanto: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Saglabāts: vietnes tiks sūtītas uz $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Izmantojiet https adresi (vai http šajā datorā)."
+  },
+  "popupUnhide": {
+    "message": "Rādīt piedāvājumu atkal paslēptajās vietnēs ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Attiecinājums (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Attiecinājums-Līdzīgi nosacījumi (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Attiecinājums-Nekomerciāls (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Attiecinājums-Nekomerciāls-Līdzīgi nosacījumi (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (publiskais īpašums)"
+  },
+  "license_pdm": {
+    "message": "Publiskā īpašuma zīme (Public Domain Mark)"
+  }
+}

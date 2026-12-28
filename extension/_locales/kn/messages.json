@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make ನಲ್ಲಿ ರೀಮಿಕ್ಸ್ ಮಾಡಿ"
+  },
+  "description": {
+    "message": "ರೀಮಿಕ್ಸ್ ಮಾಡಲು ಪರವಾನಗಿ ಅನುಮತಿಸುವ HAX ಸೈಟ್‌ಗಳನ್ನು ಹುಡುಕಿ, Make (browser.hax.cloud) ಗೆ ಪ್ರತಿ ಕಳುಹಿಸುತ್ತದೆ."
+  },
+  "actionTitle": {
+    "message": "Make ನಲ್ಲಿ ರೀಮಿಕ್ಸ್ ಮಾಡಿ"
+  },
+  "actionTitleRemixable": {
+    "message": "Make ನಲ್ಲಿ ರೀಮಿಕ್ಸ್: ಈ HAX ಸೈಟ್ ಅನ್ನು ರೀಮಿಕ್ಸ್ ಮಾಡಬಹುದು"
+  },
+  "offerTitle": {
+    "message": "ನೀವು ಈ HAX ಸೈಟ್ ರೀಮಿಕ್ಸ್ ಮಾಡಬಹುದು"
+  },
+  "notRemixableTitle": {
+    "message": "ಈ HAX ಸೈಟ್ ರೀಮಿಕ್ಸ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” ಪರವಾನಗಿ: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "ನಿಮ್ಮ ರೀಮಿಕ್ಸ್ ಹಂಚಿಕೊಂಡರೆ, ಅದೇ ಪರವಾನಗಿಯಡಿ ಹಂಚಿಕೊಳ್ಳಿ."
+  },
+  "term_non_commercial": {
+    "message": "ರೀಮಿಕ್ಸ್‌ಗಳನ್ನು ವಾಣಿಜ್ಯವಾಗಿ ಬಳಸುವಂತಿಲ್ಲ."
+  },
+  "remixButton": {
+    "message": "Make ನಲ್ಲಿ ರೀಮಿಕ್ಸ್ ಮಾಡಿ"
+  },
+  "hideOnSite": {
+    "message": "ಈ ಸೈಟ್‌ನಲ್ಲಿ ಮರೆಮಾಡಿ"
+  },
+  "statusPacking": {
+    "message": "ಸೈಟ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…"
+  },
+  "statusProgress": {
+    "message": "ಸೈಟ್ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ: $TOTAL$ ರಲ್ಲಿ $DONE$ ಫೈಲ್‌ಗಳು",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "ಕಳುಹಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಪ್ರತಿ ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ, Make ನಲ್ಲಿ ತೆರೆದಿದೆ."
+  },
+  "error_declined": {
+    "message": "ಕಳುಹಿಸಲಿಲ್ಲ: ನೀವು Make ನಲ್ಲಿ ಬೇಡ ಎಂದಿರಿ."
+  },
+  "error_popup_blocked": {
+    "message": "Make ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಈ ಸೈಟ್‌ಗೆ ಪಾಪ್-ಅಪ್‌ಗಳನ್ನು ಅನುಮತಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  },
+  "error_closed": {
+    "message": "ಸೈಟ್ ಕಳುಹಿಸುವ ಮೊದಲೇ Make ಮುಚ್ಚಲಾಯಿತು."
+  },
+  "error_timeout": {
+    "message": "Make ಸಮಯಕ್ಕೆ ಉತ್ತರಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  },
+  "error_too_large": {
+    "message": "ಈ ಸೈಟ್ ಒಂದೇ ಬಾರಿಗೆ Make ಗೆ ಕಳುಹಿಸಲಾಗದಷ್ಟು ದೊಡ್ಡದಾಗಿದೆ (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "ಸೈಟ್‌ನ ಫೈಲ್‌ಗಳನ್ನು ಓದಲು ಆಗಲಿಲ್ಲ."
+  },
+  "error_invalid_site": {
+    "message": "Make ಗೆ ಈ ಸೈಟ್‌ನ ಫೈಲ್‌ಗಳನ್ನು HAX ಸೈಟ್ ಆಗಿ ಓದಲು ಆಗಲಿಲ್ಲ."
+  },
+  "error_license_forbids_remix": {
+    "message": "ಈ ಸೈಟ್‌ನ ಪರವಾನಗಿ, ಅಥವಾ ಇದನ್ನು ರೀಮಿಕ್ಸ್ ಮಾಡಿದ ಮೂಲ ಸೈಟ್‌ನ ಪರವಾನಗಿ, ರೀಮಿಕ್ಸ್ ಮಾಡಲು ಅನುಮತಿಸುವುದಿಲ್ಲ."
+  },
+  "error_busy": {
+    "message": "ಈ ಸೈಟ್ ಅನ್ನು ಈಗಾಗಲೇ ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ."
+  },
+  "error_not_remixable": {
+    "message": "ಈ ಸೈಟ್ ರೀಮಿಕ್ಸ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ."
+  },
+  "error_import_failed": {
+    "message": "Make ಗೆ ಸೈಟ್ ತೆರೆಯಲು ಆಗಲಿಲ್ಲ."
+  },
+  "reason_not_hax": {
+    "message": "ಈ ಪುಟ HAX ಸೈಟ್ ಅಲ್ಲ."
+  },
+  "reason_unreadable": {
+    "message": "ಇದು HAX ಸೈಟ್‌ನಂತೆ ಕಾಣುತ್ತದೆ, ಆದರೆ ಅದರ site.json ಅನ್ನು ಇಲ್ಲಿಂದ ಓದಲು ಆಗುವುದಿಲ್ಲ."
+  },
+  "reason_no_license": {
+    "message": "ಸೈಟ್ ತನ್ನ ಪರವಾನಗಿ ಯಾವುದು ಎಂದು ಹೇಳುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ನೀಡುವುದಿಲ್ಲ."
+  },
+  "reason_unknown_license": {
+    "message": "ಸೈಟ್‌ನ ಪರವಾನಗಿ HAX ಗೆ ತಿಳಿದಿರುವುದಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ನೀಡುವುದಿಲ್ಲ."
+  },
+  "reason_no_derivatives": {
+    "message": "ಸೈಟ್‌ನ ಪರವಾನಗಿ ಬದಲಾಯಿಸಿದ ಪ್ರತಿಗಳನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "ಸೈಟ್‌ನ ಮಾಲೀಕರು ಎಲ್ಲಾ ಹಕ್ಕುಗಳನ್ನು ಕಾಯ್ದಿರಿಸಿದ್ದಾರೆ."
+  },
+  "reason_error": {
+    "message": "ಈ ಪುಟ ಪರಿಶೀಲಿಸುವಾಗ ಏನೋ ತಪ್ಪಾಗಿದೆ."
+  },
+  "popupThisPage": {
+    "message": "ಈ ಪುಟ"
+  },
+  "popupCheck": {
+    "message": "ಈ ಪುಟ ಪರಿಶೀಲಿಸಿ"
+  },
+  "popupLooking": {
+    "message": "ನೋಡಲಾಗುತ್ತಿದೆ…"
+  },
+  "popupNotHax": {
+    "message": "ಈ ಪುಟ HAX ಸೈಟ್ ಅಲ್ಲ."
+  },
+  "popupNotWebPage": {
+    "message": "ಪರಿಶೀಲಿಸಲು ವೆಬ್ ಪುಟ ತೆರೆಯಿರಿ."
+  },
+  "popupNotChecked": {
+    "message": "ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ."
+  },
+  "popupCantCheck": {
+    "message": "ಈ ಪುಟ ಪರಿಶೀಲಿಸಲು ಆಗುವುದಿಲ್ಲ."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” ರೀಮಿಕ್ಸ್ ಮಾಡಬಹುದು. ಪುಟದಲ್ಲಿ Make ನಲ್ಲಿ ರೀಮಿಕ್ಸ್ ಮಾಡಿ ಬಳಸಿ.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+  },
+  "popupAuto": {
+    "message": "ನಾನು ಬ್ರೌಸ್ ಮಾಡುವಾಗ HAX ಸೈಟ್‌ಗಳನ್ನು ಹುಡುಕಿ"
+  },
+  "popupAutoHelp": {
+    "message": "ನೀವು ಭೇಟಿ ನೀಡುವ ಸೈಟ್‌ಗಳಿಗೆ ಪ್ರವೇಶ ಬೇಕು. ಪುಟವು ತಾನು HAX ಎಂದು ಹೇಳಿದಾಗ ಮಾತ್ರ ಅದರ site.json ಓದುತ್ತದೆ, ಮತ್ತು ಎಲ್ಲಿಗೂ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ."
+  },
+  "popupMake": {
+    "message": "Make ವಿಳಾಸ"
+  },
+  "popupSave": {
+    "message": "ಉಳಿಸಿ"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ ಬಳಸಲಾಗುತ್ತಿದೆ.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "ಉಳಿಸಲಾಗಿದೆ: ಸೈಟ್‌ಗಳು $ADDRESS$ ಗೆ ಹೋಗುತ್ತವೆ.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "https ವಿಳಾಸ ಬಳಸಿ (ಅಥವಾ ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ http)."
+  },
+  "popupUnhide": {
+    "message": "$COUNT$ ಮರೆಮಾಡಿದ ಸೈಟ್‌ಗಳಲ್ಲಿ ಮತ್ತೆ ಕೊಡುಗೆ ತೋರಿಸಿ",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons ಕರ್ತೃತ್ವ ಉಲ್ಲೇಖ (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons ಕರ್ತೃತ್ವ ಉಲ್ಲೇಖ-ಅದೇ ರೀತಿ ಹಂಚಿಕೆ (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons ಕರ್ತೃತ್ವ ಉಲ್ಲೇಖ-ವಾಣಿಜ್ಯೇತರ (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons ಕರ್ತೃತ್ವ ಉಲ್ಲೇಖ-ವಾಣಿಜ್ಯೇತರ-ಅದೇ ರೀತಿ ಹಂಚಿಕೆ (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು)"
+  },
+  "license_pdm": {
+    "message": "ಸಾರ್ವಜನಿಕ ಸ್ವತ್ತು ಗುರುತು"
+  }
+}

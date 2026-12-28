@@ -35,6 +35,9 @@
 (function (root) {
   "use strict";
 
+  const { t } =
+    typeof require === "function" ? require("./i18n.js") : root.HaxcmsI18n;
+
   const STORE_KEY = "haxcms-browser:publish-waypoint";
   const CHANNEL = "haxcms-browser:waypoint";
   const RETURN_PAGE = "waypoint-callback.html";
@@ -189,7 +192,7 @@
     if (!response.ok) {
       throw new Error(
         body && typeof body.error === "string"
-          ? body.error
+          ? t(body.error)
           : fallback + " (" + response.status + ")",
       );
     }
@@ -284,7 +287,7 @@
   async function describe(source) {
     const address = definitionAddress(source);
     if (!address) {
-      throw new Error("That is not a web address HAX can use.");
+      throw new Error(t("That is not a web address HAX can use."));
     }
     const origin = new URL(address).origin;
     let response;
@@ -292,7 +295,9 @@
       response = await fetch(address, { cache: "no-store" });
     } catch (e) {
       throw new Error(
-        "Could not reach " + origin + ". Check the address and try again.",
+        t("Could not reach {place}. Check the address and try again.", {
+          place: origin,
+        }),
       );
     }
     let body = null;
@@ -304,7 +309,9 @@
       }
     }
     if (!body || body.waypoint !== 1 || !body.endpoints) {
-      throw new Error(origin + " is not a host HAX can launch to.");
+      throw new Error(
+        t("{place} is not a host HAX can launch to.", { place: origin }),
+      );
     }
     const info = summary(body, origin);
     const name = info.name;
@@ -321,8 +328,10 @@
       !pkce
     ) {
       throw new Error(
-        name +
-          " does not take sites sent from other websites. Use Download site, then ask whoever runs it to launch your site.",
+        t(
+          "{place} does not take sites sent from other websites. Use Download site, then ask whoever runs it to launch your site.",
+          { place: name },
+        ),
       );
     }
     const found = {};
@@ -363,7 +372,9 @@
         url = null;
       }
       if (!url || url.origin !== origin) {
-        throw new Error(name + " gave an answer this page cannot use.");
+        throw new Error(
+          t("{place} gave an answer this page cannot use.", { place: name }),
+        );
       }
       found[key] = String(from[key]);
     }
@@ -381,7 +392,9 @@
       }
     };
     if (found.preview && filled(found.preview) === filled(found.broadcast)) {
-      throw new Error(name + " gave an answer this page cannot use.");
+      throw new Error(
+        t("{place} gave an answer this page cannot use.", { place: name }),
+      );
     }
     return {
       name,
@@ -443,7 +456,7 @@
       return "";
     }
     if (when.getTime() <= (typeof now === "number" ? now : Date.now())) {
-      return "It has already expired.";
+      return t("It has already expired.");
     }
     let text;
     try {
@@ -454,7 +467,7 @@
     } catch (e) {
       text = when.toString();
     }
-    return "It works until " + text + ".";
+    return t("It works until {text}.", { text });
   }
 
   // Is the host up? Asked before anything is packed or anyone signs in.
@@ -470,7 +483,9 @@
     }
     if (!up) {
       throw new Error(
-        waypoint.name + " is not answering right now. Try again in a while.",
+        t("{place} is not answering right now. Try again in a while.", {
+          place: waypoint.name,
+        }),
       );
     }
   }
@@ -507,7 +522,7 @@
       // the person closed the window instead of answering
       const watching = setInterval(() => {
         if (popup.closed) {
-          finish(new Error("Nothing was sent: the window was closed."));
+          finish(new Error(t("Nothing was sent: the window was closed.")));
         }
       }, 500);
       // The return page comes straight from the web server. A browser that
@@ -517,14 +532,20 @@
         if (!sent) {
           finish(
             new Error(
-              "The sign-in window did not start. Reload this page once, then try again.",
+              t(
+                "The sign-in window did not start. Reload this page once, then try again.",
+              ),
             ),
           );
         }
       }, 15000);
       const deadline = setTimeout(() => {
         finish(
-          new Error("Timed out waiting for an answer from " + hostName + "."),
+          new Error(
+            t("Timed out waiting for an answer from {place}.", {
+              place: hostName,
+            }),
+          ),
         );
       }, APPROVAL_MS);
       channel.onmessage = (event) => {
@@ -536,7 +557,9 @@
           sent = true;
           channel.postMessage({ type: "go", id, url: authorize });
           setStatus(
-            "Waiting for you to sign in and allow this at " + hostName + "…",
+            t("Waiting for you to sign in and allow this at {place}…", {
+              place: hostName,
+            }),
             "busy",
           );
           return;
@@ -549,10 +572,10 @@
           finish(
             new Error(
               message.error === "access_denied"
-                ? "Nothing was sent: the request was declined at " +
-                  hostName +
-                  "."
-                : hostName + " did not approve this.",
+                ? t("Nothing was sent: the request was declined at {place}.", {
+                    place: hostName,
+                  })
+                : t("{place} did not approve this.", { place: hostName }),
             ),
           );
         } else {
@@ -575,8 +598,10 @@
     while (/^(queued|working|running)$/.test(stateOf(current))) {
       if (Date.now() > until) {
         throw new Error(
-          waypoint.name +
-            " is still working on it. Look at My sites there in a few minutes.",
+          t(
+            "{place} is still working on it. Look at My sites there in a few minutes.",
+            { place: waypoint.name },
+          ),
         );
       }
       const steps = Array.isArray(current.progress) ? current.progress : [];
@@ -585,7 +610,7 @@
         (steps.length ? String(steps[steps.length - 1]) : "");
       setStatus(
         stateOf(current) === "queued"
-          ? "Waiting for a turn at " + waypoint.name + "…"
+          ? t("Waiting for a turn at {place}…", { place: waypoint.name })
           : step
             ? step + "…"
             : doing,
@@ -594,18 +619,18 @@
       await new Promise((resolve) => setTimeout(resolve, 1500));
       const told = await answer(
         await fetch(address(current.id), { headers: { authorization } }),
-        "Could not ask " + waypoint.name + " how it is going",
+        t("Could not ask {place} how it is going", { place: waypoint.name }),
       );
       current = told.job;
     }
     if (stateOf(current) === "cancelled") {
-      throw new Error("Nothing was launched: it was cancelled.");
+      throw new Error(t("Nothing was launched: it was cancelled."));
     }
     if (stateOf(current) !== "done") {
       throw new Error(
-        String(
-          (current && current.error) || waypoint.name + " could not finish.",
-        ),
+        current && current.error
+          ? t(String(current.error))
+          : t("{place} could not finish.", { place: waypoint.name }),
       );
     }
     return current;
@@ -673,9 +698,9 @@
       root.location.origin + root.location.pathname,
     ).href;
     setStatus(
-      "Asking " +
-        new URL(definitionAddress(source) || root.location.href).host +
-        " what it accepts…",
+      t("Asking {place} what it accepts…", {
+        place: new URL(definitionAddress(source) || root.location.href).host,
+      }),
       "busy",
     );
     const waypoint = await describe(source);
@@ -704,7 +729,10 @@
       setStatus,
       waypoint.name,
     );
-    setStatus("Allowed. Connecting to " + waypoint.name + "…", "busy");
+    setStatus(
+      t("Allowed. Connecting to {place}…", { place: waypoint.name }),
+      "busy",
+    );
     const granted = await answer(
       await fetch(waypoint.endpoints.token, {
         method: "POST",
@@ -716,10 +744,12 @@
           redirect_uri: returnPage,
         }),
       }),
-      waypoint.name + " did not accept the approval",
+      t("{place} did not accept the approval", { place: waypoint.name }),
     );
     if (typeof granted.access_token !== "string") {
-      throw new Error(waypoint.name + " did not accept the approval.");
+      throw new Error(
+        t("{place} did not accept the approval.", { place: waypoint.name }),
+      );
     }
     const seconds = Number(granted.expires_in) || 900;
     passes[waypoint.source] = {
@@ -740,32 +770,40 @@
     const { send, site, source, name, setStatus } = ctx;
     const waypoint = await describe(source);
     if (!connected(waypoint.source)) {
-      throw new Error("Connect to " + waypoint.name + " first.");
+      throw new Error(t("Connect to {place} first.", { place: waypoint.name }));
     }
     if (kind === "preview" && !waypoint.preview) {
-      throw new Error(waypoint.name + " does not offer a preview.");
+      throw new Error(
+        t("{place} does not offer a preview.", { place: waypoint.name }),
+      );
     }
     if (kind === "beam" && !waypoint.store) {
-      throw new Error(waypoint.name + " does not keep copies.");
+      throw new Error(
+        t("{place} does not keep copies.", { place: waypoint.name }),
+      );
     }
     const authorization = "Bearer " + passes[waypoint.source].token;
     await checkHealth(waypoint);
-    setStatus("Packing " + site.name + "…", "busy");
+    setStatus(t("Packing {name}…", { name: site.name }), "busy");
     const packed = await send("packSite", { name: site.name });
-    const tooBig = (limit, whose) =>
-      new Error(
-        "This site is " +
-          formatBytes(packed.body.byteLength) +
-          " packed, over the " +
-          formatBytes(limit) +
-          " " +
-          waypoint.name +
-          " accepts" +
-          whose +
-          ".",
+    const tooBig = (limit, forAccount) => {
+      const size = formatBytes(packed.body.byteLength);
+      const most = formatBytes(limit);
+      return new Error(
+        forAccount
+          ? t(
+              "This site is {size} packed, over the {most} {place} accepts for your account.",
+              { size, most, place: waypoint.name },
+            )
+          : t("This site is {size} packed, over the {most} {place} accepts.", {
+              size,
+              most,
+              place: waypoint.name,
+            }),
       );
+    };
     if (waypoint.maxBytes && packed.body.byteLength > waypoint.maxBytes) {
-      throw tooBig(waypoint.maxBytes, "");
+      throw tooBig(waypoint.maxBytes, false);
     }
     // what this account can do now: its own limits, which may differ from
     // what anyone gets
@@ -775,7 +813,9 @@
         await fetch(waypoint.endpoints.capabilities, {
           headers: { authorization },
         }),
-        "Could not ask " + waypoint.name + " what your account can do",
+        t("Could not ask {place} what your account can do", {
+          place: waypoint.name,
+        }),
       );
     } catch (error) {
       // a pass the host no longer takes: connect again
@@ -787,7 +827,7 @@
       Number(limits.siteBytes) &&
       packed.body.byteLength > Number(limits.siteBytes)
     ) {
-      throw tooBig(Number(limits.siteBytes), " for your account");
+      throw tooBig(Number(limits.siteBytes), true);
     }
 
     // set the name aside first where the host asks for that and the person
@@ -798,7 +838,7 @@
         await fetch(waypoint.endpoints.account, {
           headers: { authorization },
         }),
-        "Could not read your account at " + waypoint.name,
+        t("Could not read your account at {place}", { place: waypoint.name }),
       );
       have =
         mine.account && Array.isArray(mine.account.sites)
@@ -809,33 +849,34 @@
       waypoint.endpoints.sites &&
       !have.some((item) => item && item.name === name)
     ) {
-      setStatus("Setting aside " + name + " at " + waypoint.name + "…", "busy");
+      setStatus(
+        t("Setting aside {name} at {place}…", { name, place: waypoint.name }),
+        "busy",
+      );
       const making = await answer(
         await fetch(waypoint.endpoints.sites, {
           method: "POST",
           headers: { authorization, "content-type": "application/json" },
           body: JSON.stringify({ name }),
         }),
-        waypoint.name + " could not set aside that name",
+        t("{place} could not set aside that name", { place: waypoint.name }),
       );
       await waitFor(
         waypoint,
         authorization,
         making.job,
-        "Setting aside " + name + " at " + waypoint.name + "…",
+        t("Setting aside {name} at {place}…", { name, place: waypoint.name }),
         setStatus,
       );
     }
     remember(waypoint.source, site.name, name, waypoint.name);
 
     setStatus(
-      "Sending " +
-        packed.files +
-        " files (" +
-        formatBytes(packed.body.byteLength) +
-        ") to " +
-        waypoint.name +
-        "…",
+      t("Sending {files} files ({size}) to {place}…", {
+        files: packed.files,
+        size: formatBytes(packed.body.byteLength),
+        place: waypoint.name,
+      }),
       "busy",
     );
     const sent = await answer(
@@ -854,19 +895,24 @@
           body: packed.body,
         },
       ),
-      waypoint.name + " did not accept the site",
+      t("{place} did not accept the site", { place: waypoint.name }),
     );
     // the host checks the site, cleans the pages and builds it
     const done = await waitFor(
       waypoint,
       authorization,
       sent.job,
-      waypoint.name +
-        (kind === "preview"
-          ? " is checking and building a preview…"
-          : kind === "beam"
-            ? " is checking and keeping a copy…"
-            : " is checking and building the site…"),
+      kind === "preview"
+        ? t("{place} is checking and building a preview…", {
+            place: waypoint.name,
+          })
+        : kind === "beam"
+          ? t("{place} is checking and keeping a copy…", {
+              place: waypoint.name,
+            })
+          : t("{place} is checking and building the site…", {
+              place: waypoint.name,
+            }),
       setStatus,
     );
     // a job of another kind than asked for is not taken as this one; a
@@ -877,7 +923,11 @@
         ? done.kind !== "preview"
         : typeof done.kind === "string" && done.kind !== kind)
     ) {
-      throw new Error(waypoint.name + " gave an answer this page cannot use.");
+      throw new Error(
+        t("{place} gave an answer this page cannot use.", {
+          place: waypoint.name,
+        }),
+      );
     }
     if (
       kind === "preview" &&
@@ -886,7 +936,9 @@
       done.result.live === true
     ) {
       throw new Error(
-        waypoint.name + " launched the site instead of previewing it.",
+        t("{place} launched the site instead of previewing it.", {
+          place: waypoint.name,
+        }),
       );
     }
     return { waypoint, result: (done && done.result) || {}, authorization };
@@ -910,7 +962,9 @@
           waypoint.endpoints.site.replace("{name}", encodeURIComponent(name)),
           { headers: { authorization } },
         ),
-        "Could not ask " + waypoint.name + " for the site's address",
+        t("Could not ask {place} for the site's address", {
+          place: waypoint.name,
+        }),
       );
       link = String((live.site && live.site.url) || "");
     }
@@ -949,7 +1003,11 @@
     const { waypoint, result } = await sendSite(ctx, "beam");
     const id = cleanCopyId(result && result.beam);
     if (!id) {
-      throw new Error(waypoint.name + " gave an answer this page cannot use.");
+      throw new Error(
+        t("{place} gave an answer this page cannot use.", {
+          place: waypoint.name,
+        }),
+      );
     }
     return { id, name: waypoint.name };
   }
@@ -975,7 +1033,9 @@
           },
         },
       ),
-      "Could not ask " + waypoint.name + " which copies it keeps",
+      t("Could not ask {place} which copies it keeps", {
+        place: waypoint.name,
+      }),
     );
     const text = (value, max) =>
       typeof value === "string" ? value.slice(0, max) : "";
@@ -999,10 +1059,12 @@
     const waypoint = await describe(ctx.source);
     const id = cleanCopyId(ctx.id);
     if (!waypoint.store || !id) {
-      throw new Error(waypoint.name + " does not keep that copy.");
+      throw new Error(
+        t("{place} does not keep that copy.", { place: waypoint.name }),
+      );
     }
     if (!connected(waypoint.source)) {
-      throw new Error("Connect to " + waypoint.name + " first.");
+      throw new Error(t("Connect to {place} first.", { place: waypoint.name }));
     }
     const response = await fetch(
       waypoint.endpoints.beam
@@ -1013,15 +1075,18 @@
       },
     );
     if (!response.ok) {
-      await answer(response, "Could not get that copy from " + waypoint.name);
+      await answer(
+        response,
+        t("Could not get that copy from {place}", { place: waypoint.name }),
+      );
     }
     const declared = Number(response.headers.get("content-length")) || 0;
     if (ctx.maxBytes && declared > ctx.maxBytes) {
-      throw new Error("That copy is too large to open here.");
+      throw new Error(t("That copy is too large to open here."));
     }
     const body = await response.arrayBuffer();
     if (ctx.maxBytes && body.byteLength > ctx.maxBytes) {
-      throw new Error("That copy is too large to open here.");
+      throw new Error(t("That copy is too large to open here."));
     }
     return body;
   }
@@ -1066,7 +1131,7 @@
     publish,
   };
 
-  /* global module */
+  /* global module, require */
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   } else {

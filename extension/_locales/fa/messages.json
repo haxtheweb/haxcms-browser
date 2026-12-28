@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "بازترکیب در Make"
+  },
+  "description": {
+    "message": "سایت‌های HAX را که مجوزشان اجازهٔ بازترکیب می‌دهد پیدا می‌کند و نسخه‌ای به Make ‏(browser.hax.cloud) می‌فرستد."
+  },
+  "actionTitle": {
+    "message": "بازترکیب در Make"
+  },
+  "actionTitleRemixable": {
+    "message": "بازترکیب در Make: این سایت HAX قابل بازترکیب است"
+  },
+  "offerTitle": {
+    "message": "می‌توانید این سایت HAX را بازترکیب کنید"
+  },
+  "notRemixableTitle": {
+    "message": "این سایت HAX قابل بازترکیب نیست"
+  },
+  "offerMeta": {
+    "message": "مجوز «$TITLE$» ‏$LICENSE$ است.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "اگر بازترکیب خود را به اشتراک می‌گذارید، آن را با همان مجوز منتشر کنید."
+  },
+  "term_non_commercial": {
+    "message": "بازترکیب‌ها را نمی‌توان برای کار تجاری استفاده کرد."
+  },
+  "remixButton": {
+    "message": "بازترکیب در Make"
+  },
+  "hideOnSite": {
+    "message": "در این سایت پنهان کن"
+  },
+  "statusPacking": {
+    "message": "در حال آماده کردن سایت…"
+  },
+  "statusProgress": {
+    "message": "در حال آماده کردن سایت: $DONE$ از $TOTAL$ فایل",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "ارسال شد. نسخهٔ شما در Make، در زبانهٔ جدید باز است."
+  },
+  "error_declined": {
+    "message": "ارسال نشد: در Make «نه» گفتید."
+  },
+  "error_popup_blocked": {
+    "message": "Make نتوانست در زبانهٔ جدید باز شود. پنجره‌های بازشو را برای این سایت مجاز کنید و دوباره تلاش کنید."
+  },
+  "error_closed": {
+    "message": "Make پیش از ارسال سایت بسته شد."
+  },
+  "error_timeout": {
+    "message": "Make به‌موقع پاسخ نداد. دوباره تلاش کنید."
+  },
+  "error_too_large": {
+    "message": "این سایت برای ارسال یک‌جا به Make بیش از حد بزرگ است (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "فایل‌های سایت خوانده نشدند."
+  },
+  "error_invalid_site": {
+    "message": "Make نتوانست فایل‌های این سایت را به‌عنوان سایت HAX بخواند."
+  },
+  "error_license_forbids_remix": {
+    "message": "مجوز این سایت، یا سایتی که از آن بازترکیب شده، اجازهٔ بازترکیب نمی‌دهد."
+  },
+  "error_busy": {
+    "message": "این سایت از قبل در حال ارسال است."
+  },
+  "error_not_remixable": {
+    "message": "این سایت قابل بازترکیب نیست."
+  },
+  "error_import_failed": {
+    "message": "Make نتوانست سایت را باز کند."
+  },
+  "reason_not_hax": {
+    "message": "این صفحه یک سایت HAX نیست."
+  },
+  "reason_unreadable": {
+    "message": "این به یک سایت HAX شبیه است، اما site.json آن از اینجا خوانده نمی‌شود."
+  },
+  "reason_no_license": {
+    "message": "سایت نمی‌گوید چه مجوزی دارد، بنابراین پیشنهاد نمی‌شود."
+  },
+  "reason_unknown_license": {
+    "message": "مجوز سایت از مجوزهایی نیست که HAX می‌شناسد، بنابراین پیشنهاد نمی‌شود."
+  },
+  "reason_no_derivatives": {
+    "message": "مجوز سایت اجازهٔ نسخه‌های تغییریافته را نمی‌دهد (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "صاحب سایت همهٔ حقوق را محفوظ داشته است."
+  },
+  "reason_error": {
+    "message": "هنگام بررسی این صفحه مشکلی پیش آمد."
+  },
+  "popupThisPage": {
+    "message": "این صفحه"
+  },
+  "popupCheck": {
+    "message": "بررسی این صفحه"
+  },
+  "popupLooking": {
+    "message": "در حال جستجو…"
+  },
+  "popupNotHax": {
+    "message": "این صفحه یک سایت HAX نیست."
+  },
+  "popupNotWebPage": {
+    "message": "برای بررسی، یک صفحهٔ وب باز کنید."
+  },
+  "popupNotChecked": {
+    "message": "هنوز بررسی نشده است."
+  },
+  "popupCantCheck": {
+    "message": "این صفحه را نمی‌توان بررسی کرد."
+  },
+  "popupRemixable": {
+    "message": "«$TITLE$» قابل بازترکیب است. از «بازترکیب در Make» در صفحه استفاده کنید.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "تنظیمات"
+  },
+  "popupAuto": {
+    "message": "هنگام مرور وب، سایت‌های HAX را پیدا کن"
+  },
+  "popupAutoHelp": {
+    "message": "به دسترسی به سایت‌هایی که بازدید می‌کنید نیاز دارد. فقط وقتی صفحه بگوید HAX است site.json آن را می‌خواند و چیزی به جایی نمی‌فرستد."
+  },
+  "popupMake": {
+    "message": "نشانی Make"
+  },
+  "popupSave": {
+    "message": "ذخیره"
+  },
+  "popupMakeDefault": {
+    "message": "در حال استفاده از $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "ذخیره شد: سایت‌ها به $ADDRESS$ می‌روند.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "از نشانی https استفاده کنید (یا http روی همین رایانه)."
+  },
+  "popupUnhide": {
+    "message": "نمایش دوبارهٔ پیشنهاد در $COUNT$ سایت پنهان‌شده",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "کریتیو کامنز انتساب (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "کریتیو کامنز انتساب-همرسانی همانند (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "کریتیو کامنز انتساب-غیرتجاری (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "کریتیو کامنز انتساب-غیرتجاری-همرسانی همانند (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (مالکیت عمومی)"
+  },
+  "license_pdm": {
+    "message": "نشان مالکیت عمومی"
+  }
+}

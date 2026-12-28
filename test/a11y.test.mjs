@@ -118,3 +118,48 @@ for (const scheme of ["light", "dark"]) {
     await host.waitForSelector('[aria-controls][aria-expanded="false"]');
   });
 }
+
+test("the host page is in the browser's language, right to left where it is", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.evaluateOnNewDocument(() => {
+      Object.defineProperty(navigator, "languages", {
+        get: () => ["ar-EG", "en"],
+      });
+    });
+    await page.goto(server.url, { waitUntil: "load" });
+    await page.waitForFunction(
+      () => document.getElementById("dot").dataset.state === "ready",
+      { timeout: 90000 },
+    );
+    const words = JSON.parse(
+      fs.readFileSync(
+        path.join(root, "src/site/i18n/locales/make.ar.json"),
+        "utf8",
+      ),
+    );
+    assert.deepEqual(
+      await page.evaluate(() => ({
+        lang: document.documentElement.lang,
+        dir: document.documentElement.dir,
+        // written by code, by the page, and in an attribute
+        status: document.getElementById("status").textContent,
+        heading: document.getElementById("publish-title").textContent,
+        label: document.getElementById("toast").getAttribute("aria-label"),
+        sideways: document.documentElement.scrollWidth > globalThis.innerWidth,
+      })),
+      {
+        lang: "ar",
+        dir: "rtl",
+        status: words["HAXcms is running in your browser"],
+        heading: words["Launch a site"],
+        label: words.Notice,
+        sideways: false,
+      },
+    );
+    await page.evaluate(axeSource);
+    assert.deepEqual(await violations(page), [], "in Arabic");
+  } finally {
+    await page.close();
+  }
+});

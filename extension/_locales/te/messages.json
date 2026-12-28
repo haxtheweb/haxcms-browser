@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Makeలో రీమిక్స్ చేయండి"
+  },
+  "description": {
+    "message": "లైసెన్స్ రీమిక్స్‌ను అనుమతించే HAX సైట్‌లను కనుగొని, వాటి కాపీని Makeకు (browser.hax.cloud) పంపుతుంది, అక్కడ మీరు దాన్ని మార్చవచ్చు."
+  },
+  "actionTitle": {
+    "message": "Makeలో రీమిక్స్ చేయండి"
+  },
+  "actionTitleRemixable": {
+    "message": "Makeలో రీమిక్స్: ఈ HAX సైట్‌ను రీమిక్స్ చేయవచ్చు"
+  },
+  "offerTitle": {
+    "message": "మీరు ఈ HAX సైట్‌ను రీమిక్స్ చేయవచ్చు"
+  },
+  "notRemixableTitle": {
+    "message": "ఈ HAX సైట్‌ను రీమిక్స్ చేయలేరు"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” లైసెన్స్: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "మీ రీమిక్స్‌ను షేర్ చేస్తే, అదే లైసెన్స్ కింద షేర్ చేయండి."
+  },
+  "term_non_commercial": {
+    "message": "రీమిక్స్‌లను వాణిజ్యపరంగా ఉపయోగించలేరు."
+  },
+  "remixButton": {
+    "message": "Makeలో రీమిక్స్ చేయండి"
+  },
+  "hideOnSite": {
+    "message": "ఈ సైట్‌లో దాచు"
+  },
+  "statusPacking": {
+    "message": "సైట్‌ను సిద్ధం చేస్తోంది…"
+  },
+  "statusProgress": {
+    "message": "సైట్‌ను సిద్ధం చేస్తోంది: $TOTAL$లో $DONE$ ఫైల్‌లు",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "పంపబడింది. మీ కాపీ కొత్త ట్యాబ్‌లో Makeలో తెరిచి ఉంది."
+  },
+  "error_declined": {
+    "message": "పంపలేదు: మీరు Makeలో వద్దన్నారు."
+  },
+  "error_popup_blocked": {
+    "message": "Make కొత్త ట్యాబ్‌లో తెరవలేకపోయింది. ఈ సైట్‌కు పాప్-అప్‌లను అనుమతించి మళ్లీ ప్రయత్నించండి."
+  },
+  "error_closed": {
+    "message": "సైట్ పంపకముందే Make మూసివేయబడింది."
+  },
+  "error_timeout": {
+    "message": "Make సమయానికి సమాధానం ఇవ్వలేదు. మళ్లీ ప్రయత్నించండి."
+  },
+  "error_too_large": {
+    "message": "ఈ సైట్ ఒకేసారి Makeకు పంపడానికి చాలా పెద్దది (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "సైట్ ఫైల్‌లను చదవలేకపోయాం."
+  },
+  "error_invalid_site": {
+    "message": "Make ఈ సైట్ ఫైల్‌లను HAX సైట్‌గా చదవలేకపోయింది."
+  },
+  "error_license_forbids_remix": {
+    "message": "ఈ సైట్ లైసెన్స్, లేదా ఇది రీమిక్స్ చేయబడిన దాని లైసెన్స్, రీమిక్స్‌ను అనుమతించదు."
+  },
+  "error_busy": {
+    "message": "ఈ సైట్ ఇప్పటికే పంపబడుతోంది."
+  },
+  "error_not_remixable": {
+    "message": "ఈ సైట్‌ను రీమిక్స్ చేయలేరు."
+  },
+  "error_import_failed": {
+    "message": "Make సైట్‌ను తెరవలేకపోయింది."
+  },
+  "reason_not_hax": {
+    "message": "ఈ పేజీ HAX సైట్ కాదు."
+  },
+  "reason_unreadable": {
+    "message": "ఇది HAX సైట్‌లా ఉంది, కానీ దాని site.json ఇక్కడి నుండి చదవలేం."
+  },
+  "reason_no_license": {
+    "message": "ఈ సైట్ తన లైసెన్స్ ఏమిటో చెప్పలేదు, కాబట్టి దీన్ని అందించడం లేదు."
+  },
+  "reason_unknown_license": {
+    "message": "సైట్ లైసెన్స్ HAXకు తెలిసినది కాదు, కాబట్టి దీన్ని అందించడం లేదు."
+  },
+  "reason_no_derivatives": {
+    "message": "సైట్ లైసెన్స్ మార్చిన కాపీలను అనుమతించదు (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "సైట్ యజమాని అన్ని హక్కులను కలిగి ఉంచుకున్నారు."
+  },
+  "reason_error": {
+    "message": "ఈ పేజీని తనిఖీ చేస్తున్నప్పుడు ఏదో తప్పు జరిగింది."
+  },
+  "popupThisPage": {
+    "message": "ఈ పేజీ"
+  },
+  "popupCheck": {
+    "message": "ఈ పేజీని తనిఖీ చేయి"
+  },
+  "popupLooking": {
+    "message": "చూస్తోంది…"
+  },
+  "popupNotHax": {
+    "message": "ఈ పేజీ HAX సైట్ కాదు."
+  },
+  "popupNotWebPage": {
+    "message": "తనిఖీ చేయడానికి ఒక వెబ్ పేజీని తెరవండి."
+  },
+  "popupNotChecked": {
+    "message": "ఇంకా తనిఖీ చేయలేదు."
+  },
+  "popupCantCheck": {
+    "message": "ఈ పేజీని తనిఖీ చేయలేరు."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” రీమిక్స్ చేయవచ్చు. పేజీలో Makeలో రీమిక్స్ చేయండి ఉపయోగించండి.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "సెట్టింగ్‌లు"
+  },
+  "popupAuto": {
+    "message": "నేను బ్రౌజ్ చేస్తున్నప్పుడు HAX సైట్‌లను కనుగొను"
+  },
+  "popupAutoHelp": {
+    "message": "మీరు సందర్శించే సైట్‌లకు ప్రాప్యత అవసరం. పేజీ తాను HAX అని చెప్పినప్పుడు మాత్రమే దాని site.json చదువుతుంది, ఎక్కడికీ ఏదీ పంపదు."
+  },
+  "popupMake": {
+    "message": "Make చిరునామా"
+  },
+  "popupSave": {
+    "message": "సేవ్ చేయి"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ ఉపయోగిస్తోంది.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "సేవ్ అయింది: సైట్‌లు $ADDRESS$ చిరునామాకు వెళ్తాయి.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "https చిరునామాను (లేదా ఈ కంప్యూటర్‌లో http) ఉపయోగించండి."
+  },
+  "popupUnhide": {
+    "message": "దాచిన $COUNT$ సైట్‌లలో ఆఫర్‌ను మళ్లీ చూపు",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "క్రియేటివ్ కామన్స్ ఆపాదన (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "క్రియేటివ్ కామన్స్ ఆపాదన-అదేవిధంగా పంచుకోవడం (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "క్రియేటివ్ కామన్స్ ఆపాదన-వాణిజ్యేతర (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "క్రియేటివ్ కామన్స్ ఆపాదన-వాణిజ్యేతర-అదేవిధంగా పంచుకోవడం (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (పబ్లిక్ డొమైన్)"
+  },
+  "license_pdm": {
+    "message": "పబ్లిక్ డొమైన్ మార్క్"
+  }
+}

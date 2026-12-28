@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make でリミックス"
+  },
+  "description": {
+    "message": "ライセンスがリミックスを許可する HAX サイトを見つけ、コピーを Make（browser.hax.cloud）に送ります。そこで自由に変更できます。"
+  },
+  "actionTitle": {
+    "message": "Make でリミックス"
+  },
+  "actionTitleRemixable": {
+    "message": "Make でリミックス: この HAX サイトはリミックスできます"
+  },
+  "offerTitle": {
+    "message": "この HAX サイトはリミックスできます"
+  },
+  "notRemixableTitle": {
+    "message": "この HAX サイトはリミックスできません"
+  },
+  "offerMeta": {
+    "message": "「$TITLE$」のライセンスは $LICENSE$ です。",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "リミックスを共有する場合は、同じライセンスで共有してください。"
+  },
+  "term_non_commercial": {
+    "message": "リミックスを商用利用することはできません。"
+  },
+  "remixButton": {
+    "message": "Make でリミックス"
+  },
+  "hideOnSite": {
+    "message": "このサイトでは表示しない"
+  },
+  "statusPacking": {
+    "message": "サイトを準備しています…"
+  },
+  "statusProgress": {
+    "message": "サイトを準備しています: $DONE$/$TOTAL$ ファイル",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "送信しました。コピーは新しいタブの Make で開いています。"
+  },
+  "error_declined": {
+    "message": "送信していません。Make で拒否されました。"
+  },
+  "error_popup_blocked": {
+    "message": "Make を新しいタブで開けませんでした。このサイトのポップアップを許可して、もう一度お試しください。"
+  },
+  "error_closed": {
+    "message": "サイトが送信される前に Make が閉じられました。"
+  },
+  "error_timeout": {
+    "message": "Make が時間内に応答しませんでした。もう一度お試しください。"
+  },
+  "error_too_large": {
+    "message": "このサイトは大きすぎて、一度に Make へ送れません（100 MB）。"
+  },
+  "error_not_a_zip": {
+    "message": "サイトのファイルを読み取れませんでした。"
+  },
+  "error_invalid_site": {
+    "message": "Make はこのサイトのファイルを HAX サイトとして読み取れませんでした。"
+  },
+  "error_license_forbids_remix": {
+    "message": "このサイト、またはリミックス元のライセンスがリミックスを許可していません。"
+  },
+  "error_busy": {
+    "message": "このサイトはすでに送信中です。"
+  },
+  "error_not_remixable": {
+    "message": "このサイトはリミックスできません。"
+  },
+  "error_import_failed": {
+    "message": "Make はサイトを開けませんでした。"
+  },
+  "reason_not_hax": {
+    "message": "このページは HAX サイトではありません。"
+  },
+  "reason_unreadable": {
+    "message": "HAX サイトのようですが、ここからは site.json を読み取れません。"
+  },
+  "reason_no_license": {
+    "message": "サイトにライセンスが明記されていないため、提案されません。"
+  },
+  "reason_unknown_license": {
+    "message": "サイトのライセンスが HAX の認識できるものではないため、提案されません。"
+  },
+  "reason_no_derivatives": {
+    "message": "サイトのライセンスは改変したコピーを許可していません（NoDerivatives）。"
+  },
+  "reason_all_rights_reserved": {
+    "message": "サイトの所有者はすべての権利を留保しています。"
+  },
+  "reason_error": {
+    "message": "このページの確認中に問題が発生しました。"
+  },
+  "popupThisPage": {
+    "message": "このページ"
+  },
+  "popupCheck": {
+    "message": "このページを確認"
+  },
+  "popupLooking": {
+    "message": "確認中…"
+  },
+  "popupNotHax": {
+    "message": "このページは HAX サイトではありません。"
+  },
+  "popupNotWebPage": {
+    "message": "確認するにはウェブページを開いてください。"
+  },
+  "popupNotChecked": {
+    "message": "まだ確認していません。"
+  },
+  "popupCantCheck": {
+    "message": "このページは確認できません。"
+  },
+  "popupRemixable": {
+    "message": "「$TITLE$」はリミックスできます。ページ上の「Make でリミックス」を使ってください。",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "設定"
+  },
+  "popupAuto": {
+    "message": "閲覧中に HAX サイトを見つける"
+  },
+  "popupAutoHelp": {
+    "message": "アクセスするサイトへの権限が必要です。ページが HAX であると示している場合にのみ site.json を読み取り、どこにも何も送信しません。"
+  },
+  "popupMake": {
+    "message": "Make のアドレス"
+  },
+  "popupSave": {
+    "message": "保存"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ を使用しています。",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "保存しました。サイトは $ADDRESS$ に送られます。",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "https のアドレス（このコンピューター上なら http も可）を使ってください。"
+  },
+  "popupUnhide": {
+    "message": "非表示にした $COUNT$ 件のサイトで提案を再び表示",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "クリエイティブ・コモンズ 表示 (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "クリエイティブ・コモンズ 表示-継承 (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "クリエイティブ・コモンズ 表示-非営利 (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "クリエイティブ・コモンズ 表示-非営利-継承 (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0（パブリックドメイン）"
+  },
+  "license_pdm": {
+    "message": "パブリック・ドメイン・マーク"
+  }
+}

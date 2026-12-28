@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remixa i Make"
+  },
+  "description": {
+    "message": "Hittar HAX-webbplatser vars licens tillåter remixning och skickar en kopia till Make (browser.hax.cloud), där du kan ändra den."
+  },
+  "actionTitle": {
+    "message": "Remixa i Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remixa i Make: den här HAX-webbplatsen kan remixas"
+  },
+  "offerTitle": {
+    "message": "Du kan remixa den här HAX-webbplatsen"
+  },
+  "notRemixableTitle": {
+    "message": "Den här HAX-webbplatsen kan inte remixas"
+  },
+  "offerMeta": {
+    "message": "”$TITLE$” har licensen $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Om du delar din remix ska du dela den under samma licens."
+  },
+  "term_non_commercial": {
+    "message": "Remixer får inte användas kommersiellt."
+  },
+  "remixButton": {
+    "message": "Remixa i Make"
+  },
+  "hideOnSite": {
+    "message": "Dölj på den här webbplatsen"
+  },
+  "statusPacking": {
+    "message": "Förbereder webbplatsen…"
+  },
+  "statusProgress": {
+    "message": "Förbereder webbplatsen: $DONE$ av $TOTAL$ filer",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Skickad. Din kopia är öppen i Make, i den nya fliken."
+  },
+  "error_declined": {
+    "message": "Inte skickad: du sa nej i Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make kunde inte öppnas i en ny flik. Tillåt popup-fönster för den här webbplatsen och försök igen."
+  },
+  "error_closed": {
+    "message": "Make stängdes innan webbplatsen hade skickats."
+  },
+  "error_timeout": {
+    "message": "Make svarade inte i tid. Försök igen."
+  },
+  "error_too_large": {
+    "message": "Den här webbplatsen är för stor för att skickas till Make på en gång (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Webbplatsens filer kunde inte läsas."
+  },
+  "error_invalid_site": {
+    "message": "Make kunde inte läsa webbplatsens filer som en HAX-webbplats."
+  },
+  "error_license_forbids_remix": {
+    "message": "Webbplatsens licens, eller licensen för en webbplats den remixats från, tillåter inte remixning."
+  },
+  "error_busy": {
+    "message": "Webbplatsen skickas redan."
+  },
+  "error_not_remixable": {
+    "message": "Den här webbplatsen kan inte remixas."
+  },
+  "error_import_failed": {
+    "message": "Make kunde inte öppna webbplatsen."
+  },
+  "reason_not_hax": {
+    "message": "Den här sidan är inte en HAX-webbplats."
+  },
+  "reason_unreadable": {
+    "message": "Det här ser ut som en HAX-webbplats, men dess site.json kan inte läsas härifrån."
+  },
+  "reason_no_license": {
+    "message": "Webbplatsen anger inte vilken licens den har, så den erbjuds inte."
+  },
+  "reason_unknown_license": {
+    "message": "Webbplatsens licens är ingen som HAX känner till, så den erbjuds inte."
+  },
+  "reason_no_derivatives": {
+    "message": "Webbplatsens licens tillåter inte ändrade kopior (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Webbplatsens ägare förbehåller sig alla rättigheter."
+  },
+  "reason_error": {
+    "message": "Något gick fel när sidan kontrollerades."
+  },
+  "popupThisPage": {
+    "message": "Den här sidan"
+  },
+  "popupCheck": {
+    "message": "Kontrollera den här sidan"
+  },
+  "popupLooking": {
+    "message": "Letar…"
+  },
+  "popupNotHax": {
+    "message": "Den här sidan är inte en HAX-webbplats."
+  },
+  "popupNotWebPage": {
+    "message": "Öppna en webbsida för att kontrollera den."
+  },
+  "popupNotChecked": {
+    "message": "Inte kontrollerad än."
+  },
+  "popupCantCheck": {
+    "message": "Den här sidan kan inte kontrolleras."
+  },
+  "popupRemixable": {
+    "message": "”$TITLE$” kan remixas. Använd Remixa i Make på sidan.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Inställningar"
+  },
+  "popupAuto": {
+    "message": "Hitta HAX-webbplatser medan jag surfar"
+  },
+  "popupAutoHelp": {
+    "message": "Kräver åtkomst till webbplatserna du besöker. Den läser bara en sidas site.json när sidan uppger att den är HAX, och skickar ingenting någonstans."
+  },
+  "popupMake": {
+    "message": "Adress till Make"
+  },
+  "popupSave": {
+    "message": "Spara"
+  },
+  "popupMakeDefault": {
+    "message": "Använder $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Sparat: webbplatser skickas till $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Använd en https-adress (eller http på den här datorn)."
+  },
+  "popupUnhide": {
+    "message": "Visa erbjudandet igen på $COUNT$ dolda webbplatser",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Erkännande (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Erkännande-DelaLika (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Erkännande-IckeKommersiell (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Erkännande-IckeKommersiell-DelaLika (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (allmän egendom)"
+  },
+  "license_pdm": {
+    "message": "Märke för allmän egendom (Public Domain Mark)"
+  }
+}

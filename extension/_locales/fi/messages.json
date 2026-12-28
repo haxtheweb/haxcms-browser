@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remiksaa Makessa"
+  },
+  "description": {
+    "message": "Löytää HAX-sivustot, joiden lisenssi sallii remiksaamisen, ja lähettää kopion Makeen (browser.hax.cloud), jossa voit muokata sitä."
+  },
+  "actionTitle": {
+    "message": "Remiksaa Makessa"
+  },
+  "actionTitleRemixable": {
+    "message": "Remiksaa Makessa: tämän HAX-sivuston voi remiksata"
+  },
+  "offerTitle": {
+    "message": "Voit remiksata tämän HAX-sivuston"
+  },
+  "notRemixableTitle": {
+    "message": "Tätä HAX-sivustoa ei voi remiksata"
+  },
+  "offerMeta": {
+    "message": "Sivuston ”$TITLE$” lisenssi on $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Jos jaat remiksisi, jaa se samalla lisenssillä."
+  },
+  "term_non_commercial": {
+    "message": "Remiksejä ei saa käyttää kaupallisesti."
+  },
+  "remixButton": {
+    "message": "Remiksaa Makessa"
+  },
+  "hideOnSite": {
+    "message": "Piilota tällä sivustolla"
+  },
+  "statusPacking": {
+    "message": "Valmistellaan sivustoa…"
+  },
+  "statusProgress": {
+    "message": "Valmistellaan sivustoa: $DONE$/$TOTAL$ tiedostoa",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Lähetetty. Kopiosi on auki Makessa uudessa välilehdessä."
+  },
+  "error_declined": {
+    "message": "Ei lähetetty: vastasit Makessa ei."
+  },
+  "error_popup_blocked": {
+    "message": "Make ei voinut avautua uuteen välilehteen. Salli ponnahdusikkunat tälle sivustolle ja yritä uudelleen."
+  },
+  "error_closed": {
+    "message": "Make suljettiin ennen kuin sivusto oli lähetetty."
+  },
+  "error_timeout": {
+    "message": "Make ei vastannut ajoissa. Yritä uudelleen."
+  },
+  "error_too_large": {
+    "message": "Tämä sivusto on liian suuri lähetettäväksi Makeen kerralla (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Sivuston tiedostoja ei voitu lukea."
+  },
+  "error_invalid_site": {
+    "message": "Make ei voinut lukea tämän sivuston tiedostoja HAX-sivustona."
+  },
+  "error_license_forbids_remix": {
+    "message": "Tämän sivuston lisenssi tai sen remiksauksen lähteen lisenssi ei salli remiksaamista."
+  },
+  "error_busy": {
+    "message": "Tätä sivustoa lähetetään jo."
+  },
+  "error_not_remixable": {
+    "message": "Tätä sivustoa ei voi remiksata."
+  },
+  "error_import_failed": {
+    "message": "Make ei voinut avata sivustoa."
+  },
+  "reason_not_hax": {
+    "message": "Tämä sivu ei ole HAX-sivusto."
+  },
+  "reason_unreadable": {
+    "message": "Tämä näyttää HAX-sivustolta, mutta sen site.json-tiedostoa ei voi lukea täältä."
+  },
+  "reason_no_license": {
+    "message": "Sivusto ei kerro lisenssiään, joten sitä ei tarjota."
+  },
+  "reason_unknown_license": {
+    "message": "Sivuston lisenssi ei ole HAXin tuntema, joten sitä ei tarjota."
+  },
+  "reason_no_derivatives": {
+    "message": "Sivuston lisenssi ei salli muokattuja kopioita (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Sivuston omistaja pidättää kaikki oikeudet."
+  },
+  "reason_error": {
+    "message": "Jokin meni vikaan tätä sivua tarkistettaessa."
+  },
+  "popupThisPage": {
+    "message": "Tämä sivu"
+  },
+  "popupCheck": {
+    "message": "Tarkista tämä sivu"
+  },
+  "popupLooking": {
+    "message": "Katsotaan…"
+  },
+  "popupNotHax": {
+    "message": "Tämä sivu ei ole HAX-sivusto."
+  },
+  "popupNotWebPage": {
+    "message": "Avaa verkkosivu tarkistaaksesi sen."
+  },
+  "popupNotChecked": {
+    "message": "Ei vielä tarkistettu."
+  },
+  "popupCantCheck": {
+    "message": "Tätä sivua ei voi tarkistaa."
+  },
+  "popupRemixable": {
+    "message": "Sivuston ”$TITLE$” voi remiksata. Käytä sivulla olevaa ”Remiksaa Makessa” -toimintoa.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Asetukset"
+  },
+  "popupAuto": {
+    "message": "Etsi HAX-sivustoja selatessani"
+  },
+  "popupAutoHelp": {
+    "message": "Tarvitsee pääsyn sivustoille, joilla käyt. Se lukee sivun site.json-tiedoston vain, kun sivu kertoo olevansa HAX, eikä lähetä mitään minnekään."
+  },
+  "popupMake": {
+    "message": "Maken osoite"
+  },
+  "popupSave": {
+    "message": "Tallenna"
+  },
+  "popupMakeDefault": {
+    "message": "Käytössä: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Tallennettu: sivustot lähetetään osoitteeseen $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Käytä https-osoitetta (tai http-osoitetta tällä tietokoneella)."
+  },
+  "popupUnhide": {
+    "message": "Näytä tarjous taas $COUNT$ piilotetulla sivustolla",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Nimeä (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Nimeä-JaaSamoin (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Nimeä-EiKaupallinen (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Nimeä-EiKaupallinen-JaaSamoin (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (tekijänoikeudeton, public domain)"
+  },
+  "license_pdm": {
+    "message": "Public Domain -merkki"
+  }
+}
