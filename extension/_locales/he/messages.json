@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "רמיקס ב-Make"
+  },
+  "description": {
+    "message": "מוצא אתרי HAX שהרישיון שלהם מתיר רמיקס ושולח עותק אל Make‏ (browser.hax.cloud), שם אפשר לשנות אותו."
+  },
+  "actionTitle": {
+    "message": "רמיקס ב-Make"
+  },
+  "actionTitleRemixable": {
+    "message": "רמיקס ב-Make: אפשר לעשות רמיקס לאתר HAX זה"
+  },
+  "offerTitle": {
+    "message": "אפשר לעשות רמיקס לאתר HAX זה"
+  },
+  "notRemixableTitle": {
+    "message": "אי אפשר לעשות רמיקס לאתר HAX זה"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$” מוגש ברישיון $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "אם תשתפו את הרמיקס שלכם, שתפו אותו באותו רישיון."
+  },
+  "term_non_commercial": {
+    "message": "אסור להשתמש ברמיקסים למטרות מסחריות."
+  },
+  "remixButton": {
+    "message": "רמיקס ב-Make"
+  },
+  "hideOnSite": {
+    "message": "הסתרה באתר זה"
+  },
+  "statusPacking": {
+    "message": "מכין את האתר…"
+  },
+  "statusProgress": {
+    "message": "מכין את האתר: $DONE$ מתוך $TOTAL$ קבצים",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "נשלח. העותק שלכם פתוח ב-Make, בלשונית החדשה."
+  },
+  "error_declined": {
+    "message": "לא נשלח: סירבתם ב-Make."
+  },
+  "error_popup_blocked": {
+    "message": "לא ניתן היה לפתוח את Make בלשונית חדשה. אפשרו חלונות קופצים באתר זה ונסו שוב."
+  },
+  "error_closed": {
+    "message": "Make נסגר לפני שהאתר נשלח."
+  },
+  "error_timeout": {
+    "message": "Make לא השיב בזמן. נסו שוב."
+  },
+  "error_too_large": {
+    "message": "אתר זה גדול מדי לשליחה אל Make בפעם אחת (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "לא ניתן היה לקרוא את קובצי האתר."
+  },
+  "error_invalid_site": {
+    "message": "Make לא הצליח לקרוא את קובצי אתר זה כאתר HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "הרישיון של אתר זה, או של אתר שממנו נעשה הרמיקס, לא מתיר רמיקס."
+  },
+  "error_busy": {
+    "message": "האתר הזה כבר נשלח כעת."
+  },
+  "error_not_remixable": {
+    "message": "אי אפשר לעשות רמיקס לאתר זה."
+  },
+  "error_import_failed": {
+    "message": "Make לא הצליח לפתוח את האתר."
+  },
+  "reason_not_hax": {
+    "message": "דף זה אינו אתר HAX."
+  },
+  "reason_unreadable": {
+    "message": "זה נראה כמו אתר HAX, אבל אי אפשר לקרוא מכאן את ה-site.json שלו."
+  },
+  "reason_no_license": {
+    "message": "האתר לא מציין איזה רישיון יש לו, ולכן הוא לא מוצע."
+  },
+  "reason_unknown_license": {
+    "message": "רישיון האתר אינו מוכר ל-HAX, ולכן הוא לא מוצע."
+  },
+  "reason_no_derivatives": {
+    "message": "רישיון האתר לא מתיר עותקים ששונו (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "בעל האתר שומר לעצמו את כל הזכויות."
+  },
+  "reason_error": {
+    "message": "משהו השתבש בבדיקת דף זה."
+  },
+  "popupThisPage": {
+    "message": "דף זה"
+  },
+  "popupCheck": {
+    "message": "בדיקת דף זה"
+  },
+  "popupLooking": {
+    "message": "מחפש…"
+  },
+  "popupNotHax": {
+    "message": "דף זה אינו אתר HAX."
+  },
+  "popupNotWebPage": {
+    "message": "פתחו דף אינטרנט כדי לבדוק אותו."
+  },
+  "popupNotChecked": {
+    "message": "עדיין לא נבדק."
+  },
+  "popupCantCheck": {
+    "message": "אי אפשר לבדוק דף זה."
+  },
+  "popupRemixable": {
+    "message": "אפשר לעשות רמיקס ל„$TITLE$”. השתמשו ב„רמיקס ב-Make” בדף.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "הגדרות"
+  },
+  "popupAuto": {
+    "message": "חיפוש אתרי HAX בזמן הגלישה"
+  },
+  "popupAutoHelp": {
+    "message": "נדרשת גישה לאתרים שבהם אתם מבקרים. נקרא רק site.json של דף כשהדף מציין שהוא HAX, ושום דבר לא נשלח לשום מקום."
+  },
+  "popupMake": {
+    "message": "כתובת Make"
+  },
+  "popupSave": {
+    "message": "שמירה"
+  },
+  "popupMakeDefault": {
+    "message": "בשימוש: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "נשמר: אתרים יישלחו אל $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "השתמשו בכתובת https (או http במחשב זה)."
+  },
+  "popupUnhide": {
+    "message": "הצגת ההצעה שוב ב-$COUNT$ אתרים מוסתרים",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons ייחוס (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons ייחוס-שיתוף זהה (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons ייחוס-שימוש לא מסחרי (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons ייחוס-שימוש לא מסחרי-שיתוף זהה (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (נחלת הכלל)"
+  },
+  "license_pdm": {
+    "message": "סימון נחלת הכלל"
+  }
+}

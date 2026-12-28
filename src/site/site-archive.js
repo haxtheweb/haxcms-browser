@@ -19,6 +19,9 @@
 (function (root) {
   "use strict";
 
+  const { t } =
+    typeof require === "function" ? require("./i18n.js") : root.HaxcmsI18n;
+
   const LIMITS = {
     // what the archive may unpack to, and how many files
     bytes: 100 * 1024 * 1024,
@@ -34,7 +37,9 @@
   // gunzip with a running cap, so a small archive can't unpack to gigabytes
   async function gunzip(bytes, cap) {
     if (typeof root.DecompressionStream !== "function") {
-      throw fail("This browser cannot unpack the copy (DecompressionStream).");
+      throw fail(
+        t("This browser cannot unpack the copy (DecompressionStream)."),
+      );
     }
     const reader = new Blob([bytes])
       .stream()
@@ -47,7 +52,7 @@
       try {
         step = await reader.read();
       } catch (e) {
-        throw fail("The copy is not a gzipped archive.");
+        throw fail(t("The copy is not a gzipped archive."));
       }
       if (step.done) {
         break;
@@ -59,7 +64,7 @@
         } catch (e) {
           // stopping anyway
         }
-        throw fail("The copy unpacks to more than this page takes.");
+        throw fail(t("The copy unpacks to more than this page takes."));
       }
       chunks.push(step.value);
     }
@@ -83,7 +88,7 @@
   function octal(block, offset, length) {
     const text = field(block, offset, length).trim();
     if (!/^[0-7]*$/.test(text)) {
-      throw fail("The copy's archive is damaged.");
+      throw fail(t("The copy's archive is damaged."));
     }
     return text ? parseInt(text, 8) : 0;
   }
@@ -157,14 +162,14 @@
         sum += i >= 148 && i < 156 ? 32 : block[i];
       }
       if (sum !== octal(block, 148, 8)) {
-        throw fail("The copy's archive is damaged.");
+        throw fail(t("The copy's archive is damaged."));
       }
       const size = octal(block, 124, 12);
       const type = String.fromCharCode(block[156] || 48);
       const dataStart = offset + 512;
       const dataEnd = dataStart + size;
       if (dataEnd > tar.length) {
-        throw fail("The copy's archive is cut short.");
+        throw fail(t("The copy's archive is cut short."));
       }
       const data = tar.subarray(dataStart, dataEnd);
       offset = dataStart + Math.ceil(size / 512) * 512;
@@ -187,27 +192,27 @@
       }
       const path = cleanPath(name);
       if (path === null) {
-        throw fail("The copy has a file at a path this page won't write.");
+        throw fail(t("The copy has a file at a path this page won't write."));
       }
       if (type === "5") {
         continue;
       }
       if (type !== "0" && type !== "\0" && type !== "7") {
         throw fail(
-          "The copy holds something that isn't a file (a link or device).",
+          t("The copy holds something that isn't a file (a link or device)."),
         );
       }
       if (path === "" || seen.has(path)) {
-        throw fail("The copy names a file twice.");
+        throw fail(t("The copy names a file twice."));
       }
       seen.add(path);
       files.push({ path, bytes: data.slice() });
       if (files.length > limits.files) {
-        throw fail("The copy has more files than this page takes.");
+        throw fail(t("The copy has more files than this page takes."));
       }
     }
     if (!seen.has("site.json")) {
-      throw fail("The copy has no site.json at its root.");
+      throw fail(t("The copy has no site.json at its root."));
     }
     return files;
   }
@@ -286,7 +291,7 @@
     const caps = Object.assign({}, LIMITS, limits || {});
     // a stored zip counts its entries in 16 bits
     if (caps.files > 65535) {
-      throw fail("This page can't take that many files.");
+      throw fail(t("This page can't take that many files."));
     }
     const tar = await gunzip(bytes, caps.bytes);
     const files = readTar(tar, caps);
@@ -295,7 +300,7 @@
 
   const api = { tarGzToZip, readTar, cleanPath, crc32, LIMITS };
 
-  /* global module */
+  /* global module, require */
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   } else {

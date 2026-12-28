@@ -79,6 +79,7 @@ const HOST_FILES = [
   "waypoints.json",
   "kit-suppliers.json",
   "auth.js",
+  "i18n.js",
   "accounts.js",
   "sw.js",
   "haxcms-worker.js",
@@ -119,7 +120,12 @@ function isHostFile(pathname) {
     return false;
   }
   const rest = pathname.slice(SCOPE.length);
-  return HOST_FILES.indexOf(rest) !== -1 || rest.indexOf("public/") === 0;
+  return (
+    HOST_FILES.indexOf(rest) !== -1 ||
+    rest.indexOf("public/") === 0 ||
+    // Make's own words in each language (i18n.js)
+    /^i18n\/locales\/make\.[a-z]+\.json$/.test(rest)
+  );
 }
 
 // --- the offline copy ----------------------------------------------------
@@ -404,6 +410,7 @@ function escapeHtml(text) {
 function page(status, pageTitle, pageMessage) {
   const title = escapeHtml(pageTitle);
   const message = escapeHtml(pageMessage);
+  // i18n.js puts it in the reader's language
   const html =
     '<!doctype html><html lang="en"><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -411,13 +418,15 @@ function page(status, pageTitle, pageMessage) {
     title +
     "</title>" +
     '<body style="font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.5">' +
-    "<h1>" +
+    "<h1 data-i18n>" +
     title +
-    "</h1><p>" +
+    "</h1><p data-i18n>" +
     message +
     '</p><p><a href="' +
     SCOPE +
-    '" target="_top">Open Make</a></p></body></html>';
+    '" target="_top" data-i18n>Open Make</a></p><script src="' +
+    SCOPE +
+    'i18n.js" async></script></body></html>';
   return new Response(html, {
     status,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -471,15 +480,17 @@ function framePage(url) {
     'shell.css"></head><body>' +
     '<header class="bar" role="banner"><p class="bar-status">' +
     '<span class="dot" data-state="ready" aria-hidden="true"></span>' +
-    "<span>HAXcms is running in your browser</span></p>" +
-    '<p class="bar-note">This page comes from the tab where you started HAXcms. ' +
+    "<span data-i18n>HAXcms is running in your browser</span></p>" +
+    '<p class="bar-note" data-i18n>This page comes from the tab where you started HAXcms. ' +
     "Keep that tab open while you work here.</p>" +
-    '<nav class="bar-links" aria-label="About this demo">' +
-    '<a href="https://haxtheweb.org/" target="_blank" rel="noopener">Install HAX</a>' +
+    '<nav class="bar-links" aria-label="About this demo" data-i18n-attr="aria-label">' +
+    '<a href="https://haxtheweb.org/" target="_blank" rel="noopener" data-i18n>Install HAX</a>' +
     "</nav></header>" +
-    '<section class="stage" aria-label="HAXcms editor"><iframe id="app" title="HAXcms" src="' +
+    '<section class="stage" aria-label="HAXcms editor" data-i18n-attr="aria-label"><iframe id="app" title="HAXcms" src="' +
     target +
     '"></iframe></section><script src="' +
+    SCOPE +
+    'i18n.js"></script><script src="' +
     SCOPE +
     'frame.js"></script></body></html>';
   return new Response(html, {

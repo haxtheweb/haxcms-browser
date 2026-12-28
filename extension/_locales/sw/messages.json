@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Changanya upya katika Make"
+  },
+  "description": {
+    "message": "Inatafuta tovuti za HAX ambazo leseni yake inaruhusu kuchanganya upya na kutuma nakala kwa Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Changanya upya katika Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Changanya upya katika Make: tovuti hii ya HAX inaweza kuchanganywa upya"
+  },
+  "offerTitle": {
+    "message": "Unaweza kuchanganya upya tovuti hii ya HAX"
+  },
+  "notRemixableTitle": {
+    "message": "Tovuti hii ya HAX haiwezi kuchanganywa upya"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” ina leseni ya $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Ukishiriki mchanganyo wako mpya, ushiriki chini ya leseni hiyo hiyo."
+  },
+  "term_non_commercial": {
+    "message": "Michanganyo mipya haiwezi kutumika kibiashara."
+  },
+  "remixButton": {
+    "message": "Changanya upya katika Make"
+  },
+  "hideOnSite": {
+    "message": "Ficha kwenye tovuti hii"
+  },
+  "statusPacking": {
+    "message": "Inaandaa tovuti…"
+  },
+  "statusProgress": {
+    "message": "Inaandaa tovuti: faili $DONE$ kati ya $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Imetumwa. Nakala yako imefunguliwa katika Make, kwenye kichupo kipya."
+  },
+  "error_declined": {
+    "message": "Haikutumwa: ulikataa katika Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make haikuweza kufunguka kwenye kichupo kipya. Ruhusu madirisha ibukizi kwa tovuti hii kisha ujaribu tena."
+  },
+  "error_closed": {
+    "message": "Make ilifungwa kabla tovuti haijatumwa."
+  },
+  "error_timeout": {
+    "message": "Make haikujibu kwa wakati. Jaribu tena."
+  },
+  "error_too_large": {
+    "message": "Tovuti hii ni kubwa mno kutumwa kwa Make kwa mara moja (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Imeshindwa kusoma faili za tovuti."
+  },
+  "error_invalid_site": {
+    "message": "Make haikuweza kusoma faili za tovuti hii kama tovuti ya HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Leseni ya tovuti hii, au ya ile ambayo ilichanganywa kutoka kwake, hairuhusu kuchanganya upya."
+  },
+  "error_busy": {
+    "message": "Tovuti hii tayari inatumwa."
+  },
+  "error_not_remixable": {
+    "message": "Tovuti hii haiwezi kuchanganywa upya."
+  },
+  "error_import_failed": {
+    "message": "Make haikuweza kufungua tovuti."
+  },
+  "reason_not_hax": {
+    "message": "Ukurasa huu si tovuti ya HAX."
+  },
+  "reason_unreadable": {
+    "message": "Hii inaonekana kuwa tovuti ya HAX, lakini site.json yake haiwezi kusomwa kutoka hapa."
+  },
+  "reason_no_license": {
+    "message": "Tovuti haisemi ina leseni gani, kwa hiyo haitolewi."
+  },
+  "reason_unknown_license": {
+    "message": "Leseni ya tovuti si ile HAX inayoijua, kwa hiyo haitolewi."
+  },
+  "reason_no_derivatives": {
+    "message": "Leseni ya tovuti hairuhusu nakala zilizobadilishwa (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Mmiliki wa tovuti amehifadhi haki zote."
+  },
+  "reason_error": {
+    "message": "Hitilafu imetokea wakati wa kukagua ukurasa huu."
+  },
+  "popupThisPage": {
+    "message": "Ukurasa huu"
+  },
+  "popupCheck": {
+    "message": "Kagua ukurasa huu"
+  },
+  "popupLooking": {
+    "message": "Inatafuta…"
+  },
+  "popupNotHax": {
+    "message": "Ukurasa huu si tovuti ya HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Fungua ukurasa wa wavuti ili uukague."
+  },
+  "popupNotChecked": {
+    "message": "Bado haujakaguliwa."
+  },
+  "popupCantCheck": {
+    "message": "Ukurasa huu hauwezi kukaguliwa."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” inaweza kuchanganywa upya. Tumia Changanya upya katika Make kwenye ukurasa.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Mipangilio"
+  },
+  "popupAuto": {
+    "message": "Tafuta tovuti za HAX ninapovinjari"
+  },
+  "popupAutoHelp": {
+    "message": "Inahitaji ufikiaji wa tovuti unazotembelea. Inasoma site.json ya ukurasa tu pale ukurasa unaposema ni HAX, na haitumi chochote popote."
+  },
+  "popupMake": {
+    "message": "Anwani ya Make"
+  },
+  "popupSave": {
+    "message": "Hifadhi"
+  },
+  "popupMakeDefault": {
+    "message": "Inatumia $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Imehifadhiwa: tovuti zitaenda kwa $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Tumia anwani ya https (au http kwenye kompyuta hii)."
+  },
+  "popupUnhide": {
+    "message": "Onyesha tena pendekezo kwenye tovuti $COUNT$ zilizofichwa",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Attribution (CC BY): taja mwandishi"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Taja mwandishi-Shiriki sawa (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Taja mwandishi-Si ya kibiashara (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Taja mwandishi-Si ya kibiashara-Shiriki sawa (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (umiliki wa umma)"
+  },
+  "license_pdm": {
+    "message": "Alama ya umiliki wa umma"
+  }
+}

@@ -17,6 +17,7 @@ for (const node of document.querySelectorAll("[data-i18n]")) {
 }
 document.title = t("name");
 document.documentElement.lang = api.i18n.getUILanguage() || "en";
+document.documentElement.dir = api.i18n.getMessage("@@bidi_dir") || "ltr";
 
 // https, or http on this computer; "" when it is neither
 function makeAddress(value) {

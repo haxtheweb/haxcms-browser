@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "In Make remixen"
+  },
+  "description": {
+    "message": "Findet HAX-Websites, deren Lizenz das Remixen erlaubt, und sendet eine Kopie an Make (browser.hax.cloud), wo du sie ändern kannst."
+  },
+  "actionTitle": {
+    "message": "In Make remixen"
+  },
+  "actionTitleRemixable": {
+    "message": "In Make remixen: Diese HAX-Website kann geremixt werden"
+  },
+  "offerTitle": {
+    "message": "Du kannst diese HAX-Website remixen"
+  },
+  "notRemixableTitle": {
+    "message": "Diese HAX-Website kann nicht geremixt werden"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$“ steht unter der Lizenz $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Wenn du deinen Remix teilst, teile ihn unter derselben Lizenz."
+  },
+  "term_non_commercial": {
+    "message": "Remixe dürfen nicht kommerziell genutzt werden."
+  },
+  "remixButton": {
+    "message": "In Make remixen"
+  },
+  "hideOnSite": {
+    "message": "Auf dieser Website ausblenden"
+  },
+  "statusPacking": {
+    "message": "Website wird vorbereitet…"
+  },
+  "statusProgress": {
+    "message": "Website wird vorbereitet: $DONE$ von $TOTAL$ Dateien",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Gesendet. Deine Kopie ist im neuen Tab in Make geöffnet."
+  },
+  "error_declined": {
+    "message": "Nicht gesendet: Du hast in Make abgelehnt."
+  },
+  "error_popup_blocked": {
+    "message": "Make konnte nicht in einem neuen Tab geöffnet werden. Erlaube Pop-ups für diese Website und versuche es erneut."
+  },
+  "error_closed": {
+    "message": "Make wurde geschlossen, bevor die Website gesendet war."
+  },
+  "error_timeout": {
+    "message": "Make hat nicht rechtzeitig geantwortet. Versuche es erneut."
+  },
+  "error_too_large": {
+    "message": "Diese Website ist zu groß, um sie in einem Stück an Make zu senden (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Die Dateien der Website konnten nicht gelesen werden."
+  },
+  "error_invalid_site": {
+    "message": "Make konnte die Dateien dieser Website nicht als HAX-Website lesen."
+  },
+  "error_license_forbids_remix": {
+    "message": "Die Lizenz dieser Website oder einer Website, von der sie geremixt wurde, erlaubt kein Remixen."
+  },
+  "error_busy": {
+    "message": "Diese Website wird bereits gesendet."
+  },
+  "error_not_remixable": {
+    "message": "Diese Website kann nicht geremixt werden."
+  },
+  "error_import_failed": {
+    "message": "Make konnte die Website nicht öffnen."
+  },
+  "reason_not_hax": {
+    "message": "Diese Seite ist keine HAX-Website."
+  },
+  "reason_unreadable": {
+    "message": "Das sieht nach einer HAX-Website aus, aber ihre site.json kann von hier nicht gelesen werden."
+  },
+  "reason_no_license": {
+    "message": "Die Website gibt nicht an, welche Lizenz sie hat, daher wird sie nicht angeboten."
+  },
+  "reason_unknown_license": {
+    "message": "Die Lizenz der Website kennt HAX nicht, daher wird sie nicht angeboten."
+  },
+  "reason_no_derivatives": {
+    "message": "Die Lizenz der Website erlaubt keine veränderten Kopien (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Der Eigentümer der Website behält sich alle Rechte vor."
+  },
+  "reason_error": {
+    "message": "Beim Prüfen dieser Seite ist etwas schiefgegangen."
+  },
+  "popupThisPage": {
+    "message": "Diese Seite"
+  },
+  "popupCheck": {
+    "message": "Diese Seite prüfen"
+  },
+  "popupLooking": {
+    "message": "Wird gesucht…"
+  },
+  "popupNotHax": {
+    "message": "Diese Seite ist keine HAX-Website."
+  },
+  "popupNotWebPage": {
+    "message": "Öffne eine Webseite, um sie zu prüfen."
+  },
+  "popupNotChecked": {
+    "message": "Noch nicht geprüft."
+  },
+  "popupCantCheck": {
+    "message": "Diese Seite kann nicht geprüft werden."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$“ kann geremixt werden. Nutze „In Make remixen“ auf der Seite.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Einstellungen"
+  },
+  "popupAuto": {
+    "message": "Beim Surfen HAX-Websites finden"
+  },
+  "popupAutoHelp": {
+    "message": "Braucht Zugriff auf die Websites, die du besuchst. Die site.json einer Seite wird nur gelesen, wenn die Seite angibt, dass sie HAX ist, und nichts wird irgendwohin gesendet."
+  },
+  "popupMake": {
+    "message": "Adresse von Make"
+  },
+  "popupSave": {
+    "message": "Speichern"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ wird verwendet.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Gespeichert: Websites gehen an $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Verwende eine https-Adresse (oder http auf diesem Computer)."
+  },
+  "popupUnhide": {
+    "message": "Angebot auf $COUNT$ ausgeblendeten Websites wieder anzeigen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Namensnennung (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Namensnennung – Weitergabe unter gleichen Bedingungen (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Namensnennung – Nicht kommerziell (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Namensnennung – Nicht kommerziell – Weitergabe unter gleichen Bedingungen (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (gemeinfrei)"
+  },
+  "license_pdm": {
+    "message": "Public-Domain-Kennzeichnung"
+  }
+}

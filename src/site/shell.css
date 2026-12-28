@@ -291,7 +291,7 @@ hax-network-bar:not(:defined) {
 /* outranks DDD's global body a:any-link colors */
 body > a.skip-link[href] {
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   top: 8px;
   z-index: 1000;
   padding: 8px 16px;
@@ -789,7 +789,7 @@ body > a.skip-link[href]:focus {
 /* A notice with something to do about it, over the corner of the page. */
 .toast {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   z-index: 10;
   display: flex;
@@ -863,7 +863,7 @@ body > a.skip-link[href]:focus {
 .publish button.provider {
   width: 100%;
   padding: 10px 14px;
-  text-align: left;
+  text-align: start;
 }
 .publish-account-host,
 .publish-surge {

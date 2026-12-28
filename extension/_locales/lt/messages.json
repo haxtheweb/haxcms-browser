@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Perdirbti su „Make“"
+  },
+  "description": {
+    "message": "Randa HAX svetaines, kurių licencija leidžia perdirbti, ir išsiunčia kopiją į „Make“ (browser.hax.cloud), kur galite ją keisti."
+  },
+  "actionTitle": {
+    "message": "Perdirbti su „Make“"
+  },
+  "actionTitleRemixable": {
+    "message": "Perdirbti su „Make“: šią HAX svetainę galima perdirbti"
+  },
+  "offerTitle": {
+    "message": "Galite perdirbti šią HAX svetainę"
+  },
+  "notRemixableTitle": {
+    "message": "Šios HAX svetainės perdirbti negalima"
+  },
+  "offerMeta": {
+    "message": "„$TITLE$“ licencija: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Jei dalinsitės savo perdirbiniu, dalinkitės juo su ta pačia licencija."
+  },
+  "term_non_commercial": {
+    "message": "Perdirbinių negalima naudoti komerciniais tikslais."
+  },
+  "remixButton": {
+    "message": "Perdirbti su „Make“"
+  },
+  "hideOnSite": {
+    "message": "Slėpti šioje svetainėje"
+  },
+  "statusPacking": {
+    "message": "Ruošiama svetainė…"
+  },
+  "statusProgress": {
+    "message": "Ruošiama svetainė: $DONE$ iš $TOTAL$ failų",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Išsiųsta. Jūsų kopija atverta programoje „Make“, naujoje kortelėje."
+  },
+  "error_declined": {
+    "message": "Neišsiųsta: programoje „Make“ atsisakėte."
+  },
+  "error_popup_blocked": {
+    "message": "Nepavyko atverti „Make“ naujoje kortelėje. Leiskite šiai svetainei iškylančiuosius langus ir bandykite dar kartą."
+  },
+  "error_closed": {
+    "message": "„Make“ buvo užverta, kol svetainė dar nebuvo išsiųsta."
+  },
+  "error_timeout": {
+    "message": "„Make“ laiku neatsakė. Bandykite dar kartą."
+  },
+  "error_too_large": {
+    "message": "Ši svetainė per didelė, kad į „Make“ būtų išsiųsta vienu kartu (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Nepavyko perskaityti svetainės failų."
+  },
+  "error_invalid_site": {
+    "message": "„Make“ nepavyko perskaityti šios svetainės failų kaip HAX svetainės."
+  },
+  "error_license_forbids_remix": {
+    "message": "Šios svetainės arba tos, iš kurios ji perdirbta, licencija neleidžia perdirbti."
+  },
+  "error_busy": {
+    "message": "Ši svetainė jau siunčiama."
+  },
+  "error_not_remixable": {
+    "message": "Šios svetainės perdirbti negalima."
+  },
+  "error_import_failed": {
+    "message": "„Make“ nepavyko atverti svetainės."
+  },
+  "reason_not_hax": {
+    "message": "Šis puslapis nėra HAX svetainė."
+  },
+  "reason_unreadable": {
+    "message": "Atrodo, kad tai HAX svetainė, bet jos site.json iš čia perskaityti negalima."
+  },
+  "reason_no_license": {
+    "message": "Svetainė nenurodo licencijos, todėl ji nesiūloma."
+  },
+  "reason_unknown_license": {
+    "message": "Svetainės licencija HAX nežinoma, todėl ji nesiūloma."
+  },
+  "reason_no_derivatives": {
+    "message": "Svetainės licencija neleidžia pakeistų kopijų (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Svetainės savininkas pasilieka visas teises."
+  },
+  "reason_error": {
+    "message": "Tikrinant šį puslapį kažkas nepavyko."
+  },
+  "popupThisPage": {
+    "message": "Šis puslapis"
+  },
+  "popupCheck": {
+    "message": "Tikrinti šį puslapį"
+  },
+  "popupLooking": {
+    "message": "Ieškoma…"
+  },
+  "popupNotHax": {
+    "message": "Šis puslapis nėra HAX svetainė."
+  },
+  "popupNotWebPage": {
+    "message": "Atverkite tinklalapį, kad jį patikrintumėte."
+  },
+  "popupNotChecked": {
+    "message": "Dar netikrinta."
+  },
+  "popupCantCheck": {
+    "message": "Šio puslapio patikrinti negalima."
+  },
+  "popupRemixable": {
+    "message": "„$TITLE$“ galima perdirbti. Puslapyje naudokite „Perdirbti su ‚Make‘“.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Nustatymai"
+  },
+  "popupAuto": {
+    "message": "Ieškoti HAX svetainių man naršant"
+  },
+  "popupAutoHelp": {
+    "message": "Reikia prieigos prie lankomų svetainių. Puslapio site.json skaitomas tik tada, kai puslapis nurodo, kad tai HAX, ir niekur nieko nesiunčiama."
+  },
+  "popupMake": {
+    "message": "„Make“ adresas"
+  },
+  "popupSave": {
+    "message": "Išsaugoti"
+  },
+  "popupMakeDefault": {
+    "message": "Naudojama: $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Išsaugota: svetainės siunčiamos į $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Naudokite https adresą (arba http šiame kompiuteryje)."
+  },
+  "popupUnhide": {
+    "message": "Vėl rodyti pasiūlymą paslėptose svetainėse ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Priskyrimas (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Priskyrimas – Analogiškas platinimas (ShareAlike) (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Priskyrimas – Nekomercinis naudojimas (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Priskyrimas – Nekomercinis naudojimas – Analogiškas platinimas (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (viešoji sritis)"
+  },
+  "license_pdm": {
+    "message": "Viešosios srities ženklas"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Phối lại trong Make"
+  },
+  "description": {
+    "message": "Tìm các trang web HAX có giấy phép cho phép phối lại và gửi một bản sao đến Make (browser.hax.cloud), nơi bạn có thể chỉnh sửa."
+  },
+  "actionTitle": {
+    "message": "Phối lại trong Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Phối lại trong Make: trang web HAX này có thể phối lại"
+  },
+  "offerTitle": {
+    "message": "Bạn có thể phối lại trang web HAX này"
+  },
+  "notRemixableTitle": {
+    "message": "Không thể phối lại trang web HAX này"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” có giấy phép $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Nếu bạn chia sẻ bản phối lại, hãy chia sẻ theo cùng giấy phép."
+  },
+  "term_non_commercial": {
+    "message": "Không được dùng bản phối lại cho mục đích thương mại."
+  },
+  "remixButton": {
+    "message": "Phối lại trong Make"
+  },
+  "hideOnSite": {
+    "message": "Ẩn trên trang web này"
+  },
+  "statusPacking": {
+    "message": "Đang chuẩn bị trang web…"
+  },
+  "statusProgress": {
+    "message": "Đang chuẩn bị trang web: $DONE$ trên $TOTAL$ tệp",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Đã gửi. Bản sao của bạn đang mở trong Make, ở thẻ mới."
+  },
+  "error_declined": {
+    "message": "Chưa gửi: bạn đã từ chối trong Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make không mở được trong thẻ mới. Cho phép cửa sổ bật lên cho trang web này rồi thử lại."
+  },
+  "error_closed": {
+    "message": "Make đã bị đóng trước khi trang web được gửi."
+  },
+  "error_timeout": {
+    "message": "Make không trả lời kịp. Hãy thử lại."
+  },
+  "error_too_large": {
+    "message": "Trang web này quá lớn để gửi đến Make trong một lần (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Không đọc được các tệp của trang web."
+  },
+  "error_invalid_site": {
+    "message": "Make không đọc được các tệp của trang này như một trang web HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Giấy phép của trang web này, hoặc của trang mà nó phối lại, không cho phép phối lại."
+  },
+  "error_busy": {
+    "message": "Đang gửi trang web này rồi."
+  },
+  "error_not_remixable": {
+    "message": "Không thể phối lại trang web này."
+  },
+  "error_import_failed": {
+    "message": "Make không mở được trang web."
+  },
+  "reason_not_hax": {
+    "message": "Trang này không phải trang web HAX."
+  },
+  "reason_unreadable": {
+    "message": "Đây có vẻ là trang web HAX, nhưng không đọc được site.json của nó từ đây."
+  },
+  "reason_no_license": {
+    "message": "Trang web không cho biết giấy phép của nó nên không được đề xuất."
+  },
+  "reason_unknown_license": {
+    "message": "Giấy phép của trang web không thuộc loại HAX biết, nên không được đề xuất."
+  },
+  "reason_no_derivatives": {
+    "message": "Giấy phép của trang web không cho phép bản sao đã sửa đổi (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Chủ trang web giữ mọi quyền."
+  },
+  "reason_error": {
+    "message": "Đã xảy ra lỗi khi kiểm tra trang này."
+  },
+  "popupThisPage": {
+    "message": "Trang này"
+  },
+  "popupCheck": {
+    "message": "Kiểm tra trang này"
+  },
+  "popupLooking": {
+    "message": "Đang xem…"
+  },
+  "popupNotHax": {
+    "message": "Trang này không phải trang web HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Mở một trang web để kiểm tra."
+  },
+  "popupNotChecked": {
+    "message": "Chưa kiểm tra."
+  },
+  "popupCantCheck": {
+    "message": "Không thể kiểm tra trang này."
+  },
+  "popupRemixable": {
+    "message": "Có thể phối lại “$TITLE$”. Dùng Phối lại trong Make trên trang.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Cài đặt"
+  },
+  "popupAuto": {
+    "message": "Tìm trang web HAX khi tôi duyệt web"
+  },
+  "popupAutoHelp": {
+    "message": "Cần quyền truy cập các trang web bạn ghé thăm. Nó chỉ đọc site.json của một trang khi trang đó cho biết là HAX, và không gửi gì đi đâu cả."
+  },
+  "popupMake": {
+    "message": "Địa chỉ Make"
+  },
+  "popupSave": {
+    "message": "Lưu"
+  },
+  "popupMakeDefault": {
+    "message": "Đang dùng $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Đã lưu: các trang web sẽ được gửi đến $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Dùng địa chỉ https (hoặc http trên máy tính này)."
+  },
+  "popupUnhide": {
+    "message": "Hiện lại đề xuất trên $COUNT$ trang web đã ẩn",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Ghi công (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Ghi công - Chia sẻ tương tự (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Ghi công - Phi thương mại (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Ghi công - Phi thương mại - Chia sẻ tương tự (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (phạm vi công cộng)"
+  },
+  "license_pdm": {
+    "message": "Dấu Phạm vi công cộng"
+  }
+}

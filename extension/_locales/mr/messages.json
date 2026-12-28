@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make मध्ये रीमिक्स करा"
+  },
+  "description": {
+    "message": "ज्यांचा परवाना रीमिक्स करू देतो अशा HAX साइट्स शोधते आणि प्रत Make (browser.hax.cloud) कडे पाठवते, जेथे तुम्ही ती बदलू शकता."
+  },
+  "actionTitle": {
+    "message": "Make मध्ये रीमिक्स करा"
+  },
+  "actionTitleRemixable": {
+    "message": "Make मध्ये रीमिक्स करा: ही HAX साइट रीमिक्स करता येते"
+  },
+  "offerTitle": {
+    "message": "तुम्ही ही HAX साइट रीमिक्स करू शकता"
+  },
+  "notRemixableTitle": {
+    "message": "ही HAX साइट रीमिक्स करता येत नाही"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” चा परवाना $LICENSE$ आहे.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "तुम्ही तुमचे रीमिक्स शेअर केल्यास, ते त्याच परवान्याखाली शेअर करा."
+  },
+  "term_non_commercial": {
+    "message": "रीमिक्स व्यावसायिक कारणांसाठी वापरता येत नाहीत."
+  },
+  "remixButton": {
+    "message": "Make मध्ये रीमिक्स करा"
+  },
+  "hideOnSite": {
+    "message": "या साइटवर लपवा"
+  },
+  "statusPacking": {
+    "message": "साइट तयार करत आहे…"
+  },
+  "statusProgress": {
+    "message": "साइट तयार करत आहे: $TOTAL$ पैकी $DONE$ फाइल्स",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "पाठवले. तुमची प्रत Make मध्ये, नवीन टॅबमध्ये उघडली आहे."
+  },
+  "error_declined": {
+    "message": "पाठवले नाही: तुम्ही Make मध्ये नकार दिला."
+  },
+  "error_popup_blocked": {
+    "message": "Make नवीन टॅबमध्ये उघडू शकले नाही. या साइटसाठी पॉप-अपना अनुमती द्या आणि पुन्हा प्रयत्न करा."
+  },
+  "error_closed": {
+    "message": "साइट पाठवण्यापूर्वी Make बंद झाले."
+  },
+  "error_timeout": {
+    "message": "Make ने वेळेत उत्तर दिले नाही. पुन्हा प्रयत्न करा."
+  },
+  "error_too_large": {
+    "message": "ही साइट एकाच वेळी Make कडे पाठवण्यासाठी खूप मोठी आहे (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "साइटच्या फाइल्स वाचता आल्या नाहीत."
+  },
+  "error_invalid_site": {
+    "message": "Make ला या साइटच्या फाइल्स HAX साइट म्हणून वाचता आल्या नाहीत."
+  },
+  "error_license_forbids_remix": {
+    "message": "या साइटचा, किंवा ती ज्यावरून रीमिक्स केली त्याचा, परवाना रीमिक्स करू देत नाही."
+  },
+  "error_busy": {
+    "message": "ही साइट आधीच पाठवली जात आहे."
+  },
+  "error_not_remixable": {
+    "message": "ही साइट रीमिक्स करता येत नाही."
+  },
+  "error_import_failed": {
+    "message": "Make ला साइट उघडता आली नाही."
+  },
+  "reason_not_hax": {
+    "message": "हे पृष्ठ HAX साइट नाही."
+  },
+  "reason_unreadable": {
+    "message": "ही HAX साइट दिसते, पण तिची site.json येथून वाचता येत नाही."
+  },
+  "reason_no_license": {
+    "message": "साइटचा परवाना कोणता आहे ते ती सांगत नाही, म्हणून ती देऊ केलेली नाही."
+  },
+  "reason_unknown_license": {
+    "message": "साइटचा परवाना HAX ला ओळखीचा नाही, म्हणून ती देऊ केलेली नाही."
+  },
+  "reason_no_derivatives": {
+    "message": "साइटचा परवाना बदललेल्या प्रतींना अनुमती देत नाही (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "साइटच्या मालकाने सर्व हक्क राखीव ठेवले आहेत."
+  },
+  "reason_error": {
+    "message": "हे पृष्ठ तपासताना काहीतरी चूक झाली."
+  },
+  "popupThisPage": {
+    "message": "हे पान"
+  },
+  "popupCheck": {
+    "message": "हे पृष्ठ तपासा"
+  },
+  "popupLooking": {
+    "message": "शोधत आहे…"
+  },
+  "popupNotHax": {
+    "message": "हे पृष्ठ HAX साइट नाही."
+  },
+  "popupNotWebPage": {
+    "message": "तपासण्यासाठी एखादे वेब पृष्ठ उघडा."
+  },
+  "popupNotChecked": {
+    "message": "अद्याप तपासले नाही."
+  },
+  "popupCantCheck": {
+    "message": "हे पृष्ठ तपासता येत नाही."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” रीमिक्स करता येते. पृष्ठावरील “Make मध्ये रीमिक्स करा” वापरा.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "सेटिंग्ज"
+  },
+  "popupAuto": {
+    "message": "मी ब्राउझ करत असताना HAX साइट्स शोधा"
+  },
+  "popupAutoHelp": {
+    "message": "तुम्ही भेट देत असलेल्या साइट्सचा प्रवेश आवश्यक आहे. पृष्ठ स्वतः HAX असल्याचे सांगते तेव्हाच ते त्याची site.json वाचते, आणि कोठेही काहीही पाठवत नाही."
+  },
+  "popupMake": {
+    "message": "Make चा पत्ता"
+  },
+  "popupSave": {
+    "message": "जतन करा"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ वापरत आहे.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "जतन केले: साइट्स $ADDRESS$ कडे जातात.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "https पत्ता वापरा (किंवा या संगणकावर http)."
+  },
+  "popupUnhide": {
+    "message": "लपवलेल्या $COUNT$ साइट्सवर प्रस्ताव पुन्हा दाखवा",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons श्रेयनिर्देश (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons श्रेयनिर्देश-ShareAlike (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons श्रेयनिर्देश-अव्यावसायिक (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons श्रेयनिर्देश-अव्यावसायिक-ShareAlike (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (सार्वजनिक डोमेन)"
+  },
+  "license_pdm": {
+    "message": "सार्वजनिक डोमेन चिन्ह"
+  }
+}

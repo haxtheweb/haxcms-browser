@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remescla a Make"
+  },
+  "description": {
+    "message": "Troba llocs HAX amb una llicència que permet remesclar-los i n'envia una còpia a Make (browser.hax.cloud), on la podeu canviar."
+  },
+  "actionTitle": {
+    "message": "Remescla a Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remescla a Make: aquest lloc HAX es pot remesclar"
+  },
+  "offerTitle": {
+    "message": "Podeu remesclar aquest lloc HAX"
+  },
+  "notRemixableTitle": {
+    "message": "Aquest lloc HAX no es pot remesclar"
+  },
+  "offerMeta": {
+    "message": "«$TITLE$» té la llicència $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Si compartiu la vostra remescla, compartiu-la amb la mateixa llicència."
+  },
+  "term_non_commercial": {
+    "message": "Les remescles no es poden fer servir amb finalitats comercials."
+  },
+  "remixButton": {
+    "message": "Remescla a Make"
+  },
+  "hideOnSite": {
+    "message": "Amaga en aquest lloc"
+  },
+  "statusPacking": {
+    "message": "S'està preparant el lloc…"
+  },
+  "statusProgress": {
+    "message": "S'està preparant el lloc: $DONE$ de $TOTAL$ fitxers",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Enviat. La vostra còpia s'ha obert a Make, a la pestanya nova."
+  },
+  "error_declined": {
+    "message": "No enviat: heu dit que no a Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make no s'ha pogut obrir en una pestanya nova. Permeteu les finestres emergents per a aquest lloc i torneu-ho a provar."
+  },
+  "error_closed": {
+    "message": "Make s'ha tancat abans que s'enviés el lloc."
+  },
+  "error_timeout": {
+    "message": "Make no ha respost a temps. Torneu-ho a provar."
+  },
+  "error_too_large": {
+    "message": "Aquest lloc és massa gran per enviar-lo a Make d'una sola vegada (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "No s'han pogut llegir els fitxers del lloc."
+  },
+  "error_invalid_site": {
+    "message": "Make no ha pogut llegir els fitxers d'aquest lloc com a lloc HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "La llicència d'aquest lloc, o la d'un lloc del qual s'ha remesclat, no permet remesclar."
+  },
+  "error_busy": {
+    "message": "Aquest lloc ja s'està enviant."
+  },
+  "error_not_remixable": {
+    "message": "Aquest lloc no es pot remesclar."
+  },
+  "error_import_failed": {
+    "message": "Make no ha pogut obrir el lloc."
+  },
+  "reason_not_hax": {
+    "message": "Aquesta pàgina no és un lloc HAX."
+  },
+  "reason_unreadable": {
+    "message": "Sembla un lloc HAX, però el seu site.json no es pot llegir des d'aquí."
+  },
+  "reason_no_license": {
+    "message": "El lloc no diu quina llicència té, així que no s'ofereix."
+  },
+  "reason_unknown_license": {
+    "message": "La llicència del lloc no és cap de les que HAX coneix, així que no s'ofereix."
+  },
+  "reason_no_derivatives": {
+    "message": "La llicència del lloc no permet còpies modificades (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "El propietari del lloc es reserva tots els drets."
+  },
+  "reason_error": {
+    "message": "Alguna cosa ha anat malament en comprovar aquesta pàgina."
+  },
+  "popupThisPage": {
+    "message": "Aquesta pàgina"
+  },
+  "popupCheck": {
+    "message": "Comprova aquesta pàgina"
+  },
+  "popupLooking": {
+    "message": "S'està cercant…"
+  },
+  "popupNotHax": {
+    "message": "Aquesta pàgina no és un lloc HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Obriu una pàgina web per comprovar-la."
+  },
+  "popupNotChecked": {
+    "message": "Encara no s'ha comprovat."
+  },
+  "popupCantCheck": {
+    "message": "Aquesta pàgina no es pot comprovar."
+  },
+  "popupRemixable": {
+    "message": "«$TITLE$» es pot remesclar. Useu «Remescla a Make» a la pàgina.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Configuració"
+  },
+  "popupAuto": {
+    "message": "Troba llocs HAX mentre navego"
+  },
+  "popupAutoHelp": {
+    "message": "Necessita accés als llocs que visiteu. Només llegeix el site.json d'una pàgina quan la pàgina diu que és HAX, i no envia res enlloc."
+  },
+  "popupMake": {
+    "message": "Adreça de Make"
+  },
+  "popupSave": {
+    "message": "Desa"
+  },
+  "popupMakeDefault": {
+    "message": "S'està fent servir $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Desat: els llocs van a $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Useu una adreça https (o http en aquest ordinador)."
+  },
+  "popupUnhide": {
+    "message": "Torna a mostrar l'oferta a $COUNT$ llocs amagats",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Reconeixement (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Reconeixement-CompartirIgual (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Reconeixement-NoComercial (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Reconeixement-NoComercial-CompartirIgual (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (domini públic)"
+  },
+  "license_pdm": {
+    "message": "Marca de domini públic"
+  }
+}

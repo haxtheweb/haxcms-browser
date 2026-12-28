@@ -22,6 +22,9 @@
 (function (root) {
   "use strict";
 
+  const { t } =
+    typeof require === "function" ? require("./i18n.js") : root.HaxcmsI18n;
+
   const SVG = "http://www.w3.org/2000/svg";
   // simple 24px outline icons, drawn here so nothing is loaded
   const ICONS = {
@@ -42,22 +45,24 @@
       "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z",
   };
 
+  // asked for each time, because translations arrive after this file runs
   const COST = {
-    free: "Free",
-    "free-with-upgrades": "Free, with paid plans",
-    paid: "Paid",
+    free: () => t("Free"),
+    "free-with-upgrades": () => t("Free, with paid plans"),
+    paid: () => t("Paid"),
   };
   const TAKE_DOWN = {
-    "self-serve": "You can take it down yourself.",
-    "by-request": "Someone else takes it down on request.",
-    permanent: "It can't be taken down: copies stay wherever others keep them.",
+    "self-serve": () => t("You can take it down yourself."),
+    "by-request": () => t("Someone else takes it down on request."),
+    permanent: () =>
+      t("It can't be taken down: copies stay wherever others keep them."),
   };
   const ADDRESS = {
-    generated: "an address it gives you",
-    "requested-name": "a name you pick, if it's free",
-    "namespaced-name": "a name you pick, under your account",
-    "issued-subdomain": "a subdomain made for you",
-    "own-domain": "your own domain",
+    generated: () => t("an address it gives you"),
+    "requested-name": () => t("a name you pick, if it's free"),
+    "namespaced-name": () => t("a name you pick, under your account"),
+    "issued-subdomain": () => t("a subdomain made for you"),
+    "own-domain": () => t("your own domain"),
   };
 
   function icon(name) {
@@ -95,24 +100,26 @@
     const can = info.can || {};
     const chips = [];
     if (can.authenticate) {
-      chips.push(chip("signin", "Sign in"));
+      chips.push(chip("signin", t("Sign in")));
     }
     if (can.beam) {
       chips.push(
         chip(
           can.beamVersioned ? "history" : "store",
-          can.beamVersioned ? "Keeps copies with history" : "Keeps a copy",
+          can.beamVersioned
+            ? t("Keeps copies with history")
+            : t("Keeps a copy"),
         ),
       );
     }
     if (can.broadcast) {
-      chips.push(chip("launch", "Launch"));
+      chips.push(chip("launch", t("Launch")));
     }
     if (can.privateBroadcast) {
-      chips.push(chip("lock", "Private launch"));
+      chips.push(chip("lock", t("Private launch")));
     }
     if (can.liveRuntime) {
-      chips.push(chip("code", "Runs live code"));
+      chips.push(chip("code", t("Runs live code")));
     }
     return chips;
   }
@@ -137,8 +144,12 @@
 
   function trust(item) {
     return item.certified
-      ? chip("shield", "Certified by " + item.certified, "wp-trust")
-      : chip("alert", "Not certified", "wp-trust wp-untrusted");
+      ? chip(
+          "shield",
+          t("Certified by {list}", { list: item.certified }),
+          "wp-trust",
+        )
+      : chip("alert", t("Not certified"), "wp-trust wp-untrusted");
   }
 
   /**
@@ -168,22 +179,30 @@
       const titles = el("span", "wp-titles");
       titles.append(el("span", "wp-name", info.name || item.id));
       const by =
-        (info.owner ? "By " + info.owner : "") +
-        (info.bridge ? ", through " + info.bridge : "");
+        info.owner && info.bridge
+          ? t("By {owner}, through {bridge}", {
+              owner: info.owner,
+              bridge: info.bridge,
+            })
+          : info.owner
+            ? t("By {owner}", { owner: info.owner })
+            : info.bridge
+              ? t("Through {bridge}", { bridge: info.bridge })
+              : "";
       if (by) {
         titles.append(el("span", "wp-owner", by));
       }
       head.append(logo(info), titles);
       const state = item.connected
-        ? chip("check", "Connected", "wp-state wp-connected")
-        : el("span", "wp-state", item.note || "Not connected");
+        ? chip("check", t("Connected"), "wp-state wp-connected")
+        : el("span", "wp-state", item.note || t("Not connected"));
       const chips = el("span", "wp-chips");
       for (const one of capabilityChips(info)) {
         chips.append(one);
       }
       const meta = el("span", "wp-meta");
       if (COST[info.cost]) {
-        meta.append(el("span", "wp-cost", COST[info.cost]));
+        meta.append(el("span", "wp-cost", COST[info.cost]()));
       }
       meta.append(trust(item));
       card.append(radio, head, state, chips, meta);
@@ -203,9 +222,16 @@
   function about(panel, item) {
     const info = item.info || {};
     panel.textContent = "";
-    panel.append(el("h3", "wp-about-title", "About " + (info.name || "")));
+    panel.append(
+      el(
+        "h3",
+        "wp-about-title",
+        t("About {place}", { place: info.name || "" }),
+      ),
+    );
     if (info.description) {
-      panel.append(el("p", "", info.description));
+      // the ones Make lists itself are in its translations
+      panel.append(el("p", "", t(info.description)));
     }
     const facts = el("dl", "wp-facts");
     const fact = (term, value) => {
@@ -213,65 +239,73 @@
         facts.append(el("dt", "", term), el("dd", "", value));
       }
     };
-    fact("Run by", info.owner);
+    fact(t("Run by"), info.owner);
     if (info.bridge) {
       fact(
-        "Through",
-        "Your site goes through " +
-          info.bridge +
-          " on its way to " +
-          (info.owner || "it") +
-          ".",
+        t("Through"),
+        t("Your site goes through {bridge} on its way to {it}.", {
+          bridge: info.bridge,
+          it: info.owner || info.name,
+        }),
       );
     }
     if (info.addresses && info.addresses.length) {
       fact(
-        "Your address",
+        t("Your address"),
         info.addresses
-          .map((mode) => ADDRESS[mode])
-          .filter(Boolean)
-          .join(", or ")
+          .filter((mode) => ADDRESS[mode])
+          .map((mode) => ADDRESS[mode]())
+          .reduce(
+            (first, second) =>
+              first ? t("{first}, or {second}", { first, second }) : second,
+            "",
+          )
           .replace(/^./, (c) => c.toUpperCase()) + ".",
       );
     }
-    fact("Taking it down", TAKE_DOWN[info.takeDown] || "");
     fact(
-      "Data is kept in",
+      t("Taking it down"),
+      TAKE_DOWN[info.takeDown] ? TAKE_DOWN[info.takeDown]() : "",
+    );
+    fact(
+      t("Data is kept in"),
       info.dataLocation && info.dataLocation.length
         ? info.dataLocation
             .map((place) =>
               place === "unknown"
-                ? "a place it doesn't say"
+                ? t("a place it doesn't say")
                 : place === "device"
-                  ? "this computer"
+                  ? t("this computer")
                   : place,
             )
             .join(", ")
         : "",
     );
     fact(
-      "Visitors",
+      t("Visitors"),
       info.tracks
-        ? "It tracks visitors to sites launched there."
-        : "It doesn't say it tracks visitors.",
+        ? t("It tracks visitors to sites launched there.")
+        : t("It doesn't say it tracks visitors."),
     );
-    fact("Cost", COST[info.cost] || "");
+    fact(t("Cost"), COST[info.cost] ? COST[info.cost]() : "");
     fact(
-      "Certified",
+      t("Certified"),
       item.certified
-        ? "Yes, by " + item.certified + "."
-        : "No. It isn't on a list this HAX trusts; only connect if you know who runs it.",
+        ? t("Yes, by {list}.", { list: item.certified })
+        : t(
+            "No. It isn't on a list this HAX trusts; only connect if you know who runs it.",
+          ),
     );
     panel.append(facts);
     const links = el("p", "wp-links");
     if (info.plans) {
-      links.append(link(info.plans, "Plans"), " ");
+      links.append(link(info.plans, t("Plans")), " ");
     }
     if (info.terms) {
-      links.append(link(info.terms, "Terms"), " ");
+      links.append(link(info.terms, t("Terms")), " ");
     }
     if (info.privacy) {
-      links.append(link(info.privacy, "Privacy"));
+      links.append(link(info.privacy, t("Privacy")));
     }
     if (links.childNodes.length) {
       panel.append(links);
@@ -280,7 +314,7 @@
 
   const api = { render, about, capabilityChips, chip, icon };
 
-  /* global module */
+  /* global module, require */
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   } else {

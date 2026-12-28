@@ -29,6 +29,8 @@
 (function () {
   "use strict";
 
+  const { t } = globalThis.HaxcmsI18n;
+
   // "z." + deflate-raw JSON, or "j." + plain JSON, base64url (the goggles'
   // packBundle in haxcms-goggles-report.js)
   const PACKED = /^[zj]\.[A-Za-z0-9_-]+$/;
@@ -51,7 +53,7 @@
     let bytes = fromBase64Url(packed.slice(2));
     if (packed.indexOf("z.") === 0) {
       if (!("DecompressionStream" in globalThis)) {
-        throw new Error("this browser cannot open packed replays");
+        throw new Error(t("this browser cannot open packed replays"));
       }
       bytes = new Uint8Array(
         await new globalThis.Response(
@@ -67,7 +69,7 @@
   // only what a replay needs, each field checked; anything else is dropped
   function clean(bundle) {
     if (!bundle || typeof bundle !== "object" || bundle.v !== 1) {
-      throw new Error("not a goggles replay");
+      throw new Error(t("not a goggles replay"));
     }
     const text = (value, pattern, max) => {
       const t = typeof value === "string" ? value.slice(0, max) : "";
@@ -75,7 +77,7 @@
     };
     const html = typeof bundle.html === "string" ? bundle.html : "";
     if (!html.trim() || html.length > MAX_HTML) {
-      throw new Error("the replay has no content to show");
+      throw new Error(t("the replay has no content to show"));
     }
     const mark =
       Array.isArray(bundle.mark) &&
@@ -114,7 +116,7 @@
       globalThis.history.replaceState(globalThis.history.state, "", url.href);
       const packed = decodeURIComponent(hash.slice("replay=".length)).trim();
       if (packed.length > MAX_PACKED || !PACKED.test(packed)) {
-        return { error: "This replay link is damaged or incomplete." };
+        return { error: () => t("This replay link is damaged or incomplete.") };
       }
       return { packed: packed };
     }
@@ -124,7 +126,7 @@
         { "content-type": "application/json" },
         await userTokens(),
       );
-      const site = { name: SITE, description: "A goggles replay" };
+      const site = { name: SITE, description: t("A goggles replay") };
       if (theme) {
         site.theme = theme;
       }
@@ -149,7 +151,7 @@
      */
     async function open(link) {
       if (link.error) {
-        throw new Error(link.error);
+        throw new Error(link.error());
       }
       const replay = clean(await unpack(link.packed));
       const notes = [];
@@ -157,9 +159,10 @@
       if (created.status === 400 && replay.theme) {
         // a theme only that site has (a custom theme): the default instead
         notes.push(
-          'The theme "' +
-            replay.theme +
-            '" is not in this build, so the replay uses the default theme.',
+          t(
+            'The theme "{theme}" is not in this build, so the replay uses the default theme.',
+            { theme: replay.theme },
+          ),
         );
         created = await createSite("");
       }
@@ -167,7 +170,9 @@
       const made = /\/_sites\/([^/]+)\/?$/.exec(address);
       if (created.status !== 200 || !made) {
         throw new Error(
-          "HAXcms could not make the scratch site (" + created.status + ")",
+          t("HAXcms could not make the scratch site ({status})", {
+            status: created.status,
+          }),
         );
       }
       const site = decodeURIComponent(made[1]);
@@ -192,7 +197,9 @@
       const item = added.json && added.json.data;
       if (added.status !== 200 || !item || !item.slug) {
         throw new Error(
-          "HAXcms could not add the replayed page (" + added.status + ")",
+          t("HAXcms could not add the replayed page ({status})", {
+            status: added.status,
+          }),
         );
       }
       // the goggles' own link: X-ray lens, held still on the marked piece

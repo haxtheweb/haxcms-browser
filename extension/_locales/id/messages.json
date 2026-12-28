@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remiks di Make"
+  },
+  "description": {
+    "message": "Menemukan situs HAX yang lisensinya mengizinkan remiks dan mengirim salinannya ke Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Remiks di Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remiks di Make: situs HAX ini dapat diremiks"
+  },
+  "offerTitle": {
+    "message": "Anda dapat meremiks situs HAX ini"
+  },
+  "notRemixableTitle": {
+    "message": "Situs HAX ini tidak dapat diremiks"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” berlisensi $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Jika Anda membagikan remiks Anda, bagikan dengan lisensi yang sama."
+  },
+  "term_non_commercial": {
+    "message": "Remiks tidak boleh digunakan secara komersial."
+  },
+  "remixButton": {
+    "message": "Remiks di Make"
+  },
+  "hideOnSite": {
+    "message": "Sembunyikan di situs ini"
+  },
+  "statusPacking": {
+    "message": "Menyiapkan situs…"
+  },
+  "statusProgress": {
+    "message": "Menyiapkan situs: $DONE$ dari $TOTAL$ file",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Terkirim. Salinan Anda terbuka di Make, di tab baru."
+  },
+  "error_declined": {
+    "message": "Tidak dikirim: Anda menolaknya di Make."
+  },
+  "error_popup_blocked": {
+    "message": "Make tidak dapat terbuka di tab baru. Izinkan pop-up untuk situs ini dan coba lagi."
+  },
+  "error_closed": {
+    "message": "Make ditutup sebelum situs terkirim."
+  },
+  "error_timeout": {
+    "message": "Make tidak menjawab tepat waktu. Coba lagi."
+  },
+  "error_too_large": {
+    "message": "Situs ini terlalu besar untuk dikirim ke Make sekaligus (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "File situs tidak dapat dibaca."
+  },
+  "error_invalid_site": {
+    "message": "Make tidak dapat membaca file situs ini sebagai situs HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Lisensi situs ini, atau situs asal remiksnya, tidak mengizinkan remiks."
+  },
+  "error_busy": {
+    "message": "Situs ini sedang dikirim."
+  },
+  "error_not_remixable": {
+    "message": "Situs ini tidak dapat diremiks."
+  },
+  "error_import_failed": {
+    "message": "Make tidak dapat membuka situs."
+  },
+  "reason_not_hax": {
+    "message": "Halaman ini bukan situs HAX."
+  },
+  "reason_unreadable": {
+    "message": "Ini tampak seperti situs HAX, tetapi site.json-nya tidak dapat dibaca dari sini."
+  },
+  "reason_no_license": {
+    "message": "Situs tidak menyebutkan lisensinya, jadi tidak ditawarkan."
+  },
+  "reason_unknown_license": {
+    "message": "Lisensi situs ini tidak dikenal HAX, jadi tidak ditawarkan."
+  },
+  "reason_no_derivatives": {
+    "message": "Lisensi situs tidak mengizinkan salinan yang diubah (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Pemilik situs memegang seluruh hak cipta."
+  },
+  "reason_error": {
+    "message": "Terjadi kesalahan saat memeriksa halaman ini."
+  },
+  "popupThisPage": {
+    "message": "Halaman ini"
+  },
+  "popupCheck": {
+    "message": "Periksa halaman ini"
+  },
+  "popupLooking": {
+    "message": "Mencari…"
+  },
+  "popupNotHax": {
+    "message": "Halaman ini bukan situs HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Buka halaman web untuk memeriksanya."
+  },
+  "popupNotChecked": {
+    "message": "Belum diperiksa."
+  },
+  "popupCantCheck": {
+    "message": "Halaman ini tidak dapat diperiksa."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” dapat diremiks. Gunakan Remiks di Make pada halaman tersebut.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Pengaturan"
+  },
+  "popupAuto": {
+    "message": "Temukan situs HAX saat saya menjelajah"
+  },
+  "popupAutoHelp": {
+    "message": "Memerlukan akses ke situs yang Anda kunjungi. Ia hanya membaca site.json halaman bila halaman itu menyatakan dirinya HAX, dan tidak mengirim apa pun ke mana pun."
+  },
+  "popupMake": {
+    "message": "Alamat Make"
+  },
+  "popupSave": {
+    "message": "Simpan"
+  },
+  "popupMakeDefault": {
+    "message": "Menggunakan $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Tersimpan: situs dikirim ke $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Gunakan alamat https (atau http di komputer ini)."
+  },
+  "popupUnhide": {
+    "message": "Tampilkan lagi tawaran di $COUNT$ situs tersembunyi",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Atribusi (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Atribusi-BerbagiSerupa (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Atribusi-NonKomersial (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Atribusi-NonKomersial-BerbagiSerupa (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (domain publik)"
+  },
+  "license_pdm": {
+    "message": "Tanda Domain Publik"
+  }
+}

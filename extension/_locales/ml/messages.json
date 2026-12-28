@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make-ൽ റീമിക്സ് ചെയ്യുക"
+  },
+  "description": {
+    "message": "റീമിക്സ് അനുവദിക്കുന്ന ലൈസൻസുള്ള HAX സൈറ്റുകൾ കണ്ടെത്തി Make-ലേക്ക് (browser.hax.cloud) ഒരു പകർപ്പ് അയയ്ക്കുന്നു."
+  },
+  "actionTitle": {
+    "message": "Make-ൽ റീമിക്സ് ചെയ്യുക"
+  },
+  "actionTitleRemixable": {
+    "message": "Make-ൽ റീമിക്സ് ചെയ്യുക: ഈ HAX സൈറ്റ് റീമിക്സ് ചെയ്യാം"
+  },
+  "offerTitle": {
+    "message": "നിങ്ങൾക്ക് ഈ HAX സൈറ്റ് റീമിക്സ് ചെയ്യാം"
+  },
+  "notRemixableTitle": {
+    "message": "ഈ HAX സൈറ്റ് റീമിക്സ് ചെയ്യാനാവില്ല"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” എന്നതിന്റെ ലൈസൻസ്: $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "നിങ്ങളുടെ റീമിക്സ് പങ്കിടുകയാണെങ്കിൽ, അതേ ലൈസൻസിൽ പങ്കിടുക."
+  },
+  "term_non_commercial": {
+    "message": "റീമിക്സുകൾ വാണിജ്യപരമായി ഉപയോഗിക്കാനാവില്ല."
+  },
+  "remixButton": {
+    "message": "Make-ൽ റീമിക്സ് ചെയ്യുക"
+  },
+  "hideOnSite": {
+    "message": "ഈ സൈറ്റിൽ മറയ്ക്കുക"
+  },
+  "statusPacking": {
+    "message": "സൈറ്റ് തയ്യാറാക്കുന്നു…"
+  },
+  "statusProgress": {
+    "message": "സൈറ്റ് തയ്യാറാക്കുന്നു: $TOTAL$ ഫയലുകളിൽ $DONE$",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "അയച്ചു. നിങ്ങളുടെ പകർപ്പ് പുതിയ ടാബിൽ Make-ൽ തുറന്നിരിക്കുന്നു."
+  },
+  "error_declined": {
+    "message": "അയച്ചില്ല: Make-ൽ നിങ്ങൾ വേണ്ടെന്ന് പറഞ്ഞു."
+  },
+  "error_popup_blocked": {
+    "message": "Make-ന് പുതിയ ടാബിൽ തുറക്കാനായില്ല. ഈ സൈറ്റിന് പോപ്പ്-അപ്പുകൾ അനുവദിച്ച് വീണ്ടും ശ്രമിക്കുക."
+  },
+  "error_closed": {
+    "message": "സൈറ്റ് അയയ്ക്കുന്നതിന് മുമ്പ് Make അടച്ചു."
+  },
+  "error_timeout": {
+    "message": "Make സമയത്തിനുള്ളിൽ മറുപടി നൽകിയില്ല. വീണ്ടും ശ്രമിക്കുക."
+  },
+  "error_too_large": {
+    "message": "ഒറ്റയടിക്ക് Make-ലേക്ക് അയയ്ക്കാനാവാത്തത്ര വലുതാണ് ഈ സൈറ്റ് (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "സൈറ്റിന്റെ ഫയലുകൾ വായിക്കാനായില്ല."
+  },
+  "error_invalid_site": {
+    "message": "Make-ന് ഈ സൈറ്റിന്റെ ഫയലുകൾ ഒരു HAX സൈറ്റായി വായിക്കാനായില്ല."
+  },
+  "error_license_forbids_remix": {
+    "message": "ഈ സൈറ്റിന്റെ ലൈസൻസോ, ഇത് റീമിക്സ് ചെയ്ത ഒന്നിന്റെ ലൈസൻസോ, റീമിക്സ് അനുവദിക്കുന്നില്ല."
+  },
+  "error_busy": {
+    "message": "ഈ സൈറ്റ് ഇതിനകം അയയ്ക്കുന്നു."
+  },
+  "error_not_remixable": {
+    "message": "ഈ സൈറ്റ് റീമിക്സ് ചെയ്യാനാവില്ല."
+  },
+  "error_import_failed": {
+    "message": "Make-ന് സൈറ്റ് തുറക്കാനായില്ല."
+  },
+  "reason_not_hax": {
+    "message": "ഈ പേജ് ഒരു HAX സൈറ്റല്ല."
+  },
+  "reason_unreadable": {
+    "message": "ഇത് ഒരു HAX സൈറ്റ് പോലെ തോന്നുന്നു, പക്ഷേ ഇതിന്റെ site.json ഇവിടെനിന്ന് വായിക്കാനാവില്ല."
+  },
+  "reason_no_license": {
+    "message": "സൈറ്റിന് ഏത് ലൈസൻസാണെന്ന് അത് പറയുന്നില്ല, അതിനാൽ അത് വാഗ്ദാനം ചെയ്യുന്നില്ല."
+  },
+  "reason_unknown_license": {
+    "message": "സൈറ്റിന്റെ ലൈസൻസ് HAX-ന് അറിയാവുന്ന ഒന്നല്ല, അതിനാൽ അത് വാഗ്ദാനം ചെയ്യുന്നില്ല."
+  },
+  "reason_no_derivatives": {
+    "message": "സൈറ്റിന്റെ ലൈസൻസ് മാറ്റം വരുത്തിയ പകർപ്പുകൾ അനുവദിക്കുന്നില്ല (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "സൈറ്റിന്റെ ഉടമ എല്ലാ അവകാശങ്ങളും സംവരണം ചെയ്തിരിക്കുന്നു."
+  },
+  "reason_error": {
+    "message": "ഈ പേജ് പരിശോധിക്കുമ്പോൾ എന്തോ കുഴപ്പം സംഭവിച്ചു."
+  },
+  "popupThisPage": {
+    "message": "ഈ പേജ്"
+  },
+  "popupCheck": {
+    "message": "ഈ പേജ് പരിശോധിക്കുക"
+  },
+  "popupLooking": {
+    "message": "നോക്കുന്നു…"
+  },
+  "popupNotHax": {
+    "message": "ഈ പേജ് ഒരു HAX സൈറ്റല്ല."
+  },
+  "popupNotWebPage": {
+    "message": "പരിശോധിക്കാൻ ഒരു വെബ് പേജ് തുറക്കുക."
+  },
+  "popupNotChecked": {
+    "message": "ഇതുവരെ പരിശോധിച്ചിട്ടില്ല."
+  },
+  "popupCantCheck": {
+    "message": "ഈ പേജ് പരിശോധിക്കാനാവില്ല."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” റീമിക്സ് ചെയ്യാം. പേജിലെ \"Make-ൽ റീമിക്സ് ചെയ്യുക\" ഉപയോഗിക്കുക.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "ക്രമീകരണങ്ങൾ"
+  },
+  "popupAuto": {
+    "message": "ഞാൻ ബ്രൗസ് ചെയ്യുമ്പോൾ HAX സൈറ്റുകൾ കണ്ടെത്തുക"
+  },
+  "popupAutoHelp": {
+    "message": "നിങ്ങൾ സന്ദർശിക്കുന്ന സൈറ്റുകളിലേക്കുള്ള ആക്സസ് ആവശ്യമാണ്. പേജ് HAX ആണെന്ന് പറയുമ്പോൾ മാത്രം അതിന്റെ site.json വായിക്കുന്നു, എവിടേക്കും ഒന്നും അയയ്ക്കുന്നില്ല."
+  },
+  "popupMake": {
+    "message": "Make വിലാസം"
+  },
+  "popupSave": {
+    "message": "സംരക്ഷിക്കുക"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ ഉപയോഗിക്കുന്നു.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "സംരക്ഷിച്ചു: സൈറ്റുകൾ $ADDRESS$ എന്നതിലേക്ക് പോകും.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "ഒരു https വിലാസം ഉപയോഗിക്കുക (അല്ലെങ്കിൽ ഈ കമ്പ്യൂട്ടറിൽ http)."
+  },
+  "popupUnhide": {
+    "message": "മറച്ച $COUNT$ സൈറ്റുകളിൽ വാഗ്ദാനം വീണ്ടും കാണിക്കുക",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "ക്രിയേറ്റീവ് കോമൺസ് ആട്രിബ്യൂഷൻ (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "ക്രിയേറ്റീവ് കോമൺസ് ആട്രിബ്യൂഷൻ-ഷെയർഎലൈക്ക് (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "ക്രിയേറ്റീവ് കോമൺസ് ആട്രിബ്യൂഷൻ-നോൺകൊമേഴ്സ്യൽ (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "ക്രിയേറ്റീവ് കോമൺസ് ആട്രിബ്യൂഷൻ-നോൺകൊമേഴ്സ്യൽ-ഷെയർഎലൈക്ക് (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (പൊതുസഞ്ചയം)"
+  },
+  "license_pdm": {
+    "message": "പൊതുസഞ്ചയ മുദ്ര"
+  }
+}

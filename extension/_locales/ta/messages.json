@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Make இல் ரீமிக்ஸ் செய்"
+  },
+  "description": {
+    "message": "ரீமிக்ஸ் செய்ய உரிமம் அனுமதிக்கும் HAX தளங்களைக் கண்டறிந்து, ஒரு நகலை Make (browser.hax.cloud) க்கு அனுப்பும்; அங்கே அதை மாற்றலாம்."
+  },
+  "actionTitle": {
+    "message": "Make இல் ரீமிக்ஸ் செய்"
+  },
+  "actionTitleRemixable": {
+    "message": "Make இல் ரீமிக்ஸ் செய்: இந்த HAX தளத்தை ரீமிக்ஸ் செய்யலாம்"
+  },
+  "offerTitle": {
+    "message": "இந்த HAX தளத்தை ரீமிக்ஸ் செய்யலாம்"
+  },
+  "notRemixableTitle": {
+    "message": "இந்த HAX தளத்தை ரீமிக்ஸ் செய்ய முடியாது"
+  },
+  "offerMeta": {
+    "message": "“$TITLE$” $LICENSE$ உரிமத்தின் கீழ் உள்ளது.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "உங்கள் ரீமிக்ஸைப் பகிர்ந்தால், அதே உரிமத்தின் கீழ் பகிரவும்."
+  },
+  "term_non_commercial": {
+    "message": "ரீமிக்ஸ்களை வணிக ரீதியாகப் பயன்படுத்த முடியாது."
+  },
+  "remixButton": {
+    "message": "Make இல் ரீமிக்ஸ் செய்"
+  },
+  "hideOnSite": {
+    "message": "இந்தத் தளத்தில் மறை"
+  },
+  "statusPacking": {
+    "message": "தளம் தயாராகிறது…"
+  },
+  "statusProgress": {
+    "message": "தளம் தயாராகிறது: $TOTAL$ கோப்புகளில் $DONE$",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "அனுப்பப்பட்டது. உங்கள் நகல் புதிய தாவலில் Make இல் திறந்துள்ளது."
+  },
+  "error_declined": {
+    "message": "அனுப்பப்படவில்லை: Make இல் நீங்கள் வேண்டாம் என்றீர்கள்."
+  },
+  "error_popup_blocked": {
+    "message": "Make புதிய தாவலில் திறக்க முடியவில்லை. இந்தத் தளத்துக்கு pop-up களை அனுமதித்து மீண்டும் முயலவும்."
+  },
+  "error_closed": {
+    "message": "தளம் அனுப்பப்படும் முன் Make மூடப்பட்டது."
+  },
+  "error_timeout": {
+    "message": "Make நேரத்துக்குள் பதிலளிக்கவில்லை. மீண்டும் முயலவும்."
+  },
+  "error_too_large": {
+    "message": "இந்தத் தளம் ஒரே முறையில் Make க்கு அனுப்ப முடியாத அளவு பெரியது (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "தளத்தின் கோப்புகளைப் படிக்க முடியவில்லை."
+  },
+  "error_invalid_site": {
+    "message": "இந்தத் தளத்தின் கோப்புகளை HAX தளமாக Make படிக்க முடியவில்லை."
+  },
+  "error_license_forbids_remix": {
+    "message": "இந்தத் தளத்தின் உரிமம், அல்லது இது ரீமிக்ஸ் செய்யப்பட்ட தளத்தின் உரிமம், ரீமிக்ஸ் செய்ய அனுமதிக்கவில்லை."
+  },
+  "error_busy": {
+    "message": "இந்தத் தளம் ஏற்கனவே அனுப்பப்படுகிறது."
+  },
+  "error_not_remixable": {
+    "message": "இந்தத் தளத்தை ரீமிக்ஸ் செய்ய முடியாது."
+  },
+  "error_import_failed": {
+    "message": "Make தளத்தைத் திறக்க முடியவில்லை."
+  },
+  "reason_not_hax": {
+    "message": "இந்தப் பக்கம் HAX தளம் அல்ல."
+  },
+  "reason_unreadable": {
+    "message": "இது HAX தளம் போலத் தெரிகிறது, ஆனால் அதன் site.json ஐ இங்கிருந்து படிக்க முடியவில்லை."
+  },
+  "reason_no_license": {
+    "message": "தளம் தன் உரிமம் எது என்று கூறவில்லை, எனவே அது வழங்கப்படவில்லை."
+  },
+  "reason_unknown_license": {
+    "message": "தளத்தின் உரிமம் HAX அறிந்த ஒன்றல்ல, எனவே அது வழங்கப்படவில்லை."
+  },
+  "reason_no_derivatives": {
+    "message": "தளத்தின் உரிமம் மாற்றிய நகல்களை அனுமதிக்கவில்லை (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "தளத்தின் உரிமையாளர் அனைத்து உரிமைகளையும் தன்வசம் வைத்துள்ளார்."
+  },
+  "reason_error": {
+    "message": "இந்தப் பக்கத்தைச் சரிபார்க்கும்போது ஏதோ தவறு நடந்தது."
+  },
+  "popupThisPage": {
+    "message": "இந்தப் பக்கம்"
+  },
+  "popupCheck": {
+    "message": "இந்தப் பக்கத்தைச் சரிபார்"
+  },
+  "popupLooking": {
+    "message": "பார்க்கிறது…"
+  },
+  "popupNotHax": {
+    "message": "இந்தப் பக்கம் HAX தளம் அல்ல."
+  },
+  "popupNotWebPage": {
+    "message": "சரிபார்க்க ஒரு வலைப்பக்கத்தைத் திறக்கவும்."
+  },
+  "popupNotChecked": {
+    "message": "இன்னும் சரிபார்க்கப்படவில்லை."
+  },
+  "popupCantCheck": {
+    "message": "இந்தப் பக்கத்தைச் சரிபார்க்க முடியாது."
+  },
+  "popupRemixable": {
+    "message": "“$TITLE$” ஐ ரீமிக்ஸ் செய்யலாம். பக்கத்தில் “Make இல் ரீமிக்ஸ் செய்” என்பதைப் பயன்படுத்தவும்.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "அமைப்புகள்"
+  },
+  "popupAuto": {
+    "message": "நான் உலாவும்போது HAX தளங்களைக் கண்டறி"
+  },
+  "popupAutoHelp": {
+    "message": "நீங்கள் பார்வையிடும் தளங்களுக்கான அணுகல் தேவை. ஒரு பக்கம் தன்னை HAX என்று கூறும்போது மட்டுமே அதன் site.json ஐப் படிக்கும்; எங்கும் எதையும் அனுப்பாது."
+  },
+  "popupMake": {
+    "message": "Make முகவரி"
+  },
+  "popupSave": {
+    "message": "சேமி"
+  },
+  "popupMakeDefault": {
+    "message": "$ADDRESS$ பயன்படுத்தப்படுகிறது.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "சேமிக்கப்பட்டது: தளங்கள் $ADDRESS$ க்குச் செல்லும்.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "https முகவரியை (அல்லது இந்தக் கணினியில் http) பயன்படுத்தவும்."
+  },
+  "popupUnhide": {
+    "message": "மறைக்கப்பட்ட $COUNT$ தளங்களில் சலுகையை மீண்டும் காட்டு",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons பண்புக்கூறல் (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons பண்புக்கூறல்-அதேபோல் பகிர்தல் (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons பண்புக்கூறல்-வணிகமற்ற (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons பண்புக்கூறல்-வணிகமற்ற-அதேபோல் பகிர்தல் (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (பொதுக்களம்)"
+  },
+  "license_pdm": {
+    "message": "பொதுக்களக் குறி (Public Domain Mark)"
+  }
+}

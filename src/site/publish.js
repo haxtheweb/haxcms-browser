@@ -39,6 +39,8 @@
 (function () {
   "use strict";
 
+  const { t, nodes } = globalThis.HaxcmsI18n;
+
   const HOST_KEY = "haxcms-browser:publish-hosts";
   const CUSTOM = "waypoint";
 
@@ -183,7 +185,7 @@
 
     function setBusy(value, label) {
       busy = value;
-      doing = value ? label || "Launching…" : "";
+      doing = value ? label || t("Launching…") : "";
       for (const control of [
         submit,
         previewButton,
@@ -228,10 +230,10 @@
         visitLink.href = live.href;
       }
       submit.classList.toggle("primary", !isLive);
-      if (busy && doing === "Launching…") {
+      if (busy && doing === t("Launching…")) {
         submit.textContent = doing;
       } else {
-        submit.textContent = isLive ? "Launch again" : "Launch";
+        submit.textContent = isLive ? t("Launch again") : t("Launch");
       }
       if (isLive && focusVisit) {
         focusVisit = false;
@@ -253,13 +255,13 @@
         ready
       );
       previewButton.textContent =
-        busy && doing === "Previewing…" ? doing : "Preview";
+        busy && doing === t("Previewing…") ? doing : t("Preview");
       previewButton.disabled = busy || !ready;
       // keeping a copy (and pulling one back) where the place offers it
       const keeps = !!(host && host.kind === "native" && host.store && ready);
       storeButton.hidden = !keeps;
       storeButton.textContent =
-        busy && doing === "Saving…" ? doing : "Save a copy";
+        busy && doing === t("Saving…") ? doing : t("Save a copy");
       storeButton.disabled = busy || !ready;
       copiesPart.hidden = !keeps;
       if (!keeps) {
@@ -270,16 +272,21 @@
       if (
         host &&
         busy &&
-        ["Launching…", "Previewing…", "Saving…", "Opening…"].indexOf(doing) ===
-          -1
+        [
+          t("Launching…"),
+          t("Previewing…"),
+          t("Saving…"),
+          t("Opening…"),
+        ].indexOf(doing) === -1
       ) {
         connectButton.textContent = doing;
       } else if (host) {
         connectButton.textContent =
-          "Connect " +
-          (host.id === CUSTOM && !host.source ? "a host" : host.info.name);
+          host.id === CUSTOM && !host.source
+            ? t("Connect a host")
+            : t("Connect {place}", { place: host.info.name });
         disconnectButton.textContent =
-          host.kind === "adapter" ? "Use another account" : "Disconnect";
+          host.kind === "adapter" ? t("Use another account") : t("Disconnect");
       }
     }
 
@@ -291,7 +298,7 @@
           info: host.info,
           certified: host.certified,
           connected: isConnected(host),
-          note: host.id === CUSTOM && !host.source ? "Needs an address" : "",
+          note: host.id === CUSTOM && !host.source ? t("Needs an address") : "",
         })),
         chosen,
         (id) => {
@@ -313,13 +320,13 @@
     function showHostAccount(host) {
       const session = auth.session(host.provider);
       const profile = session && session.profile;
-      hostAccountText.textContent = session
-        ? "Launching as " +
-          ((profile && (profile.login || profile.name)) || "your account") +
-          " on " +
-          auth.label(host.provider) +
-          "."
-        : "Connect to sign in to " + auth.label(host.provider) + ".";
+      const who = profile && (profile.login || profile.name);
+      const place = auth.label(host.provider);
+      hostAccountText.textContent = !session
+        ? t("Connect to sign in to {place}.", { place })
+        : who
+          ? t("Launching as {who} on {place}.", { who, place })
+          : t("Launching as your account on {place}.", { place });
     }
 
     // What happens at the picked place to the plugins the site has on that
@@ -338,12 +345,18 @@
       const unknown = host.id === CUSTOM && !host.source;
       const runs = !!(host.info.can && host.info.can.liveRuntime);
       pluginsAbout.textContent = unknown
-        ? "These need a server. Once you connect, this says what they do there."
+        ? t(
+            "These need a server. Once you connect, this says what they do there.",
+          )
         : runs
-          ? host.info.name +
-            " can run plugins. After launching, check there that these are turned on. Their settings don't go with the site."
-          : host.info.name +
-            " shows a finished copy of the site, with no server behind it. There:";
+          ? t(
+              "{place} can run plugins. After launching, check there that these are turned on. Their settings don't go with the site.",
+              { place: host.info.name },
+            )
+          : t(
+              "{place} shows a finished copy of the site, with no server behind it. There:",
+              { place: host.info.name },
+            );
       for (const plugin of list) {
         const item = document.createElement("li");
         const title = document.createElement("strong");
@@ -356,8 +369,14 @@
           }
           if (plugin.pages) {
             said.push(
-              "A note that it needs the live site shows in its place on " +
-                (plugin.pages === 1 ? "1 page." : plugin.pages + " pages."),
+              plugin.pages === 1
+                ? t(
+                    "A note that it needs the live site shows in its place on 1 page.",
+                  )
+                : t(
+                    "A note that it needs the live site shows in its place on {pages} pages.",
+                    { pages: plugin.pages },
+                  ),
             );
           }
           item.append(": " + said.join(" "));
@@ -399,10 +418,10 @@
       if (host.maxBytes) {
         const note = document.createElement("p");
         note.className = "publish-help";
-        note.textContent =
-          "Takes sites up to " +
-          formatBytes(host.maxBytes) +
-          " once packed. For bigger sites, use Download site and publish with the HAX CLI, which has no size limit.";
+        note.textContent = t(
+          "Takes sites up to {size} once packed. For bigger sites, use Download site and publish with the HAX CLI, which has no size limit.",
+          { size: formatBytes(host.maxBytes) },
+        );
         aboutPanel.append(note);
       }
       showPlugins(host);
@@ -431,8 +450,12 @@
         }
         waypointNameHelp.textContent =
           host.id === "surge"
-            ? "A name becomes name.surge.sh; or enter a domain you pointed at Surge. Launching to the same name again replaces what is there."
-            : "The name becomes the site's web address on that host. Launching to a name you already have replaces what is there.";
+            ? t(
+                "A name becomes name.surge.sh; or enter a domain you pointed at Surge. Launching to the same name again replaces what is there.",
+              )
+            : t(
+                "The name becomes the site's web address on that host. Launching to a name you already have replaces what is there.",
+              );
         if (host.id === CUSTOM && !waypointAddress.value) {
           waypointAddress.value =
             waypointApi.cleanAddress(waypointApi.remembered().address) || "";
@@ -487,9 +510,10 @@
         info: waypointApi.summary(
           {
             identity: {
-              name: "A host you connect by address",
-              description:
+              name: t("A host you connect by address"),
+              description: t(
                 "Launch to a host you connect to by its web address, such as one your organization runs. You keep editing here.",
+              ),
             },
             capabilities: {
               authenticate: { available: true },
@@ -609,7 +633,7 @@
           fields.hidden = true;
           submit.hidden = true;
           setStatus(
-            "There are no sites yet. Make one from the dashboard first.",
+            t("There are no sites yet. Make one from the dashboard first."),
             "",
           );
         } else {
@@ -643,11 +667,17 @@
       }
       if (host.kind === "adapter") {
         const signingIn = auth.signIn(host.provider);
-        setBusy(true, "Connecting…");
+        setBusy(true, t("Connecting…"));
         try {
-          setStatus("Signing in to " + auth.label(host.provider) + "…", "busy");
+          setStatus(
+            t("Signing in to {place}…", { place: auth.label(host.provider) }),
+            "busy",
+          );
           await signingIn;
-          setStatus("Connected to " + host.info.name + ".", "ready");
+          setStatus(
+            t("Connected to {place}.", { place: host.info.name }),
+            "ready",
+          );
         } catch (error) {
           setStatus(String((error && error.message) || error), "error");
         } finally {
@@ -661,7 +691,7 @@
         const address = waypointApi.cleanAddress(waypointAddress.value);
         if (!address) {
           setStatus(
-            "Enter the host's web address, like https://sites.example.edu.",
+            t("Enter the host's web address, like https://sites.example.edu."),
             "error",
           );
           waypointAddress.focus();
@@ -671,7 +701,9 @@
       }
       if (!waypointApi.supported()) {
         setStatus(
-          "This browser cannot connect from here. Use Download site, then send the file on the host's own pages.",
+          t(
+            "This browser cannot connect from here. Use Download site, then send the file on the host's own pages.",
+          ),
           "error",
         );
         return;
@@ -679,12 +711,14 @@
       const opened = waypointApi.openWindow();
       if (!opened) {
         setStatus(
-          "The browser blocked the window that host needs. Allow pop-ups for this page and try again.",
+          t(
+            "The browser blocked the window that host needs. Allow pop-ups for this page and try again.",
+          ),
           "error",
         );
         return;
       }
-      setBusy(true, "Connecting…");
+      setBusy(true, t("Connecting…"));
       try {
         const found = await waypointApi.connect({
           source,
@@ -704,7 +738,7 @@
           host.preview = found.preview;
           host.store = found.store;
         }
-        setStatus("Connected to " + found.name + ".", "ready");
+        setStatus(t("Connected to {place}.", { place: found.name }), "ready");
       } catch (error) {
         setStatus(String((error && error.message) || error), "error");
       } finally {
@@ -744,12 +778,13 @@
       focusVisit = !!url;
       if (url) {
         status.append(
-          "Launched. Your site is live at ",
-          anchor(url.href, url.origin + url.pathname),
-          ". ",
+          ...nodes("Launched. Your site is live at {address}.", {
+            address: anchor(url.href, url.origin + url.pathname),
+          }),
+          " ",
         );
       } else {
-        status.append("Launched. ");
+        status.append(t("Launched."), " ");
       }
       if (note) {
         status.append(note);
@@ -762,7 +797,7 @@
       const name = nameInput.value.trim();
       if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(name)) {
         setStatus(
-          "Enter a name with letters, numbers, dots, dashes or underscores.",
+          t("Enter a name with letters, numbers, dots, dashes or underscores."),
           "error",
         );
         nameInput.focus();
@@ -770,7 +805,7 @@
       }
       setBusy(true);
       try {
-        setStatus("Gathering the files of " + site + "…", "busy");
+        setStatus(t("Gathering the files of {site}…", { site }), "busy");
         const gathered = await send("siteFiles", { name: site });
         const result = await hostsApi.publish(host.id, {
           auth,
@@ -791,7 +826,7 @@
         ) {
           status.append(
             " ",
-            anchor(installUrl.href, "Install the HAX app on GitHub"),
+            anchor(installUrl.href, t("Install the HAX app on GitHub")),
           );
         }
       } finally {
@@ -805,7 +840,9 @@
       const name = waypointApi.cleanName(waypointName.value);
       if (!name) {
         setStatus(
-          "Enter a site name: 3 to 40 characters, a lowercase letter, then lowercase letters, numbers or hyphens; or a whole domain.",
+          t(
+            "Enter a site name: 3 to 40 characters, a lowercase letter, then lowercase letters, numbers or hyphens; or a whole domain.",
+          ),
           "error",
         );
         waypointName.focus();
@@ -843,8 +880,8 @@
       if (tab) {
         try {
           tab.opener = null;
-          tab.document.title = "Preview";
-          tab.document.body.textContent = "Getting the preview ready…";
+          tab.document.title = t("Preview");
+          tab.document.body.textContent = t("Getting the preview ready…");
         } catch (e) {
           // a blank tab is enough
         }
@@ -858,8 +895,8 @@
           }
         }
       };
-      setBusy(true, "Previewing…");
-      setStatus("Getting ready to preview…", "busy");
+      setBusy(true, t("Previewing…"));
+      setStatus(t("Getting ready to preview…"), "busy");
       try {
         const result = await waypointApi.preview({
           send,
@@ -871,8 +908,10 @@
         if (!result.link) {
           closeTab();
           throw new Error(
-            result.name +
-              " made a preview, but at an address this page does not open.",
+            t(
+              "{place} made a preview, but at an address this page does not open.",
+              { place: result.name },
+            ),
           );
         }
         // the person may have closed the waiting tab: then the link below
@@ -884,11 +923,12 @@
         status.textContent = "";
         status.dataset.state = "ready";
         status.append(
-          "Preview ready at ",
-          anchor(url.href, url.origin + url.pathname),
-          ". ",
+          ...nodes("Preview ready at {address}.", {
+            address: anchor(url.href, url.origin + url.pathname),
+          }),
+          " ",
           result.expires ? result.expires + " " : "",
-          "The host keeps a preview separate from the live site.",
+          t("The host keeps a preview separate from the live site."),
         );
       } catch (error) {
         closeTab();
@@ -917,8 +957,8 @@
       if (!name) {
         return;
       }
-      setBusy(true, "Saving…");
-      setStatus("Getting ready to save a copy…", "busy");
+      setBusy(true, t("Saving…"));
+      setStatus(t("Getting ready to save a copy…"), "busy");
       let saved = false;
       try {
         const result = await waypointApi.store({
@@ -930,9 +970,10 @@
         });
         rememberHost(site.name, host.id, name);
         setStatus(
-          "Saved a copy at " +
-            result.name +
-            ". Nothing went live; launch when you're ready.",
+          t(
+            "Saved a copy at {place}. Nothing went live; launch when you're ready.",
+            { place: result.name },
+          ),
           "ready",
         );
         saved = true;
@@ -970,7 +1011,7 @@
       copiesList.textContent = "";
       if (!quiet) {
         setStatus(
-          "Asking " + host.info.name + " which copies it keeps…",
+          t("Asking {place} which copies it keeps…", { place: host.info.name }),
           "busy",
         );
       }
@@ -978,7 +1019,7 @@
         const found = await waypointApi.copies({ source: host.source, name });
         if (!found.length) {
           const none = document.createElement("li");
-          none.textContent = "No copies of " + name + " kept there yet.";
+          none.textContent = t("No copies of {name} kept there yet.", { name });
           copiesList.append(none);
         }
         for (const copy of found) {
@@ -988,12 +1029,15 @@
           about.textContent =
             when +
             (copy.bytes ? ", " + formatBytes(copy.bytes) : "") +
-            (copy.live ? " (live now)" : "") +
+            (copy.live ? " " + t("(live now)") : "") +
             (copy.note ? ": " + copy.note : "");
           const open = document.createElement("button");
           open.type = "button";
-          open.textContent = "Open in Make";
-          open.setAttribute("aria-label", "Open the copy from " + when);
+          open.textContent = t("Open in Make");
+          open.setAttribute(
+            "aria-label",
+            t("Open the copy from {when}", { when }),
+          );
           open.addEventListener("click", () => openCopy(name, copy, when));
           item.append(about, " ", open);
           copiesList.append(item);
@@ -1016,11 +1060,11 @@
         return;
       }
       if (!isRunning() || typeof importSite !== "function" || !archiveApi) {
-        setStatus("HAX is still starting. Try again in a moment.", "error");
+        setStatus(t("HAX is still starting. Try again in a moment."), "error");
         return;
       }
-      setBusy(true, "Opening…");
-      setStatus("Getting the copy from " + when + "…", "busy");
+      setBusy(true, t("Opening…"));
+      setStatus(t("Getting the copy from {when}…", { when }), "busy");
       try {
         const body = await waypointApi.fetchCopy({
           source: host.source,
@@ -1028,12 +1072,12 @@
           id: copy.id,
           maxBytes: archiveApi.LIMITS.bytes,
         });
-        setStatus("Checking the copy…", "busy");
+        setStatus(t("Checking the copy…"), "busy");
         const unpacked = await archiveApi.tarGzToZip(body);
-        setStatus("Opening the copy as a new site…", "busy");
+        setStatus(t("Opening the copy as a new site…"), "busy");
         const made = await importSite(unpacked.zip, name);
         setStatus(
-          "Opened the copy from " + when + " as " + made + ".",
+          t("Opened the copy from {when} as {site}.", { when, site: made }),
           "ready",
         );
         dialog.close();
@@ -1058,7 +1102,7 @@
         return;
       }
       setBusy(true);
-      setStatus("Getting ready to launch…", "busy");
+      setStatus(t("Getting ready to launch…"), "busy");
       try {
         const result = await waypointApi.launch({
           send,
@@ -1070,7 +1114,9 @@
         rememberHost(site.name, host.id, name);
         if (!webUrl(result.link)) {
           throw new Error(
-            "Launched, but " + result.name + " did not say where.",
+            t("Launched, but {place} did not say where.", {
+              place: result.name,
+            }),
           );
         }
         launched(result.link, "");

@@ -87,9 +87,9 @@
       </symbol>
     </svg>
     <!-- first tab stop: past the network bar to the editor (WCAG 2.4.1) -->
-    <a class="skip-link" href="#app">Skip to the editor</a>
+    <a class="skip-link" href="#app" data-i18n>Skip to the editor</a>
     <header class="bar" role="banner">
-      <h1 class="visually-hidden">HAXcms in your browser</h1>
+      <h1 class="visually-hidden" data-i18n>HAXcms in your browser</h1>
       <!-- the HAX network's mini bar (hax-network-bar compact): the network's
         properties with this one shown as current, Install HAX, and this
         app's own status and functions in its pre slot. The editor in the
@@ -98,7 +98,7 @@
         <div slot="pre" class="bar-app">
           <p class="bar-status">
             <span class="dot" id="dot" aria-hidden="true"></span>
-            <span id="status" role="status"
+            <span id="status" role="status" data-i18n
               >Starting HAXcms in your browser…</span
             >
           </p>
@@ -112,18 +112,25 @@
             <svg class="where-icon" aria-hidden="true" focusable="false">
               <use id="storage-icon" href="#i-where-browser"></use>
             </svg>
-            <span class="visually-hidden">Details. Saving to: </span
-            ><span class="where-label" id="storage-label">This browser</span>
+            <span class="visually-hidden" data-i18n>Details. Saving to: </span
+            ><span class="where-label" id="storage-label" data-i18n
+              >This browser</span
+            >
             <svg class="caret" aria-hidden="true" focusable="false">
               <use href="#i-caret"></use>
             </svg>
           </button>
-          <nav class="bar-links" aria-label="This app">
+          <nav
+            class="bar-links"
+            aria-label="This app"
+            data-i18n-attr="aria-label"
+          >
             <button
               type="button"
               id="signin-button"
               aria-haspopup="dialog"
               hidden
+              data-i18n
             >
               Sign in
             </button>
@@ -132,6 +139,7 @@
               id="share-button"
               aria-haspopup="dialog"
               hidden
+              data-i18n
             >
               Shared with HAX
             </button>
@@ -141,6 +149,7 @@
               class="primary"
               aria-haspopup="dialog"
               hidden
+              data-i18n
             >
               Publish
             </button>
@@ -157,7 +166,7 @@
     >
       <div class="details-inner">
         <div class="details-session">
-          <h2 id="details-where-title">Where your sites are saved</h2>
+          <h2 id="details-where-title" data-i18n>Where your sites are saved</h2>
           <div
             class="details-where"
             role="group"
@@ -166,7 +175,7 @@
             <p id="storage-text"></p>
             <div class="details-actions">
               <button type="button" id="reopen-button" hidden></button>
-              <button type="button" id="folder-button" hidden>
+              <button type="button" id="folder-button" hidden data-i18n>
                 Save to a folder
               </button>
               <button
@@ -174,31 +183,33 @@
                 id="cloud-button"
                 aria-haspopup="dialog"
                 hidden
+                data-i18n
               >
                 Save to the cloud
               </button>
-              <button type="button" id="browser-button" hidden>
+              <button type="button" id="browser-button" hidden data-i18n>
                 Stop using the folder
               </button>
             </div>
           </div>
-          <h2 id="details-title">About this session</h2>
+          <h2 id="details-title" data-i18n>About this session</h2>
           <dl id="details-list"></dl>
-          <p class="details-report">
+          <p class="details-report" data-i18n>
             Found a problem?
             <a
               href="https://github.com/haxtheweb/issues/issues"
               target="_blank"
               rel="noopener"
+              data-i18n
               >Report it in the HAX issue queue</a
             >
             and include the Build line.
           </p>
-          <h2 class="details-app-title" id="app-title">
+          <h2 class="details-app-title" id="app-title" data-i18n>
             Install and work offline
           </h2>
           <div class="details-app" role="group" aria-labelledby="app-title">
-            <p id="offline-state" role="status">
+            <p id="offline-state" role="status" data-i18n>
               HAX is loading from the web each time. Install it, or make it
               available offline, to open it without a connection.
             </p>
@@ -208,27 +219,28 @@
               value="0"
               aria-label="Saving HAX for offline use"
               hidden
+              data-i18n-attr="aria-label"
             ></progress>
             <p id="storage-state"></p>
-            <p id="install-help" hidden>
+            <p id="install-help" hidden data-i18n>
               To install on iPhone or iPad: tap Share, then Add to Home Screen.
             </p>
             <div class="details-actions">
-              <button type="button" id="install-button" hidden>
+              <button type="button" id="install-button" hidden data-i18n>
                 Install this app
               </button>
-              <button type="button" id="offline-save" hidden>
+              <button type="button" id="offline-save" hidden data-i18n>
                 Make available offline
               </button>
-              <button type="button" id="offline-update" hidden>
+              <button type="button" id="offline-update" hidden data-i18n>
                 Update offline copy
               </button>
-              <button type="button" id="offline-remove" hidden>
+              <button type="button" id="offline-remove" hidden data-i18n>
                 Remove offline copy
               </button>
-              <a href="./reset.html">Reset the app</a>
+              <a href="./reset.html" data-i18n>Reset the app</a>
             </div>
-            <p class="details-help">
+            <p class="details-help" data-i18n>
               Reset the app removes the offline copy and the service worker and
               starts again from the web. Your sites are not touched.
             </p>
@@ -238,38 +250,38 @@
     </section>
     <dialog class="publish" id="signin" aria-labelledby="signin-title">
       <form method="dialog" id="signin-form">
-        <h2 id="signin-title">Sign in</h2>
-        <p class="publish-intro">
+        <h2 id="signin-title" data-i18n>Sign in</h2>
+        <p class="publish-intro" data-i18n>
           Sign in with an account you already have. Your name, email and picture
           are filled in as the author of the sites you make next. HAXcms keeps
           the sign-in in this tab only.
         </p>
         <p class="publish-signed-in" id="signin-current" hidden>
           <span id="signin-current-text"></span>
-          <button type="button" id="signin-signout">Sign out</button>
+          <button type="button" id="signin-signout" data-i18n>Sign out</button>
         </p>
         <div class="provider-list" id="signin-providers"></div>
-        <p class="publish-none" id="signin-none" hidden>
+        <p class="publish-none" id="signin-none" hidden data-i18n>
           Sign-in isn't set up on this copy of HAXcms. Whoever runs it can turn
           providers on (see docs/providers.md in haxcms-browser).
         </p>
         <p class="publish-status" id="signin-status" role="status"></p>
         <div class="publish-actions">
-          <button type="button" id="signin-close">Close</button>
+          <button type="button" id="signin-close" data-i18n>Close</button>
         </div>
       </form>
     </dialog>
     <dialog class="publish" id="cloud" aria-labelledby="cloud-title">
       <form id="cloud-form" novalidate>
-        <h2 id="cloud-title">Save to the cloud</h2>
-        <p class="publish-intro">
+        <h2 id="cloud-title" data-i18n>Save to the cloud</h2>
+        <p class="publish-intro" data-i18n>
           Keep your sites in cloud storage you already have, so they aren't tied
           to this browser. HAXcms only uses its own folder there.
         </p>
         <div class="provider-list" id="cloud-providers"></div>
         <details class="cloud-webdav" id="cloud-webdav">
-          <summary>Nextcloud or another WebDAV server</summary>
-          <label for="cloud-webdav-url">WebDAV address</label>
+          <summary data-i18n>Nextcloud or another WebDAV server</summary>
+          <label for="cloud-webdav-url" data-i18n>WebDAV address</label>
           <input
             id="cloud-webdav-url"
             type="url"
@@ -279,51 +291,55 @@
             placeholder="https://cloud.example.org/remote.php/dav/files/you/HAXcms/"
             aria-describedby="cloud-webdav-help"
           />
-          <label for="cloud-webdav-user">User name</label>
+          <label for="cloud-webdav-user" data-i18n>User name</label>
           <input id="cloud-webdav-user" type="text" autocomplete="username" />
-          <label for="cloud-webdav-password">App password</label>
+          <label for="cloud-webdav-password" data-i18n>App password</label>
           <input
             id="cloud-webdav-password"
             type="password"
             autocomplete="current-password"
           />
-          <p class="publish-help" id="cloud-webdav-help">
+          <p class="publish-help" id="cloud-webdav-help" data-i18n>
             Use an app password, not your main one. The server has to allow this
             page to reach it (for Nextcloud, the WebAppPassword app with this
             page's address added). Kept in this tab only.
           </p>
-          <button type="button" id="cloud-webdav-use">Use this server</button>
+          <button type="button" id="cloud-webdav-use" data-i18n>
+            Use this server
+          </button>
         </details>
         <p class="publish-status" id="cloud-status" role="status"></p>
         <div class="publish-actions">
-          <button type="button" id="cloud-close">Close</button>
+          <button type="button" id="cloud-close" data-i18n>Close</button>
         </div>
       </form>
     </dialog>
     <dialog class="publish" id="publish" aria-labelledby="publish-title">
       <form id="publish-form" novalidate>
-        <h2 id="publish-title">Launch a site</h2>
-        <p class="publish-intro">
+        <h2 id="publish-title" data-i18n>Launch a site</h2>
+        <p class="publish-intro" data-i18n>
           Put a site on the web. Pick where it goes, connect, and launch: what
           gets launched is the same as publishing with the HAX CLI.
         </p>
-        <p class="publish-none" id="publish-offline" hidden>
+        <p class="publish-none" id="publish-offline" hidden data-i18n>
           You're offline. Launching needs a connection; your sites are saved
           here and can be launched when you're back online.
         </p>
-        <p class="publish-none" id="publish-none" hidden>
+        <p class="publish-none" id="publish-none" hidden data-i18n>
           There is nowhere to launch to from this copy. Use
-          <strong>Download site</strong> in the dashboard instead, then publish
-          the folder with the HAX CLI (<code>hax site site:surge</code>).
+          <strong data-i18n>Download site</strong> in the dashboard instead,
+          then publish the folder with the HAX CLI (<code
+            >hax site site:surge</code
+          >).
         </p>
         <div class="publish-fields" id="publish-fields">
-          <label for="publish-site">Site</label>
+          <label for="publish-site" data-i18n>Site</label>
           <select id="publish-site" required></select>
 
           <!-- every place a site can go, as cards (waypoint-cards.js); the
             select below holds the same choice for code and tests -->
           <fieldset class="wp-picker" id="publish-places">
-            <legend>Launch to</legend>
+            <legend data-i18n>Launch to</legend>
             <div class="wp-cards" id="publish-cards"></div>
           </fieldset>
           <select
@@ -337,6 +353,7 @@
             class="wp-about"
             id="publish-about"
             aria-label="About this place"
+            data-i18n-attr="aria-label"
           ></section>
 
           <!-- what happens there to the plugins the site has on -->
@@ -346,7 +363,11 @@
             aria-labelledby="publish-plugins-title"
             hidden
           >
-            <h3 class="publish-copies-title" id="publish-plugins-title">
+            <h3
+              class="publish-copies-title"
+              id="publish-plugins-title"
+              data-i18n
+            >
               Plugins on this site
             </h3>
             <p class="publish-help" id="publish-plugins-about"></p>
@@ -354,7 +375,7 @@
           </section>
 
           <div class="publish-account-host" id="publish-account-host" hidden>
-            <label for="publish-name">Name</label>
+            <label for="publish-name" data-i18n>Name</label>
             <input
               id="publish-name"
               type="text"
@@ -362,7 +383,7 @@
               spellcheck="false"
               aria-describedby="publish-name-help"
             />
-            <p class="publish-help" id="publish-name-help">
+            <p class="publish-help" id="publish-name-help" data-i18n>
               Used for the repository, project or site name. Launching with the
               same name again updates it.
             </p>
@@ -378,7 +399,9 @@
               class="publish-waypoint-address"
               id="publish-waypoint-address-part"
             >
-              <label for="publish-waypoint-address">Host address</label>
+              <label for="publish-waypoint-address" data-i18n
+                >Host address</label
+              >
               <input
                 id="publish-waypoint-address"
                 type="text"
@@ -388,14 +411,18 @@
                 placeholder="https://sites.example.edu"
                 aria-describedby="publish-waypoint-address-help"
               />
-              <p class="publish-help" id="publish-waypoint-address-help">
+              <p
+                class="publish-help"
+                id="publish-waypoint-address-help"
+                data-i18n
+              >
                 The web address of the host, such as one your organization runs.
                 Connecting opens a window there so you can sign in and allow
                 this. You never type a password or token here.
               </p>
             </div>
 
-            <label for="publish-waypoint-name">Site name</label>
+            <label for="publish-waypoint-name" data-i18n>Site name</label>
             <input
               id="publish-waypoint-name"
               type="text"
@@ -405,12 +432,12 @@
             />
             <p class="publish-help" id="publish-waypoint-name-help"></p>
             <div class="publish-copies" id="publish-copies" hidden>
-              <h3 class="publish-copies-title">Copies kept there</h3>
-              <p class="publish-help">
+              <h3 class="publish-copies-title" data-i18n>Copies kept there</h3>
+              <p class="publish-help" data-i18n>
                 Save a copy keeps the site there without making it live. Open
                 one to keep working on it here as a new site.
               </p>
-              <button type="button" id="publish-copies-show">
+              <button type="button" id="publish-copies-show" data-i18n>
                 Show copies
               </button>
               <ul class="publish-copies-list" id="publish-copies-list"></ul>
@@ -418,8 +445,10 @@
           </div>
 
           <div class="wp-connect">
-            <button type="button" id="publish-connect">Connect</button>
-            <button type="button" id="publish-disconnect" hidden>
+            <button type="button" id="publish-connect" data-i18n>
+              Connect
+            </button>
+            <button type="button" id="publish-disconnect" hidden data-i18n>
               Disconnect
             </button>
             <a
@@ -428,16 +457,21 @@
               target="_blank"
               rel="noopener"
               hidden
+              data-i18n
               >Run your own host, or connect a custom one</a
             >
           </div>
         </div>
         <p class="publish-status" id="publish-status" role="status"></p>
         <div class="publish-actions">
-          <button type="button" id="publish-cancel">Close</button>
-          <button type="button" id="publish-store" hidden>Save a copy</button>
-          <button type="button" id="publish-preview" hidden>Preview</button>
-          <button type="submit" id="publish-submit" class="primary">
+          <button type="button" id="publish-cancel" data-i18n>Close</button>
+          <button type="button" id="publish-store" hidden data-i18n>
+            Save a copy
+          </button>
+          <button type="button" id="publish-preview" hidden data-i18n>
+            Preview
+          </button>
+          <button type="submit" id="publish-submit" class="primary" data-i18n>
             Launch
           </button>
           <a
@@ -446,6 +480,7 @@
             target="_blank"
             rel="noopener"
             hidden
+            data-i18n
             >Visit site</a
           >
         </div>
@@ -459,16 +494,18 @@
       aria-describedby="site-plugins-about"
     >
       <form method="dialog">
-        <h2 id="site-plugins-title">Plugins this site had on</h2>
-        <p id="site-plugins-about">
+        <h2 id="site-plugins-title" data-i18n>Plugins this site had on</h2>
+        <p id="site-plugins-about" data-i18n>
           The site is ready. It used these where it came from. Their settings
           don't come with it, and you can change any of this later in Site
           Settings, Plugins.
         </p>
         <div class="kit-card" id="site-plugins-list"></div>
         <div class="publish-actions">
-          <button type="button" id="site-plugins-skip">Not now</button>
-          <button type="button" id="site-plugins-on" class="primary">
+          <button type="button" id="site-plugins-skip" data-i18n>
+            Not now
+          </button>
+          <button type="button" id="site-plugins-on" class="primary" data-i18n>
             Turn on and open
           </button>
         </div>
@@ -476,13 +513,13 @@
     </dialog>
     <dialog class="publish share" id="share" aria-labelledby="share-title">
       <form id="share-form" novalidate>
-        <h2 id="share-title">Add what you shared to a site</h2>
+        <h2 id="share-title" data-i18n>Add what you shared to a site</h2>
         <ul class="share-items" id="share-items"></ul>
         <p class="publish-none" id="share-none" hidden></p>
         <div class="publish-fields" id="share-fields">
-          <label for="share-site">Site</label>
+          <label for="share-site" data-i18n>Site</label>
           <select id="share-site" required></select>
-          <label for="share-page">Title of the new page</label>
+          <label for="share-page" data-i18n>Title of the new page</label>
           <input
             id="share-page"
             type="text"
@@ -494,9 +531,9 @@
         </div>
         <p class="publish-status" id="share-status" role="status"></p>
         <div class="publish-actions">
-          <button type="button" id="share-discard">Discard</button>
-          <button type="button" id="share-later">Not now</button>
-          <button type="submit" id="share-submit" class="primary">
+          <button type="button" id="share-discard" data-i18n>Discard</button>
+          <button type="button" id="share-later" data-i18n>Not now</button>
+          <button type="submit" id="share-submit" class="primary" data-i18n>
             Add as a new page
           </button>
         </div>
@@ -504,7 +541,7 @@
     </dialog>
     <dialog class="publish" id="handoff" aria-labelledby="handoff-title">
       <form method="dialog">
-        <h2 id="handoff-title">
+        <h2 id="handoff-title" data-i18n>
           <span id="handoff-from"></span> wants to send you a site
         </h2>
         <p class="handoff-site" id="handoff-site"></p>
@@ -517,21 +554,29 @@
         <p id="handoff-details"></p>
         <p class="publish-status" id="handoff-status" role="status"></p>
         <div class="publish-actions">
-          <button type="button" id="handoff-decline">Don't allow</button>
-          <button type="button" id="handoff-allow" class="primary">
+          <button type="button" id="handoff-decline" data-i18n>
+            Don't allow
+          </button>
+          <button type="button" id="handoff-allow" class="primary" data-i18n>
             Allow and open it
           </button>
         </div>
       </form>
     </dialog>
-    <section class="toast" id="toast" aria-label="Notice" hidden>
+    <section
+      class="toast"
+      id="toast"
+      aria-label="Notice"
+      hidden
+      data-i18n-attr="aria-label"
+    >
       <p id="toast-text" role="status"></p>
       <div class="toast-actions">
         <button type="button" id="toast-action" class="primary"></button>
-        <button type="button" id="toast-dismiss">Not now</button>
+        <button type="button" id="toast-dismiss" data-i18n>Not now</button>
       </div>
     </section>
-    <main class="stage" aria-label="HAXcms editor">
+    <main class="stage" aria-label="HAXcms editor" data-i18n-attr="aria-label">
       <noscript>
         <div class="message">
           <p>
@@ -555,15 +600,15 @@
         on; its step repeats #status, which is the live region -->
       <div class="loading" id="loading">
         <span class="loading-spinner" aria-hidden="true"></span>
-        <p class="loading-title">Starting Make</p>
-        <p class="loading-step" id="loading-step" aria-hidden="true">
+        <p class="loading-title" data-i18n>Starting Make</p>
+        <p class="loading-step" id="loading-step" aria-hidden="true" data-i18n>
           Getting things ready…
         </p>
-        <p class="loading-help">
+        <p class="loading-help" data-i18n>
           Everything runs in this tab, so the first visit downloads the editor.
           That can take a minute on a phone; later visits are faster.
         </p>
-        <p class="loading-help" id="loading-slow" hidden>
+        <p class="loading-help" id="loading-slow" hidden data-i18n>
           Still working. A slow connection makes this take longer; you can keep
           waiting.
         </p>
@@ -577,6 +622,8 @@
       type="module"
       src="./public/build/es6/node_modules/@haxtheweb/hax-network-bar/hax-network-bar.js"
     ></script>
+    <!-- first: the rest ask it for their words -->
+    <script src="./i18n.js"></script>
     <script src="./auth.js"></script>
     <script src="./publish-hosts.js"></script>
     <script src="./publish-waypoint.js"></script>

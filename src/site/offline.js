@@ -39,6 +39,8 @@
 (function () {
   "use strict";
 
+  const { t } = globalThis.HaxcmsI18n;
+
   // shared with sw.js and reset.html
   const FORMAT = 1;
   const ALL = "haxcms-browser-offline:";
@@ -94,7 +96,9 @@
   async function fromServer(url) {
     const response = await fetch(url, { cache: "no-store" });
     if (!response.ok) {
-      throw new Error(url + " answered " + response.status);
+      throw new Error(
+        t("{url} answered {status}", { url, status: response.status }),
+      );
     }
     return response;
   }
@@ -165,7 +169,9 @@
     const manifest = await serverManifest();
     if (manifest.format !== FORMAT) {
       throw new Error(
-        "this page is older than the site on the web; reload it and try again",
+        t(
+          "this page is older than the site on the web; reload it and try again",
+        ),
       );
     }
     const previous = await currentCopy();
@@ -191,9 +197,9 @@
         estimate.quota - (estimate.usage || 0) < bytes * 1.2
       ) {
         throw new Error(
-          "this browser does not have room for it (" +
-            megabytes(bytes) +
-            " needed)",
+          t("this browser does not have room for it ({size} needed)", {
+            size: megabytes(bytes),
+          }),
         );
       }
     }
@@ -243,7 +249,7 @@
         const fetched = await fromServer(address);
         const body = await fetched.blob();
         if (body.size !== expected[1]) {
-          throw new Error(path + " did not arrive whole");
+          throw new Error(t("{path} did not arrive whole", { path }));
         }
         response = new Response(body, {
           headers: {
@@ -268,7 +274,7 @@
       // a deploy while this ran would leave two builds mixed together
       const after = await serverManifest();
       if (after.build !== manifest.build) {
-        throw new Error("the site was updated while it was being saved");
+        throw new Error(t("the site was updated while it was being saved"));
       }
     } catch (error) {
       next = paths.length; // stop the other downloads
@@ -372,17 +378,21 @@
       if (installPrompt) {
         installOffered = true;
         toast({
-          text: "Install HAX as an app? It opens in its own window and the browser keeps your sites safe. Once installed it saves a copy of itself, and then works without a connection.",
-          action: "Install",
+          text: t(
+            "Install HAX as an app? It opens in its own window and the browser keeps your sites safe. Once installed it saves a copy of itself, and then works without a connection.",
+          ),
+          action: t("Install"),
           run: () => installButton.click(),
-          dismiss: "Not now",
+          dismiss: t("Not now"),
           onDismiss: dismissOffer,
         });
       } else if (isAppleTouch() && supported) {
         installOffered = true;
         toast({
-          text: "Install HAX as an app: tap Share, then Add to Home Screen. Open it once while connected: it saves a copy of itself, then works without a connection and keeps your sites safe.",
-          dismiss: "Got it",
+          text: t(
+            "Install HAX as an app: tap Share, then Add to Home Screen. Open it once while connected: it saves a copy of itself, then works without a connection and keeps your sites safe.",
+          ),
+          dismiss: t("Got it"),
           onDismiss: dismissOffer,
         });
       }
@@ -394,21 +404,24 @@
 
     function render() {
       if (!supported) {
-        show("This browser cannot keep HAX for offline use.");
+        show(t("This browser cannot keep HAX for offline use."));
       } else if (busy) {
         // the progress line is on screen
       } else if (copy) {
         show(
-          "HAX works offline in this browser. The copy was saved " +
-            new Date(copy.savedAt).toLocaleDateString() +
-            " (" +
-            megabytes(copy.bytes) +
-            ")." +
-            (newer ? " A newer version is available." : ""),
+          t(
+            "HAX works offline in this browser. The copy was saved {date} ({size}).",
+            {
+              date: new Date(copy.savedAt).toLocaleDateString(),
+              size: megabytes(copy.bytes),
+            },
+          ) + (newer ? " " + t("A newer version is available.") : ""),
         );
       } else {
         show(
-          "HAX is loading from the web each time. Install it, or make it available offline, to open it without a connection.",
+          t(
+            "HAX is loading from the web each time. Install it, or make it available offline, to open it without a connection.",
+          ),
         );
       }
       progress.hidden = !busy;
@@ -432,8 +445,10 @@
         kept = await navigator.storage.persist().catch(() => false);
       }
       storageState.textContent = kept
-        ? "This browser will keep what is saved here until you remove it."
-        : "This browser may clear what is saved here if it runs low on space or you do not visit for a while. Installing HAX, or saving to a folder, protects your sites.";
+        ? t("This browser will keep what is saved here until you remove it.")
+        : t(
+            "This browser may clear what is saved here if it runs low on space or you do not visit for a while. Installing HAX, or saving to a folder, protects your sites.",
+          );
     }
 
     async function save(reason) {
@@ -442,12 +457,14 @@
       }
       busy = true;
       progress.value = 0;
-      show("Saving HAX for offline use…");
+      show(t("Saving HAX for offline use…"));
       render();
       if (reason === "installed" || reason === "resume") {
         // started without being asked just now: say so, it takes a while
         toast({
-          text: "Saving HAX to work without a connection. Keep it open until it says it is ready; if it is interrupted it carries on next time.",
+          text: t(
+            "Saving HAX to work without a connection. Keep it open until it says it is ready; if it is interrupted it carries on next time.",
+          ),
           dismiss: "OK",
         });
       }
@@ -461,11 +478,10 @@
           }
           progress.value = Math.round((at.doneBytes / at.bytes) * 100);
           show(
-            "Saving HAX for offline use: " +
-              megabytes(at.doneBytes) +
-              " of " +
-              megabytes(at.bytes) +
-              "…",
+            t("Saving HAX for offline use: {size} of {total}…", {
+              size: megabytes(at.doneBytes),
+              total: megabytes(at.bytes),
+            }),
           );
         });
       try {
@@ -479,7 +495,7 @@
               if (lock) {
                 return run();
               }
-              show("Another HAX window is saving the offline copy…");
+              show(t("Another HAX window is saving the offline copy…"));
               return navigator.locks.request(SAVE_LOCK, run);
             },
           );
@@ -493,14 +509,16 @@
         showStorage(true);
         if (updated) {
           toast({
-            text: "The newer version of HAX is saved. Reload to start using it. Your sites stay as they are.",
-            action: "Reload now",
+            text: t(
+              "The newer version of HAX is saved. Reload to start using it. Your sites stay as they are.",
+            ),
+            action: t("Reload now"),
             run: () => globalThis.location.reload(),
-            dismiss: "Later",
+            dismiss: t("Later"),
           });
         } else {
           toast({
-            text: "HAX is ready to work offline in this browser.",
+            text: t("HAX is ready to work offline in this browser."),
             dismiss: "OK",
           });
         }
@@ -509,12 +527,15 @@
         busy = false;
         render();
         show(
-          "HAX could not be saved for offline use: " +
-            String((error && error.message) || error) +
-            ". " +
+          t("HAX could not be saved for offline use: {error}.", {
+            error: String((error && error.message) || error),
+          }) +
+            " " +
             (copy
-              ? "The copy you already have is unchanged."
-              : "HAX does not work offline yet. Trying again carries on from where this stopped."),
+              ? t("The copy you already have is unchanged.")
+              : t(
+                  "HAX does not work offline yet. Trying again carries on from where this stopped.",
+                )),
         );
         console.warn("[haxcms-browser] offline copy", error);
       }
@@ -530,7 +551,9 @@
       offered = "";
       render();
       show(
-        "The offline copy was removed. HAX loads from the web again, starting with the next reload. Your sites were not touched.",
+        t(
+          "The offline copy was removed. HAX loads from the web again, starting with the next reload. Your sites were not touched.",
+        ),
       );
     }
 
@@ -560,13 +583,13 @@
       if (newer && offered !== manifest.build) {
         offered = manifest.build;
         toast({
-          text:
-            "A newer version of HAX is available. This browser is using the offline copy saved " +
-            new Date(copy.savedAt).toLocaleDateString() +
-            ".",
-          action: "Update",
+          text: t(
+            "A newer version of HAX is available. This browser is using the offline copy saved {date}.",
+            { date: new Date(copy.savedAt).toLocaleDateString() },
+          ),
+          action: t("Update"),
           run: () => save("update"),
-          dismiss: "Not now",
+          dismiss: t("Not now"),
         });
       }
     }
@@ -574,7 +597,9 @@
     saveButton.addEventListener("click", () => save("asked"));
     updateButton.addEventListener("click", () => save("update"));
     removeButton.addEventListener("click", () => {
-      remove().catch((error) => show("Could not remove it: " + String(error)));
+      remove().catch((error) =>
+        show(t("Could not remove it: {error}", { error: String(error) })),
+      );
     });
     installButton.addEventListener("click", () => {
       const prompt = installPrompt;

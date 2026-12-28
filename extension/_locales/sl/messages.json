@@ -1,0 +1,203 @@
+{
+  "name": {
+    "message": "Remiksaj v Make"
+  },
+  "description": {
+    "message": "Najde spletna mesta HAX, katerih licenca dovoljuje remiksanje, in pošlje kopijo v Make (browser.hax.cloud)."
+  },
+  "actionTitle": {
+    "message": "Remiksaj v Make"
+  },
+  "actionTitleRemixable": {
+    "message": "Remiksaj v Make: to spletno mesto HAX je mogoče remiksati"
+  },
+  "offerTitle": {
+    "message": "To spletno mesto HAX lahko remiksate"
+  },
+  "notRemixableTitle": {
+    "message": "Tega spletnega mesta HAX ni mogoče remiksati"
+  },
+  "offerMeta": {
+    "message": "»$TITLE$« ima licenco $LICENSE$.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      },
+      "license": {
+        "content": "$2"
+      }
+    }
+  },
+  "term_share_alike": {
+    "message": "Če delite svoj remiks, ga delite pod isto licenco."
+  },
+  "term_non_commercial": {
+    "message": "Remiksov ni dovoljeno uporabljati komercialno."
+  },
+  "remixButton": {
+    "message": "Remiksaj v Make"
+  },
+  "hideOnSite": {
+    "message": "Skrij na tem spletnem mestu"
+  },
+  "statusPacking": {
+    "message": "Pripravljanje spletnega mesta …"
+  },
+  "statusProgress": {
+    "message": "Pripravljanje spletnega mesta: $DONE$ od $TOTAL$ datotek",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusDone": {
+    "message": "Poslano. Vaša kopija je odprta v Make, v novem zavihku."
+  },
+  "error_declined": {
+    "message": "Ni poslano: v Make ste zavrnili."
+  },
+  "error_popup_blocked": {
+    "message": "Make se ni mogel odpreti v novem zavihku. Dovolite pojavna okna za to spletno mesto in poskusite znova."
+  },
+  "error_closed": {
+    "message": "Make se je zaprl, preden je bilo spletno mesto poslano."
+  },
+  "error_timeout": {
+    "message": "Make ni odgovoril pravočasno. Poskusite znova."
+  },
+  "error_too_large": {
+    "message": "To spletno mesto je preveliko, da bi ga v Make poslali naenkrat (100 MB)."
+  },
+  "error_not_a_zip": {
+    "message": "Datotek spletnega mesta ni bilo mogoče prebrati."
+  },
+  "error_invalid_site": {
+    "message": "Make datotek tega spletnega mesta ni mogel prebrati kot spletno mesto HAX."
+  },
+  "error_license_forbids_remix": {
+    "message": "Licenca tega spletnega mesta ali tistega, iz katerega je bilo remiksano, ne dovoljuje remiksanja."
+  },
+  "error_busy": {
+    "message": "To spletno mesto se že pošilja."
+  },
+  "error_not_remixable": {
+    "message": "Tega spletnega mesta ni mogoče remiksati."
+  },
+  "error_import_failed": {
+    "message": "Make ni mogel odpreti spletnega mesta."
+  },
+  "reason_not_hax": {
+    "message": "Ta stran ni spletno mesto HAX."
+  },
+  "reason_unreadable": {
+    "message": "Videti je kot spletno mesto HAX, vendar njegove datoteke site.json od tukaj ni mogoče prebrati."
+  },
+  "reason_no_license": {
+    "message": "Spletno mesto ne navaja licence, zato ni ponujeno."
+  },
+  "reason_unknown_license": {
+    "message": "HAX ne pozna licence tega spletnega mesta, zato ni ponujeno."
+  },
+  "reason_no_derivatives": {
+    "message": "Licenca spletnega mesta ne dovoljuje spremenjenih kopij (NoDerivatives)."
+  },
+  "reason_all_rights_reserved": {
+    "message": "Lastnik spletnega mesta si pridržuje vse pravice."
+  },
+  "reason_error": {
+    "message": "Pri preverjanju te strani je šlo nekaj narobe."
+  },
+  "popupThisPage": {
+    "message": "Ta stran"
+  },
+  "popupCheck": {
+    "message": "Preveri to stran"
+  },
+  "popupLooking": {
+    "message": "Iskanje …"
+  },
+  "popupNotHax": {
+    "message": "Ta stran ni spletno mesto HAX."
+  },
+  "popupNotWebPage": {
+    "message": "Odprite spletno stran, da jo preverite."
+  },
+  "popupNotChecked": {
+    "message": "Še ni preverjeno."
+  },
+  "popupCantCheck": {
+    "message": "Te strani ni mogoče preveriti."
+  },
+  "popupRemixable": {
+    "message": "»$TITLE$« je mogoče remiksati. Na strani uporabite Remiksaj v Make.",
+    "placeholders": {
+      "title": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupSettings": {
+    "message": "Nastavitve"
+  },
+  "popupAuto": {
+    "message": "Med brskanjem išči spletna mesta HAX"
+  },
+  "popupAutoHelp": {
+    "message": "Potrebuje dostop do spletnih mest, ki jih obiskujete. Datoteko site.json strani prebere le, ko stran navaja, da je HAX, in nikamor ne pošilja ničesar."
+  },
+  "popupMake": {
+    "message": "Naslov Make"
+  },
+  "popupSave": {
+    "message": "Shrani"
+  },
+  "popupMakeDefault": {
+    "message": "Uporablja se $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeSaved": {
+    "message": "Shranjeno: spletna mesta gredo na $ADDRESS$.",
+    "placeholders": {
+      "address": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupMakeInvalid": {
+    "message": "Uporabite naslov https (ali http v tem računalniku)."
+  },
+  "popupUnhide": {
+    "message": "Znova pokaži ponudbo na skritih spletnih mestih ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "license_by": {
+    "message": "Creative Commons Priznanje avtorstva (CC BY)"
+  },
+  "license_by_sa": {
+    "message": "Creative Commons Priznanje avtorstva-Deljenje pod enakimi pogoji (CC BY-SA)"
+  },
+  "license_by_nc": {
+    "message": "Creative Commons Priznanje avtorstva-Nekomercialno (CC BY-NC)"
+  },
+  "license_by_nc_sa": {
+    "message": "Creative Commons Priznanje avtorstva-Nekomercialno-Deljenje pod enakimi pogoji (CC BY-NC-SA)"
+  },
+  "license_cc0": {
+    "message": "CC0 (javna last)"
+  },
+  "license_pdm": {
+    "message": "Oznaka Public Domain Mark"
+  }
+}
