@@ -298,7 +298,7 @@
   "Surge could not be reached.": "Surge에 연결할 수 없습니다.",
   "Surge could not be reached. Try again.": "Surge에 연결할 수 없습니다. 다시 시도하세요.",
   "Surge ended without saying the site is live. Try again.": "Surge가 사이트가 공개되었다고 알리지 않고 종료했습니다. 다시 시도하세요.",
-  "Surge launching is not set up on this deployment": "이 배포판에는 Surge 출시가 설정되어 있지 않습니다",
+  "Surge launching is not set up on this deployment": "이 배포 환경에는 Surge 출시가 설정되어 있지 않습니다",
   "Surge no longer accepts this sign-in. Connect Surge again.": "Surge가 이 로그인을 더 이상 받지 않습니다. Surge를 다시 연결하세요.",
   "Takes sites up to {size} once packed. For bigger sites, use Download site and publish with the HAX CLI, which has no size limit.": "압축 후 {size}까지의 사이트를 받습니다. 더 큰 사이트는 ‘사이트 다운로드’를 사용한 다음 크기 제한이 없는 HAX CLI로 게시하세요.",
   "Taking it down": "내리기",

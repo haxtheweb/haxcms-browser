@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Равзанаи воридшавӣ баста шуд. Барои ин саҳифа равзанаҳои пайдошавандаро иҷозат диҳед ва боз кӯшиш кунед.",
   "The site from {place} could not be opened: {error}": "Сомонаро аз {place} кушодан нашуд: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Сомона кушода аст, аммо ин плагинҳо фаъол нестанд: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Сомона омода аст. Дар ҷои пайдоишаш инҳоро истифода мебурд. Танзимоти онҳо бо он намеоянд ва шумо метавонед ҳамаи инро баъдтар дар Танзимоти сайт, Плагинҳо тағйир диҳед.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Сомона омода аст. Дар ҷои пайдоишаш инҳоро истифода мебурд. Танзимоти онҳо бо он намеоянд ва шумо метавонед ҳамаи инро баъдтар дар Танзимоти сомона, Плагинҳо тағйир диҳед.",
   "The site that arrived was larger than offered.": "Сомонаи расида аз пешниҳодшуда калонтар буд.",
   "The site that was being sent did not arrive in time.": "Сомонаи фиристодашуда сари вақт нарасид.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Мавзӯи «{theme}» дар ин версия нест, бинобар ин такрор мавзӯи пешфарзро истифода мебарад.",

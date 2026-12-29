@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Přihlašovací okno bylo zablokováno. Povolte pro tuto stránku vyskakovací okna a zkuste to znovu.",
   "The site from {place} could not be opened: {error}": "Web z {place} se nepodařilo otevřít: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Web je otevřený, ale tyto pluginy zapnuté nejsou: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Web je připraven. Tam, odkud pochází, používal tyto pluginy. Jejich nastavení se nepřenáší a cokoli z toho můžete později změnit v Nastavení stránek, Pluginy.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Web je připraven. Tam, odkud pochází, používal tyto pluginy. Jejich nastavení se nepřenáší a cokoli z toho můžete později změnit v Nastavení webu, Pluginy.",
   "The site that arrived was larger than offered.": "Web, který dorazil, byl větší, než bylo nabídnuto.",
   "The site that was being sent did not arrive in time.": "Posílaný web nedorazil včas.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Motiv „{theme}“ v tomto sestavení není, takže záznam používá výchozí motiv.",

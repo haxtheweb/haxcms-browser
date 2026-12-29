@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Okno za prijavo je bilo blokirano. Dovolite pojavna okna za to stran in poskusite znova.",
   "The site from {place} could not be opened: {error}": "Spletnega mesta iz {place} ni bilo mogoče odpreti: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Spletno mesto je odprto, vendar ti vtičniki niso vklopljeni: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Spletno mesto je pripravljeno. Tam, od koder prihaja, je uporabljalo te vtičnike. Njihove nastavitve ne pridejo z njim, vse to pa lahko pozneje spremenite v Nastavitve spletne strani, Vtičniki.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Spletno mesto je pripravljeno. Tam, od koder prihaja, je uporabljalo te vtičnike. Njihove nastavitve ne pridejo z njim, vse to pa lahko pozneje spremenite v Nastavitve spletnega mesta, Vtičniki.",
   "The site that arrived was larger than offered.": "Prispelo spletno mesto je večje od ponujenega.",
   "The site that was being sent did not arrive in time.": "Spletno mesto, ki se je pošiljalo, ni prispelo pravočasno.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Teme »{theme}« ni v tej gradnji, zato ponovitev uporablja privzeto temo.",
