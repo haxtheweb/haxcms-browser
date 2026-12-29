@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Lokað var á innskráningargluggann. Leyfðu sprettiglugga fyrir þessa síðu og reyndu aftur.",
   "The site from {place} could not be opened: {error}": "Ekki tókst að opna vefinn frá {place}: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Vefurinn er opinn, en ekki er kveikt á þessum viðbótum: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Vefurinn er tilbúinn. Þar sem hann kemur frá notaði hann þessar. Stillingar þeirra fylgja ekki með og þú getur breytt þessu öllu síðar í Stillingar vefsins, Viðbætur.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Vefurinn er tilbúinn. Þar sem hann kemur frá notaði hann þessar. Stillingar þeirra fylgja ekki með og þú getur breytt þessu öllu síðar undir Vefstillingar, Viðbætur.",
   "The site that arrived was larger than offered.": "Vefurinn sem barst var stærri en boðað var.",
   "The site that was being sent did not arrive in time.": "Vefurinn sem verið var að senda barst ekki í tæka tíð.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Þemað „{theme}“ er ekki í þessari smíð, svo endurspilunin notar sjálfgefna þemað.",

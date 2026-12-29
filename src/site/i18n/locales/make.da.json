@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Loginvinduet blev blokeret. Tillad pop op-vinduer for denne side, og prøv igen.",
   "The site from {place} could not be opened: {error}": "Webstedet fra {place} kunne ikke åbnes: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Webstedet er åbent, men disse plugins er ikke slået til: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Webstedet er klar. Det brugte disse, hvor det kom fra. Deres indstillinger følger ikke med, og du kan ændre det hele senere under Siteindstillinger, Plugins.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Webstedet er klar. Det brugte disse, hvor det kom fra. Deres indstillinger følger ikke med, og du kan ændre det hele senere under Webstedsindstillinger, Plugins.",
   "The site that arrived was larger than offered.": "Det websted, der ankom, var større end oplyst.",
   "The site that was being sent did not arrive in time.": "Det websted, der blev sendt, nåede ikke frem i tide.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Temaet “{theme}” er ikke med i dette build, så afspilningen bruger standardtemaet.",

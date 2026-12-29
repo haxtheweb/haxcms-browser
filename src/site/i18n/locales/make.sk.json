@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Okno prihlásenia bolo zablokované. Povoľte pre túto stránku vyskakovacie okná a skúste to znova.",
   "The site from {place} could not be opened: {error}": "Web z {place} sa nepodarilo otvoriť: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Web je otvorený, ale tieto doplnky nie sú zapnuté: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Web je pripravený. Tam, odkiaľ pochádza, používal tieto doplnky. Ich nastavenia sa s ním neprenášajú a všetko môžete neskôr zmeniť v časti Nastavenia stránky, Doplnky.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Web je pripravený. Tam, odkiaľ pochádza, používal tieto doplnky. Ich nastavenia sa s ním neprenášajú a všetko môžete neskôr zmeniť v časti Nastavenia webu, Doplnky.",
   "The site that arrived was larger than offered.": "Web, ktorý prišiel, bol väčší, než bolo ponúknuté.",
   "The site that was being sent did not arrive in time.": "Odosielaný web nedorazil včas.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Téma „{theme}“ nie je v tejto zostave, preto prehratie používa predvolenú tému.",

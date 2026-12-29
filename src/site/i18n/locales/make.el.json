@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Το παράθυρο σύνδεσης αποκλείστηκε. Επιτρέψτε τα αναδυόμενα παράθυρα για αυτή τη σελίδα και δοκιμάστε ξανά.",
   "The site from {place} could not be opened: {error}": "Δεν ήταν δυνατό το άνοιγμα του ιστότοπου από {place}: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Ο ιστότοπος είναι ανοιχτός, αλλά αυτά τα πρόσθετα δεν είναι ενεργά: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Ο ιστότοπος είναι έτοιμος. Εκεί από όπου ήρθε χρησιμοποιούσε αυτά. Οι ρυθμίσεις τους δεν μεταφέρονται μαζί του και μπορείτε να αλλάξετε οτιδήποτε από αυτά αργότερα στις «Ρυθμίσεις ιστοτόπου», «Πρόσθετα».",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Ο ιστότοπος είναι έτοιμος. Εκεί από όπου ήρθε χρησιμοποιούσε αυτά. Οι ρυθμίσεις τους δεν μεταφέρονται μαζί του και μπορείτε να αλλάξετε οτιδήποτε από αυτά αργότερα στις «Ρυθμίσεις ιστότοπου», «Πρόσθετα».",
   "The site that arrived was larger than offered.": "Ο ιστότοπος που έφτασε ήταν μεγαλύτερος από τον προσφερόμενο.",
   "The site that was being sent did not arrive in time.": "Ο ιστότοπος που στελνόταν δεν έφτασε εγκαίρως.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Το θέμα «{theme}» δεν περιλαμβάνεται σε αυτή την έκδοση build, οπότε η επανάληψη χρησιμοποιεί το προεπιλεγμένο θέμα.",

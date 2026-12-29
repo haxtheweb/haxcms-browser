@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "Die aanmeldvenster is geblokkeer. Laat opspringvensters vir hierdie bladsy toe en probeer weer.",
   "The site from {place} could not be opened: {error}": "Die webwerf van {place} kon nie oopgemaak word nie: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Die webwerf is oop, maar hierdie inproppe is nie aan nie: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Die webwerf is gereed. Dit het hierdie gebruik waar dit vandaan kom. Hul instellings kom nie saam nie, en jy kan enige hiervan later by Werf-instellings, Inproppe verander.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Die webwerf is gereed. Dit het hierdie gebruik waar dit vandaan kom. Hul instellings kom nie saam nie, en jy kan enige hiervan later by Werfinstellings, Inproppe verander.",
   "The site that arrived was larger than offered.": "Die webwerf wat aangekom het, was groter as wat aangebied is.",
   "The site that was being sent did not arrive in time.": "Die webwerf wat gestuur is, het nie betyds aangekom nie.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Die tema \"{theme}\" is nie in hierdie bouweergawe nie, daarom gebruik die herspeling die verstektema.",

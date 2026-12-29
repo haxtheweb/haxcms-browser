@@ -348,7 +348,7 @@
   "The sign-in window was blocked. Allow pop-ups for this page and try again.": "La finestra di accesso è stata bloccata. Consenti i pop-up per questa pagina e riprova.",
   "The site from {place} could not be opened: {error}": "Impossibile aprire il sito da {place}: {error}",
   "The site is open, but these plugins are not on: {plugins}.": "Il sito è aperto, ma questi plugin non sono attivi: {plugins}.",
-  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Il sito è pronto. Nel luogo di provenienza usava questi. Le loro impostazioni non vengono trasferite, e puoi modificare tutto in seguito in Impostazioni sito, Plugin.",
+  "The site is ready. It used these where it came from. Their settings don't come with it, and you can change any of this later in Site Settings, Plugins.": "Il sito è pronto. Nel luogo di provenienza usava questi. Le loro impostazioni non vengono trasferite, e puoi modificare tutto in seguito in Impostazioni del sito, Plugin.",
   "The site that arrived was larger than offered.": "Il sito arrivato era più grande di quello offerto.",
   "The site that was being sent did not arrive in time.": "Il sito che era in invio non è arrivato in tempo.",
   "The theme \"{theme}\" is not in this build, so the replay uses the default theme.": "Il tema «{theme}» non è in questa build, quindi il replay usa il tema predefinito.",
