@@ -746,7 +746,12 @@
             "",
           );
         } else {
-          pickForSite();
+          // most often read before the dialog shows, so nothing in it moves
+          // under someone's pointer; one that takes long is added after
+          await Promise.race([
+            pickForSite(),
+            new Promise((resolve) => setTimeout(resolve, 1000)),
+          ]);
         }
       }
       dialog.showModal();
@@ -754,10 +759,11 @@
     }
 
     // the place this site went last, else the one picked in this dialog,
-    // else the first connected one, else the first
+    // else the first connected one, else the first. Resolves once the site's
+    // old addresses are read
     function pickForSite() {
       readPlugins();
-      readOldAddresses();
+      const read = readOldAddresses();
       const remembered = rememberedHosts()[siteSelect.value];
       const has = (id) => hosts.some((host) => host.id === id);
       chosen =
@@ -766,6 +772,7 @@
         (hosts.find((host) => isConnected(host)) || {}).id ||
         hosts[0].id;
       showHost();
+      return read;
     }
 
     // Connect: sign in at the picked place. Anything that opens a window

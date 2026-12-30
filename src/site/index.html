@@ -374,32 +374,6 @@
             <ul class="publish-plugins-list" id="publish-plugins-list"></ul>
           </section>
 
-          <!-- before a first launch: pages that moved while it was built -->
-          <section
-            class="publish-plugins"
-            id="publish-old"
-            aria-labelledby="publish-old-title"
-            hidden
-          >
-            <h3 class="publish-copies-title" id="publish-old-title" data-i18n>
-              Old page addresses
-            </h3>
-            <p class="publish-help" id="publish-old-about" data-i18n>
-              Pages moved while you were building this site, and their old
-              addresses still lead to them. If nobody has those links yet, you
-              can clear them. Keep them if the site is already live somewhere.
-            </p>
-            <ul class="publish-plugins-list" id="publish-old-list"></ul>
-            <label class="publish-check">
-              <input
-                type="checkbox"
-                id="publish-old-clear"
-                aria-describedby="publish-old-about"
-              />
-              <span data-i18n>Clear these old addresses when I launch</span>
-            </label>
-          </section>
-
           <div class="publish-account-host" id="publish-account-host" hidden>
             <label for="publish-name" data-i18n>Name</label>
             <input
@@ -487,6 +461,32 @@
               >Run your own host, or connect a custom one</a
             >
           </div>
+
+          <!-- before a first launch: pages that moved while it was built -->
+          <section
+            class="publish-plugins"
+            id="publish-old"
+            aria-labelledby="publish-old-title"
+            hidden
+          >
+            <h3 class="publish-copies-title" id="publish-old-title" data-i18n>
+              Old page addresses
+            </h3>
+            <p class="publish-help" id="publish-old-about" data-i18n>
+              Pages moved while you were building this site, and their old
+              addresses still lead to them. If nobody has those links yet, you
+              can clear them. Keep them if the site is already live somewhere.
+            </p>
+            <ul class="publish-plugins-list" id="publish-old-list"></ul>
+            <label class="publish-check">
+              <input
+                type="checkbox"
+                id="publish-old-clear"
+                aria-describedby="publish-old-about"
+              />
+              <span data-i18n>Clear these old addresses when I launch</span>
+            </label>
+          </section>
         </div>
         <p class="publish-status" id="publish-status" role="status"></p>
         <div class="publish-actions">
