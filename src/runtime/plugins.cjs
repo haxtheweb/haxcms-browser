@@ -76,6 +76,7 @@ const CORE = [
   "glossary",
   "page-feedback",
   "quick-poll",
+  "quiz",
   "spam-guard",
   // limited: they call an outside service, which has to allow a browser
   "feed-remix",
