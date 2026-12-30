@@ -117,6 +117,9 @@
     // site from Open in HAX (handoff is made just below)
     importSite: (zip, title) => handoff.importZip(zip, title),
     openPage,
+    request: signedInRequest,
+    siteTokens,
+    canSave: () => !storage.elsewhere,
   });
   const accounts = globalThis.HaxcmsAccounts({
     auth,

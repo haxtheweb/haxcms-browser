@@ -606,6 +606,20 @@ body > a.skip-link[href]:focus {
   padding-inline-start: 20px;
   overflow-wrap: anywhere;
 }
+/* a checkbox and its words: a 24px target at least (WCAG 2.5.8) */
+.publish-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+.publish-check input {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--bar-link);
+}
 .publish-copies-list {
   display: grid;
   gap: 6px;
