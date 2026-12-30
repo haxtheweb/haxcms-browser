@@ -55,6 +55,7 @@ const CORE = [
   "importer-grav",
   "importer-hugo",
   "importer-jekyll",
+  "importer-moodle",
   "importer-wordpress",
   // what a site shows or writes into its files: all of it works here
   "compare-sites",

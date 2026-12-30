@@ -409,3 +409,49 @@ test("no plugin logged an error", () => {
     [],
   );
 });
+
+test("a gzipped course backup imports here, where gzip is not Node's own", async (t) => {
+  if (!carried.has("importer-moodle")) {
+    t.skip("this haxcms-nodejs carries no Moodle importer");
+    return;
+  }
+  const on = await request(
+    "POST",
+    "/system/api/v1/plugins/importer-moodle/enable",
+    {},
+  );
+  assert.equal(on.status, 200, on.text);
+  const mbz = fs.readFileSync(
+    path.join(
+      NODEJS,
+      "lib/plugins/spec/optional-plugins/importer-moodle/tests/fixtures/water-and-rock.mbz",
+    ),
+  );
+  const mark = "----course";
+  const body = Buffer.concat([
+    Buffer.from(
+      `--${mark}\r\ncontent-disposition: form-data; name="upload"; filename="course.mbz"\r\ncontent-type: application/octet-stream\r\n\r\n`,
+    ),
+    mbz,
+    Buffer.from(`\r\n--${mark}--\r\n`),
+  ]).toString("base64");
+  const ask = async (url) => {
+    const res = await send("request", {
+      method: "POST",
+      url,
+      headers: {
+        "x-haxcms-user-token": "local",
+        "content-type": `multipart/form-data; boundary=${mark}`,
+      },
+      body,
+    });
+    const text = Buffer.from(res.body, "base64").toString("utf8");
+    assert.equal(res.status, 200, text);
+    return JSON.parse(text).data;
+  };
+  const made = await ask("/system/api/v1/site/import/moodle");
+  assert.equal(made.items[0].title, "Water & Rock");
+  assert.equal(made.items.length, 21);
+  // copied out of the backup, not left as names
+  assert.equal(Object.keys(made.files).length, 7, JSON.stringify(made.files));
+});
