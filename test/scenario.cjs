@@ -252,6 +252,55 @@ async function importerSteps(adapter, steps, { userHeaders }) {
   return facts;
 }
 
+// Old page addresses (haxtheweb/issues#3580): a renamed page's old address is
+// kept and answered with a redirect, and a redirect set by hand works too.
+async function redirectSteps(
+  adapter,
+  steps,
+  { siteHeaders, outline, manifest },
+) {
+  const base = "/_sites/" + SITE + "/";
+  const ask = async (label, address) => {
+    const res = await adapter.request("GET", base + address, {
+      headers: { accept: "text/html" },
+    });
+    steps.push({
+      step: label,
+      status: res.status,
+      location: res.headers.location || null,
+      cache: res.headers["cache-control"] || null,
+    });
+  };
+  const rename = (from, to) =>
+    outline(
+      "rename " + from + " to " + to,
+      manifest().items.map((i) => (i.title === from ? { ...i, title: to } : i)),
+    );
+  await ask("an address nothing had", "moved-page");
+  await rename("B", "Moved page");
+  await ask("the renamed page's old address", "b?x=1");
+  const made = await adapter.request("POST", base + "x/api/v1/redirects", {
+    headers: siteHeaders,
+    json: { from: "elsewhere", url: "https://example.org/elsewhere" },
+  });
+  steps.push({ step: "add a redirect by hand", status: made.status });
+  await ask("the address set by hand", "elsewhere");
+  const listed = await adapter.request("GET", base + "x/api/v1/redirects", {
+    headers: siteHeaders,
+  });
+  steps.push({ step: "list the redirects", status: listed.status });
+  const titles = Object.fromEntries(
+    manifest().items.map((i) => [i.id, i.title]),
+  );
+  const list = (dataOf(listed).redirects || []).map(({ item, ...rest }) =>
+    item ? { ...rest, item: titles[item] } : rest,
+  );
+  // and back: the page has its address again, which wins over the record
+  await rename("Moved page", "B");
+  await ask("the address the page left again", "moved-page");
+  return list;
+}
+
 async function runScenario(adapter) {
   const steps = [];
   const record = (step, res) => {
@@ -341,6 +390,11 @@ async function runScenario(adapter) {
   const importers = await importerSteps(adapter, steps, {
     userHeaders: { "x-haxcms-user-token": userToken },
   });
+  const redirects = await redirectSteps(adapter, steps, {
+    siteHeaders,
+    outline,
+    manifest: () => manifest,
+  });
   // ids are random uuids, so compare the outline by title / parent / order
   const titleOf = Object.fromEntries(
     manifest.items.map((i) => [i.id, i.title]),
@@ -359,7 +413,14 @@ async function runScenario(adapter) {
   const llmsHeadings = String(llmsFull.text)
     .split("\n")
     .filter((line) => /^#{1,2} /.test(line));
-  return { steps, outline: shape, llmsHeadings, documents, importers };
+  return {
+    steps,
+    outline: shape,
+    llmsHeadings,
+    documents,
+    importers,
+    redirects,
+  };
 }
 
 module.exports = { runScenario };

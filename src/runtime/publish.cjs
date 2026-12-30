@@ -27,6 +27,12 @@
  *   ghpages.html copy; every other page goes in only where the site has no
  *   file of that name
  *
+ * - old page addresses (haxtheweb/issues#3580): among those rendered files
+ *   are a page at each old address, the _redirects rules and the list of
+ *   redirects. The rendered list replaces the site's own, as in
+ *   `hax site site:build-static`: it leaves out addresses that lead to a
+ *   page that is not published
+ *
  * Nothing in the site is changed: the index.html swap, llms-full.txt and
  * the rendered pages happen in the packed copy only.
  *
@@ -37,6 +43,11 @@
 const TOP_LEVEL_SKIP = new Set(["build", "wc-registry.json"]);
 const ANYWHERE_SKIP = new Set(["node_modules", "dist", "logs"]);
 const ASSETS_SKIP_PREFIX = "babel";
+// rendered files that go in over the site's own file of that name
+const RENDERED_WINS = new Set([
+  "index.html",
+  "_config/settings/redirects.json",
+]);
 
 // a site is one folder directly in the sites folder; its name is never a path
 function validSiteName(name) {
@@ -244,8 +255,9 @@ async function gzip(bytes) {
  * The files a static host gets for one site, [{ path, bytes }] sorted: the
  * site's files (collectSiteFiles) plus extras ([{ path, bytes }],
  * generated files), each extra only where the site has no file of that
- * name, plus rendered pages ([{ path, bytes }]): "index.html" replaces the
- * shell, the others go in where the site has no file of that name.
+ * name, plus rendered pages ([{ path, bytes }]): those in RENDERED_WINS
+ * replace the site's file, the others go in where the site has no file of
+ * that name.
  */
 function publishFiles(fs, path, siteDir, extras, pages) {
   const files = collectSiteFiles(fs, path, siteDir);
@@ -256,11 +268,11 @@ function publishFiles(fs, path, siteDir, extras, pages) {
   }
   for (const page of pages || []) {
     const existing = files.find((file) => file.path === page.path);
-    if (page.path === "index.html") {
-      if (existing) {
+    if (existing) {
+      if (RENDERED_WINS.has(page.path)) {
         existing.bytes = page.bytes;
       }
-    } else if (!existing) {
+    } else if (page.path !== "index.html") {
       files.push(page);
     }
   }

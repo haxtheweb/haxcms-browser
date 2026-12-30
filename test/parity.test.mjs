@@ -177,6 +177,7 @@ test("HTTP API: browser and Node give the same results", async () => {
   assert.deepEqual(browserResult.llmsHeadings, nodeResult.llmsHeadings);
   assert.deepEqual(browserResult.documents, nodeResult.documents);
   assert.deepEqual(browserResult.importers, nodeResult.importers);
+  assert.deepEqual(browserResult.redirects, nodeResult.redirects);
   // the scenario has to have worked, not just failed the same way twice
   const status = (name) =>
     browserResult.steps.find((s) => s.step === name).status;
@@ -235,6 +236,27 @@ test("HTTP API: browser and Node give the same results", async () => {
   );
   assert.deepEqual(imp.importersBefore, [], "no importer is on at first");
   assert.deepEqual(imp.importersAfter, ["importer-hugo"]);
+  // old page addresses (haxtheweb/issues#3580)
+  const step = (name) => browserResult.steps.find((s) => s.step === name);
+  assert.equal(step("an address nothing had").location, null);
+  const moved = step("the renamed page's old address");
+  assert.equal(moved.status, 301);
+  assert.match(moved.location, /moved-page\?x=1$/);
+  assert.equal(moved.cache, "no-cache");
+  assert.equal(status("add a redirect by hand"), 200);
+  assert.equal(
+    step("the address set by hand").location,
+    "https://example.org/elsewhere",
+  );
+  assert.equal(step("the address the page left again").status, 301);
+  assert.deepEqual(browserResult.redirects, [
+    { from: "b", source: "auto", item: "Moved page" },
+    {
+      from: "elsewhere",
+      url: "https://example.org/elsewhere",
+      source: "manual",
+    },
+  ]);
   assert.equal(imp.importer, "importer-hugo");
   assert.equal(imp.filename, "field-notes", "named after the upload");
   assert.equal(imp.siteTitle, "Field Notes");

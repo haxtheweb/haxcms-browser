@@ -214,6 +214,34 @@ for (const name of wanted) {
         );
         assert.ok(size > 0, "site.json is not empty");
 
+        // a page renamed: its old address is kept with the site
+        // (haxtheweb/issues#3580)
+        const siteFrame = async (address) => {
+          await frame.goto(new URL(address, frame.url()).href);
+          await frame.waitForFunction(
+            () => globalThis.appSettings && globalThis.appSettings.siteToken,
+            null,
+            { timeout: 60000 },
+          );
+        };
+        await siteFrame("_sites/" + SITE + "/");
+        const oldSlug = await frame.evaluate(async () => {
+          const s = globalThis.appSettings;
+          const { items } = await (await fetch("site.json")).json();
+          const slug = items[0].slug;
+          items[0].title = "Renamed here";
+          const response = await fetch("x/api/v1/site/outline", {
+            method: "PATCH",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + s.jwt,
+              "x-haxcms-site-token": s.siteToken,
+            },
+            body: JSON.stringify({ items }),
+          });
+          return response.status === 200 ? slug : "status " + response.status;
+        });
+
         // and still there, readable, after a reload
         await page.reload({ waitUntil: "load" });
         frame = await waitStarted(page);
@@ -223,6 +251,20 @@ for (const name of wanted) {
           return (await response.json()).items.length;
         }, SITE);
         assert.ok(manifest > 0, "the site's pages came back");
+
+        // the old address leads to the page, fetched and opened: the service
+        // worker's redirect works in this engine
+        const old = "_sites/" + SITE + "/" + oldSlug;
+        const asked = await frame.evaluate(async (address) => {
+          const response = await fetch(address, {
+            headers: { Accept: "text/html" },
+          });
+          return [response.redirected, new URL(response.url).pathname];
+        }, old);
+        assert.equal(asked[0], true, "redirected from " + old);
+        assert.match(asked[1], /\/renamed-here$/);
+        await siteFrame(old);
+        assert.match(new URL(frame.url()).pathname, /\/renamed-here$/);
       } finally {
         if (context) {
           await context.close();

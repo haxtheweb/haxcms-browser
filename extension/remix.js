@@ -419,6 +419,8 @@ function wantedPaths(site, config) {
   if (THEME.test(theme)) {
     paths.add("_config/themes/" + theme + ".json");
   }
+  // the old page addresses a static copy publishes (haxtheweb/issues#3580)
+  paths.add("_config/settings/redirects.json");
   return paths;
 }
 
