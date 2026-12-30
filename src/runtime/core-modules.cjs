@@ -58,6 +58,7 @@ module.exports = {
   pokeapi: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/pokeapi/src/nodejs/index.js"),
   "publish-scheduler": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/publish-scheduler/src/nodejs/index.js"),
   "quick-poll": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/quick-poll/src/nodejs/index.js"),
+  quiz: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/quiz/src/nodejs/index.js"),
   "remix-button": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/remix-button/src/nodejs/index.js"),
   "site-announcement": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/site-announcement/src/nodejs/index.js"),
   "spam-guard": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/spam-guard/src/nodejs/index.js"),
