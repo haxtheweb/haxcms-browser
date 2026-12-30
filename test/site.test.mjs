@@ -1646,6 +1646,13 @@ test("Surge, through this deployment's bridge: a card, connected in its own wind
     assert.match(card.about, /up to 4\.0 MB/);
     assert.doesNotMatch(card.text + card.about, DEVELOPER_WORDS);
 
+    // the site was never launched: its old addresses are listed and nothing
+    // is picked; launched as it is, they go along (haxtheweb/issues#3580)
+    assert.deepEqual(await oldAddresses(), {
+      shown: ["/before", "/draft-before"],
+      clear: false,
+    });
+
     await host.click("#publish-connect");
     const connected = await waypointStatus();
     assert.equal(connected.state, "ready", connected.text);
@@ -1784,6 +1791,58 @@ test("Surge, through this deployment's bridge: a card, connected in its own wind
 
 // --- A host that follows the Waypoint spec --------------------------------
 // "Waypoint" is the developer's word; people are shown the host's own name.
+
+// what the Launch dialog says of the site's old page addresses: null when it
+// doesn't, else the lines shown and whether clearing them is picked
+async function oldAddresses(expected = true) {
+  if (expected) {
+    await host.waitForFunction(
+      () => !document.getElementById("publish-old").hidden,
+      { timeout: 15000 },
+    );
+  } else {
+    // long enough for the list to have been read
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  return host.evaluate(() => {
+    const part = document.getElementById("publish-old");
+    return part.hidden
+      ? null
+      : {
+          shown: Array.from(part.querySelectorAll("li"), (li) =>
+            li.textContent.trim(),
+          ),
+          clear: document.getElementById("publish-old-clear").checked,
+        };
+  });
+}
+
+// the site's redirects, as its settings screen lists them
+function siteRedirects() {
+  return frame.evaluate(
+    async (base, site) => {
+      const s = globalThis.appSettings;
+      const grant = await (
+        await fetch(
+          base + "system/api/v1/session/connection-test?siteName=" + site,
+          { headers: { authorization: "Bearer " + s.jwt } },
+        )
+      ).json();
+      const response = await fetch(
+        base + "_sites/" + site + "/x/api/v1/redirects",
+        {
+          headers: {
+            authorization: "Bearer " + grant.jwt,
+            "x-haxcms-site-token": grant.siteToken,
+          },
+        },
+      );
+      return (await response.json()).data.redirects.map((r) => r.from).sort();
+    },
+    mount,
+    SITE,
+  );
+}
 
 async function chooseWaypoint(address, name) {
   await host.bringToFront();
@@ -2709,6 +2768,155 @@ test("Launch says what happens to the site's plugins there, and a copy opened ba
       globalThis.localStorage.removeItem("haxcms-browser:publish-hosts");
       globalThis.localStorage.removeItem("haxcms-browser:publish-waypoint");
     });
+  }
+});
+
+test("Before a first launch the old page addresses can be cleared: only when picked, only then, and never by a copy or a launch that stops", async () => {
+  const origin = new URL(server.url).origin;
+  const waypoint = await startWaypoint(origin, { store: true });
+  const unpacked = fs.mkdtempSync(path.join(os.tmpdir(), "haxcms-first-"));
+  const all = ["before", "by-hand", "draft-before"];
+  const automatic = ["/before", "/draft-before"];
+  const press = async (id) => {
+    await host.evaluate(() => {
+      document.getElementById("publish-status").dataset.state = "";
+    });
+    await host.click(id);
+    return waypointStatus();
+  };
+  const reopen = async () => {
+    await host.click("#publish-cancel");
+    await chooseWaypoint(waypoint.url, "my-course");
+  };
+  try {
+    // one set by hand: never listed here, never cleared
+    const added = await frame.evaluate(
+      async (base, site) => {
+        const s = globalThis.appSettings;
+        const grant = await (
+          await fetch(
+            base + "system/api/v1/session/connection-test?siteName=" + site,
+            { headers: { authorization: "Bearer " + s.jwt } },
+          )
+        ).json();
+        const response = await fetch(
+          base + "_sites/" + site + "/x/api/v1/redirects",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + grant.jwt,
+              "x-haxcms-site-token": grant.siteToken,
+            },
+            body: JSON.stringify({
+              from: "by-hand",
+              url: "https://example.org/",
+            }),
+          },
+        );
+        return response.status;
+      },
+      mount,
+      SITE,
+    );
+    assert.equal(added, 200);
+    await chooseWaypoint(waypoint.url, "my-course");
+    assert.deepEqual(await oldAddresses(), { shown: automatic, clear: false });
+    assert.equal((await press("#publish-connect")).state, "ready");
+
+    // picked, but only a copy is saved: nothing is cleared, and the site
+    // still counts as never launched
+    await host.click("#publish-old-clear");
+    assert.equal((await press("#publish-store")).state, "ready");
+    assert.deepEqual(await siteRedirects(), all);
+    await reopen();
+    assert.deepEqual(await oldAddresses(), { shown: automatic, clear: false });
+
+    // picked, and the host stops answering before the site is packed
+    await host.click("#publish-old-clear");
+    waypoint.state.down = true;
+    assert.equal((await press("#publish-submit")).state, "error");
+    waypoint.state.down = false;
+    assert.deepEqual(await siteRedirects(), all);
+
+    // HAXcms can't clear them: nothing is launched
+    await host.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (message, ...rest) {
+        if (message && message.method === "DELETE") {
+          message = { ...message, url: "/_sites/none/x/api/v1/redirects" };
+        }
+        return post.call(this, message, ...rest);
+      };
+      globalThis.restorePost = () => {
+        Worker.prototype.postMessage = post;
+      };
+    });
+    const refused = await press("#publish-submit");
+    await host.evaluate(() => globalThis.restorePost());
+    assert.equal(refused.state, "error");
+    assert.match(refused.text, /could not be cleared, so nothing was launched/);
+    assert.equal(waypoint.state.uploads.length, 0);
+    assert.deepEqual(await siteRedirects(), all);
+    assert.deepEqual(await oldAddresses(), { shown: automatic, clear: true });
+
+    // and cleared: gone from the site and from what went live
+    const launched = await press("#publish-submit");
+    assert.equal(launched.state, "ready", launched.text);
+    assert.equal(await oldAddresses(false), null);
+    assert.deepEqual(await siteRedirects(), ["by-hand"]);
+    const archive = path.join(unpacked, "site.tar.gz");
+    fs.writeFileSync(archive, waypoint.state.uploads[0].body);
+    spawnSync("tar", ["-xzf", archive, "-C", unpacked]);
+    assert.ok(fs.existsSync(path.join(unpacked, "after", "index.html")));
+    assert.ok(fs.existsSync(path.join(unpacked, "by-hand", "index.html")));
+    assert.equal(fs.existsSync(path.join(unpacked, "before")), false);
+    assert.doesNotMatch(
+      fs.readFileSync(path.join(unpacked, "_redirects"), "utf8"),
+      /before/,
+    );
+
+    // a page that moves from now on isn't asked about: the site was launched
+    const moved = await frame.evaluate(
+      async (base, site) => {
+        const s = globalThis.appSettings;
+        const grant = await (
+          await fetch(
+            base + "system/api/v1/session/connection-test?siteName=" + site,
+            { headers: { authorization: "Bearer " + s.jwt } },
+          )
+        ).json();
+        const at = base + "_sites/" + site + "/";
+        const { items } = await (
+          await fetch(at + "site.json", { cache: "no-store" })
+        ).json();
+        const response = await fetch(at + "x/api/v1/site/outline", {
+          method: "PATCH",
+          headers: {
+            "content-type": "application/json",
+            authorization: "Bearer " + grant.jwt,
+            "x-haxcms-site-token": grant.siteToken,
+          },
+          body: JSON.stringify({
+            items: items.map((item) =>
+              item.title === "After" ? { ...item, title: "Later" } : item,
+            ),
+          }),
+        });
+        return response.status;
+      },
+      mount,
+      SITE,
+    );
+    assert.equal(moved, 200);
+    assert.deepEqual(await siteRedirects(), ["after", "by-hand"]);
+    await reopen();
+    assert.equal(await oldAddresses(false), null);
+    await host.click("#publish-disconnect");
+    await leaveWaypoint();
+  } finally {
+    waypoint.close();
+    fs.rmSync(unpacked, { recursive: true, force: true });
   }
 });
 

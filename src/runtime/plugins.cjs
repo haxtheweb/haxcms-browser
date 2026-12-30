@@ -104,6 +104,8 @@ const CORE = [
  * refuses to turn them on (spec/14).
  */
 const LISTED_ONLY = [
+  // needs a fresh sign-in check, and there is no sign-in here (spec/05)
+  "custom-code",
   "maintenance-mode",
   "mcp",
   "oauth",

@@ -27,13 +27,20 @@
  *   Connecting is signing in (auth.js).
  *
  * The Worker packs the site (runtime/publish.cjs: the files the HAX CLI
- * publishes) and the site itself is never changed. Remembered in this
+ * publishes) and the site itself is never changed, with one exception the
+ * person asks for: before a site's first launch, the old page addresses
+ * HAXcms recorded while it was built (haxtheweb/issues#3580) can be cleared.
+ * They are listed with a checkbox that starts unticked, and cleared through
+ * HAXcms's own API only when it is ticked and the site is about to be packed
+ * for Launch. A site launched from this browser, or with an address of its
+ * own (CNAME), isn't asked about. Remembered in this
  * browser (localStorage), as a convenience: the place last used for each
  * site and the name used there. Never a password, token or pass.
  *
  * shell.js creates this with HaxcmsPublish({ send, isRunning, auth,
- * importSite, openPage }), where send talks to the Worker, auth is
- * HaxcmsAuth, importSite(zipBlob, title) is handoff.importZip (resolves the
+ * importSite, openPage, request, siteTokens, canSave }), where send talks to
+ * the Worker, request and siteTokens are for HAXcms's API, canSave() says
+ * whether this tab saves the sites, auth is HaxcmsAuth, importSite(zipBlob, title) is handoff.importZip (resolves the
  * new site's name) and openPage(site, slug) opens a page in the editor.
  */
 (function () {
@@ -43,6 +50,8 @@
 
   const HOST_KEY = "haxcms-browser:publish-hosts";
   const CUSTOM = "waypoint";
+  // how many old page addresses are listed before "And {count} more"
+  const OLD_SHOWN = 5;
 
   function byId(id) {
     return document.getElementById(id);
@@ -55,7 +64,8 @@
     return Math.max(1, Math.round(bytes / 1024)) + " KB";
   }
 
-  // per site: the place last launched to and the name used there
+  // per site: the place last used and the name used there, with
+  // launched: false while only copies were saved
   function rememberedHosts() {
     try {
       const value = JSON.parse(
@@ -67,10 +77,14 @@
     }
   }
 
-  function rememberHost(site, host, name) {
+  function rememberHost(site, host, name, launched) {
     try {
       const all = rememberedHosts();
+      const before = all[site];
       all[site] = { host, name };
+      if (!launched && (!before || before.launched === false)) {
+        all[site].launched = false;
+      }
       globalThis.localStorage.setItem(HOST_KEY, JSON.stringify(all));
     } catch (e) {
       // only a convenience
@@ -103,6 +117,9 @@
     const importSite = options.importSite;
     const openPage = options.openPage;
     const auth = options.auth;
+    const request = options.request;
+    const siteTokens = options.siteTokens;
+    const canSave = options.canSave;
     const hostsApi = globalThis.HaxcmsPublishHosts;
     const waypointApi = globalThis.HaxcmsPublishWaypoint;
     const cards = globalThis.HaxcmsWaypointCards;
@@ -143,6 +160,9 @@
     const pluginsList = byId("publish-plugins-list");
     // the site's plugins that need a server: { site, list } once read
     let needing = { site: "", list: [] };
+    const oldPart = byId("publish-old");
+    const oldList = byId("publish-old-list");
+    const oldClear = byId("publish-old-clear");
 
     // the places this page can launch to now:
     // [{ id, kind: "native" | "adapter", source, provider, info, certified,
@@ -198,6 +218,7 @@
         waypointName,
         connectButton,
         disconnectButton,
+        oldClear,
       ]) {
         control.disabled = value;
       }
@@ -403,6 +424,91 @@
         needing = { site, list };
         showPlugins(currentHost());
       }
+    }
+
+    // one call to HAXcms's redirects API for a site; the list it answers
+    async function redirects(site, method, query) {
+      const answer = await request({
+        method,
+        url:
+          "/_sites/" + encodeURIComponent(site) + "/x/api/v1/redirects" + query,
+        headers: await siteTokens(site),
+      });
+      const data = answer.json && answer.json.data;
+      if (answer.status !== 200 || !data || !Array.isArray(data.redirects)) {
+        throw new Error("redirects: " + answer.status);
+      }
+      return data.redirects;
+    }
+
+    // Before a site's first launch: the old addresses of pages that moved
+    // while it was built, and whether to clear them (haxtheweb/issues#3580)
+    async function readOldAddresses() {
+      const name = siteSelect.value;
+      const site = sites.find((item) => item.name === name);
+      const remembered = rememberedHosts()[name];
+      oldPart.hidden = true;
+      oldClear.checked = false;
+      if (
+        !site ||
+        site.domain ||
+        (remembered && remembered.launched !== false) ||
+        !canSave()
+      ) {
+        return;
+      }
+      let old = [];
+      try {
+        old = (await redirects(name, "GET", "")).filter(
+          (entry) => entry.source === "auto",
+        );
+      } catch (e) {
+        // launching works without it
+        console.warn("[haxcms-browser] old page addresses", e);
+      }
+      // another site was picked meanwhile
+      if (name !== siteSelect.value || !old.length) {
+        return;
+      }
+      oldList.textContent = "";
+      const shown = old.length > OLD_SHOWN + 1 ? OLD_SHOWN : old.length;
+      for (const entry of old.slice(0, shown)) {
+        const item = document.createElement("li");
+        const address = document.createElement("bdi");
+        address.textContent = "/" + entry.from;
+        item.append(address);
+        oldList.append(item);
+      }
+      if (shown < old.length) {
+        const more = document.createElement("li");
+        more.textContent = t("And {count} more", { count: old.length - shown });
+        oldList.append(more);
+      }
+      oldPart.hidden = false;
+    }
+
+    // send, for a launch: the old addresses are cleared, when that was asked
+    // for, right before the site is packed, so a launch that stops earlier
+    // clears nothing. If they can't be cleared nothing is launched.
+    function sendForLaunch(site) {
+      const clear = !oldPart.hidden && oldClear.checked;
+      return async (type, args) => {
+        if (clear && (type === "packSite" || type === "siteFiles")) {
+          try {
+            await redirects(site, "DELETE", "?source=auto");
+          } catch (e) {
+            console.warn("[haxcms-browser] old page addresses", e);
+            throw new Error(
+              t(
+                "The old page addresses could not be cleared, so nothing was launched. Try again.",
+              ),
+            );
+          }
+          oldPart.hidden = true;
+          oldClear.checked = false;
+        }
+        return send(type, args);
+      };
     }
 
     // the picked place: its About panel and the fields it needs
@@ -640,7 +746,12 @@
             "",
           );
         } else {
-          pickForSite();
+          // most often read before the dialog shows, so nothing in it moves
+          // under someone's pointer; one that takes long is added after
+          await Promise.race([
+            pickForSite(),
+            new Promise((resolve) => setTimeout(resolve, 1000)),
+          ]);
         }
       }
       dialog.showModal();
@@ -648,9 +759,11 @@
     }
 
     // the place this site went last, else the one picked in this dialog,
-    // else the first connected one, else the first
+    // else the first connected one, else the first. Resolves once the site's
+    // old addresses are read
     function pickForSite() {
       readPlugins();
+      const read = readOldAddresses();
       const remembered = rememberedHosts()[siteSelect.value];
       const has = (id) => hosts.some((host) => host.id === id);
       chosen =
@@ -659,6 +772,7 @@
         (hosts.find((host) => isConnected(host)) || {}).id ||
         hosts[0].id;
       showHost();
+      return read;
     }
 
     // Connect: sign in at the picked place. Anything that opens a window
@@ -809,14 +923,17 @@
       setBusy(true);
       try {
         setStatus(t("Gathering the files of {site}…", { site }), "busy");
-        const gathered = await send("siteFiles", { name: site });
+        const gathered = await sendForLaunch(site)("siteFiles", {
+          name: site,
+        });
         const result = await hostsApi.publish(host.id, {
           auth,
           name,
           files: gathered.files,
           status: (text) => setStatus(text, "busy"),
         });
-        rememberHost(site, host.id, name);
+        rememberHost(site, host.id, name, true);
+        oldPart.hidden = true;
         launched(result.url, result.note);
       } catch (error) {
         setStatus(String((error && error.message) || error), "error");
@@ -971,7 +1088,7 @@
           name,
           setStatus,
         });
-        rememberHost(site.name, host.id, name);
+        rememberHost(site.name, host.id, name, false);
         setStatus(
           t(
             "Saved a copy at {place}. Nothing went live; launch when you're ready.",
@@ -1108,13 +1225,14 @@
       setStatus(t("Getting ready to launch…"), "busy");
       try {
         const result = await waypointApi.launch({
-          send,
+          send: sendForLaunch(site.name),
           site,
           source: host.source,
           name,
           setStatus,
         });
-        rememberHost(site.name, host.id, name);
+        rememberHost(site.name, host.id, name, true);
+        oldPart.hidden = true;
         if (!webUrl(result.link)) {
           throw new Error(
             t("Launched, but {place} did not say where.", {

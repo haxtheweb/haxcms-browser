@@ -256,8 +256,15 @@ test("one that can't run in a browser is refused with the reason and stays off",
       ? API
       : "/system/api/v1/plugins";
     const res = await request("POST", `${base}/${id}/enable`, {});
-    assert.equal(res.status, 409, id);
-    assert.match(res.text, /cannot run here/, id);
+    if (id === "custom-code") {
+      // HAXcms asks for the fresh sign-in check first, which nobody can give
+      // here; its unfit entry above says why it can't run
+      assert.equal(res.status, 403, id);
+      assert.match(res.text, /REAUTH_REQUIRED/, id);
+    } else {
+      assert.equal(res.status, 409, id);
+      assert.match(res.text, /cannot run here/, id);
+    }
     const after = (await registry("/system/api/v1/plugins")).find(
       (e) => e.id === id,
     );
