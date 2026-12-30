@@ -218,6 +218,7 @@ for (const name of wanted) {
           "_config/entities/regions.json",
           "_config/lineage.json",
           "_config/regions/r-footer.html",
+          "_config/settings/redirects.json",
           "custom/build/custom.es6.js",
           "files/pixel.png",
           "pages/week-1/index.html",
