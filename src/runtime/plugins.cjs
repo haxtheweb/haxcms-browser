@@ -56,12 +56,14 @@ const CORE = [
   "importer-hugo",
   "importer-jekyll",
   // what a site shows or writes into its files: all of it works here
+  "compare-sites",
   "events",
   "feeds",
   "google-analytics",
   "network-bar",
   "remix-button",
   "site-announcement",
+  "views",
   // media sources that only add embeds, with no key
   "ccmixter",
   "dailymotion",
@@ -70,11 +72,13 @@ const CORE = [
   // limited: they collect from visitors, and nobody else can reach a tab. A
   // site is set up with them here and collects once it is on a HAXcms server
   "comments",
+  "forms",
   "glossary",
   "page-feedback",
   "quick-poll",
   "spam-guard",
   // limited: they call an outside service, which has to allow a browser
+  "feed-remix",
   "flickr",
   "giphy",
   "pokeapi",
