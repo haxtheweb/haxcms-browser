@@ -42,6 +42,7 @@ module.exports = {
     require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-jekyll/src/nodejs/index.js"),
     require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-jekyll/src/nodejs/index.js"),
   ),
+  "importer-moodle": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-moodle/src/nodejs/index.js"),
   "importer-wordpress": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/importer-wordpress/src/nodejs/index.js"),
   comments: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/comments/src/nodejs/index.js"),
   "compare-sites": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/compare-sites/src/nodejs/index.js"),
