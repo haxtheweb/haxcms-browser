@@ -371,6 +371,7 @@ test("what a site has on goes with the site", async (t) => {
   const seen = here([
     "comments",
     "events",
+    "feed-remix",
     "feeds",
     "glossary",
     "google-analytics",
@@ -380,6 +381,7 @@ test("what a site has on goes with the site", async (t) => {
     "remix-button",
     "site-announcement",
     "spam-guard",
+    "views",
   ]);
   if (!seen.length) {
     t.skip("this haxcms-nodejs carries none of them");

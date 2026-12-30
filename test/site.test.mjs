@@ -459,6 +459,98 @@ test("a site can be created, opened and saved to, all inside the browser", async
   // still showing the site, as someone working in two tabs would
 });
 
+test("a page's old address opens the page after it was renamed", async () => {
+  const siteUrl = new URL(mount + "_sites/" + SITE + "/", server.url).href;
+  const tab = await browser.newPage();
+  const siteFrame = async () => {
+    const inner = tab.frames().find((f) => f !== tab.mainFrame());
+    await inner.waitForFunction(
+      () => globalThis.appSettings && globalThis.appSettings.jwt,
+      { timeout: 30000 },
+    );
+    return inner;
+  };
+  try {
+    await tab.goto(siteUrl, { waitUntil: "load" });
+    // two published pages made and renamed, and then one of them unpublished
+    const results = await (
+      await siteFrame()
+    ).evaluate(async () => {
+      const s = globalThis.appSettings;
+      const read = async () =>
+        (await (await fetch("site.json", { cache: "no-store" })).json()).items;
+      const save = async (items) =>
+        (
+          await fetch("x/api/v1/site/outline", {
+            method: "PATCH",
+            headers: {
+              "content-type": "application/json",
+              authorization: "Bearer " + s.jwt,
+              "x-haxcms-site-token": s.siteToken,
+            },
+            body: JSON.stringify({ items }),
+          })
+        ).status;
+      const start = await read();
+      const fresh = (title, order) => ({
+        id: title,
+        title,
+        slug: "",
+        parent: null,
+        indent: 0,
+        order,
+        metadata: { published: true },
+      });
+      const first = await save([
+        ...start,
+        fresh("Before", 100),
+        fresh("Draft before", 101),
+      ]);
+      const names = { Before: "After", "Draft before": "Draft after" };
+      const second = await save(
+        (await read()).map((item) => ({
+          ...item,
+          title: names[item.title] || item.title,
+        })),
+      );
+      const third = await save(
+        (await read()).map((item) =>
+          item.title === "Draft after"
+            ? { ...item, metadata: { ...item.metadata, published: false } }
+            : item,
+        ),
+      );
+      const kept = await fetch("x/api/v1/redirects", {
+        headers: {
+          authorization: "Bearer " + s.jwt,
+          "x-haxcms-site-token": s.siteToken,
+        },
+      });
+      const { redirects } = (await kept.json()).data;
+      return [first, second, third, redirects.map((r) => r.from).sort()];
+    });
+    assert.deepEqual(results, [200, 200, 200, ["before", "draft-before"]]);
+    // opened in the tab: the service worker passes the redirect on
+    await tab.goto(siteUrl + "before?from=mail#part", { waitUntil: "load" });
+    assert.equal(
+      await (await siteFrame()).evaluate(() => globalThis.location.href),
+      siteUrl + "after?from=mail#part",
+    );
+    // asked with fetch, as the site's router does for an address it misses
+    const asked = await (
+      await siteFrame()
+    ).evaluate(async (address) => {
+      const response = await fetch(address, {
+        headers: { Accept: "text/html" },
+      });
+      return [response.status, response.redirected, response.url];
+    }, siteUrl + "before");
+    assert.deepEqual(asked, [200, true, siteUrl + "after"]);
+  } finally {
+    await tab.close();
+  }
+});
+
 test("clicking a site on the dashboard opens it", async () => {
   // the dashboard's router handles the click: it only knows the site if it
   // was told the path HAXcms is mounted under
@@ -1627,6 +1719,27 @@ test("Surge, through this deployment's bridge: a card, connected in its own wind
       );
     }
     assert.equal(fs.existsSync(path.join(unpacked, "build")), false);
+    // a renamed page's old address sends visitors on (haxtheweb/issues#3580);
+    // the published list says nothing of a page that is not published
+    for (const file of ["before/index.html", "before.html"]) {
+      assert.match(
+        fs.readFileSync(path.join(unpacked, file), "utf8"),
+        /<h1><a href="[^"]*after">After<\/a><\/h1>/,
+        file,
+      );
+    }
+    assert.match(
+      fs.readFileSync(path.join(unpacked, "_redirects"), "utf8"),
+      /^\/before \/after 301!$/m,
+    );
+    assert.equal(fs.existsSync(path.join(unpacked, "draft-before")), false);
+    const published = JSON.parse(
+      fs.readFileSync(
+        path.join(unpacked, "_config/settings/redirects.json"),
+        "utf8",
+      ),
+    ).redirects.map((entry) => entry.from);
+    assert.deepEqual(published, ["before"]);
     // llms-full.txt, exactly as the in-browser HAXcms answers it
     const served = await frame.evaluate(
       async (base, site) => {

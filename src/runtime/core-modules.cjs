@@ -43,8 +43,11 @@ module.exports = {
     require("haxcms-nodejs/lib/plugins/spec/core-plugins/importer-jekyll/src/nodejs/index.js"),
   ),
   comments: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/comments/src/nodejs/index.js"),
+  "compare-sites": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/compare-sites/src/nodejs/index.js"),
   events: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/events/src/nodejs/index.js"),
+  "feed-remix": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/feed-remix/src/nodejs/index.js"),
   feeds: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/feeds/src/nodejs/index.js"),
+  forms: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/forms/src/nodejs/index.js"),
   glossary: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/glossary/src/nodejs/index.js"),
   "google-analytics": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/google-analytics/src/nodejs/index.js"),
   log: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/log/src/nodejs/index.js"),
@@ -58,5 +61,6 @@ module.exports = {
   "remix-button": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/remix-button/src/nodejs/index.js"),
   "site-announcement": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/site-announcement/src/nodejs/index.js"),
   "spam-guard": require("haxcms-nodejs/lib/plugins/spec/optional-plugins/spam-guard/src/nodejs/index.js"),
+  views: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/views/src/nodejs/index.js"),
   webhooks: require("haxcms-nodejs/lib/plugins/spec/optional-plugins/webhooks/src/nodejs/index.js"),
 };

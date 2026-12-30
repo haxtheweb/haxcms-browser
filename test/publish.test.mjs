@@ -204,6 +204,39 @@ test("rendered pages replace the shell and add page folders, never site files", 
   // sorted, like every pack
   const paths = files.map((file) => file.path);
   assert.deepEqual(paths, [...paths].sort());
+  // the published list of old addresses is the rendered one, which leaves out
+  // those that lead to unpublished pages (haxtheweb/issues#3580); the site's
+  // own _redirects stays
+  const list = "_config/settings/redirects.json";
+  fs.mkdirSync(SITE + "/_config/settings", { recursive: true });
+  fs.writeFileSync(SITE + "/" + list, "THE WHOLE LIST");
+  fs.writeFileSync(SITE + "/_redirects", "THE SITE'S RULES");
+  const moved = publish.publishFiles(
+    fs,
+    path.posix,
+    SITE,
+    [],
+    [
+      ...pages,
+      { path: "old/index.html", bytes: encoder.encode("GO TO ABOUT") },
+      { path: "_redirects", bytes: encoder.encode("RENDERED RULES") },
+      { path: list, bytes: encoder.encode("THE PUBLISHED LIST") },
+    ],
+  );
+  const textOf = (name) => {
+    const found = moved.filter((file) => file.path === name);
+    assert.equal(found.length, 1, name);
+    return new TextDecoder().decode(found[0].bytes);
+  };
+  assert.equal(textOf(list), "THE PUBLISHED LIST");
+  assert.equal(textOf("old/index.html"), "GO TO ABOUT");
+  assert.equal(textOf("_redirects"), "THE SITE'S RULES");
+  assert.equal(
+    fs.readFileSync(SITE + "/" + list, "utf8"),
+    "THE WHOLE LIST",
+    "the site itself is not changed",
+  );
+  fs.rmSync(SITE + "/_config", { recursive: true });
   // without pages the shell is published as before
   const plain = publish.publishFiles(fs, path.posix, SITE, []);
   assert.equal(

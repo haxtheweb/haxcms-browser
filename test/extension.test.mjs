@@ -344,6 +344,16 @@ test("a remixable HAX site is offered, and Remix in Make gives the person their 
         asText(await siteFile(tab, siteName, "_config/regions/r-footer.html")),
         /Made with love/,
       );
+      // its old page addresses lead to the same pages in the copy
+      const week = siteJson.items.find((item) => item.title === "Week 1");
+      const redirects = JSON.parse(
+        asText(
+          await siteFile(tab, siteName, "_config/settings/redirects.json"),
+        ),
+      );
+      assert.deepEqual(redirects.redirects, [
+        { from: "first-week", item: week.id, source: "import" },
+      ]);
       // what it arrived with, then this site, credited to its own address
       const lineage = JSON.parse(
         asText(await siteFile(tab, siteName, "_config/lineage.json")),

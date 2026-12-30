@@ -130,6 +130,13 @@ export async function startHaxSites() {
       "text/html",
       "<p>Made with love</p>",
     ]);
+    // an address Week 1 had before (haxtheweb/issues#3580)
+    files.set(base + "_config/settings/redirects.json", [
+      "application/json",
+      JSON.stringify({
+        redirects: [{ from: "first-week", item: "item-2", source: "auto" }],
+      }),
+    ]);
     files.set(base + "_config/lineage.json", [
       "application/json",
       JSON.stringify({ entries: [ORIGINAL] }),
