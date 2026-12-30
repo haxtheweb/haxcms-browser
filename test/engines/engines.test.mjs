@@ -259,10 +259,11 @@ for (const name of wanted) {
           const response = await fetch(address, {
             headers: { Accept: "text/html" },
           });
-          return [response.redirected, new URL(response.url).pathname];
+          // not response.redirected: WebKit follows a redirect a service
+          // worker answers with but leaves that false
+          return new URL(response.url).pathname;
         }, old);
-        assert.equal(asked[0], true, "redirected from " + old);
-        assert.match(asked[1], /\/renamed-here$/);
+        assert.match(asked, /\/renamed-here$/);
         await siteFrame(old);
         assert.match(new URL(frame.url()).pathname, /\/renamed-here$/);
       } finally {
