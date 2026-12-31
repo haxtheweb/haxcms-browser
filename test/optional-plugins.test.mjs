@@ -346,6 +346,65 @@ test("a schedule is imported, looked over, added and written to the calendar fil
   assert.equal(block.status, 200, "the block's code is served");
 });
 
+// haxtheweb/issues#3595: build, save and embed a view in Make
+test("a view is previewed, saved, put on a page and launched with the site", async (t) => {
+  if (!carried.has("views")) {
+    t.skip("this haxcms-nodejs does not carry views yet");
+    return;
+  }
+  const views = `${API}/views/views`;
+  const what = { title: "Everything", source: "pages", display: "list" };
+  const preview = await request("POST", `${API}/views/preview`, what);
+  assert.equal(preview.status, 200, preview.text);
+  assert.ok(preview.body.total > 0, "a new site has a page to list");
+
+  const saved = await request("POST", views, what);
+  assert.equal(saved.status, 200, saved.text);
+  const { uuid } = saved.body.view;
+  const placed = await request("POST", `/_sites/${SITE}/x/api/v1/items`, {
+    node: {
+      title: "All of it",
+      contents: `<site-view view="${uuid}"></site-view>`,
+    },
+  });
+  assert.equal(placed.status, 200, placed.text);
+
+  // what the page draws in the tab, the new page included
+  const live = await request("GET", `${views}/${uuid}/results`);
+  assert.equal(live.status, 200, live.text);
+  assert.match(live.text, /All of it/);
+  assert.equal(live.body.total, preview.body.total + 1);
+
+  // and what it draws once launched, where there is no server to ask
+  const kept = await page.evaluate(
+    async (name, file) => {
+      const { files } = await globalThis.haxcmsWorker("siteFiles", { name });
+      const found = files.find((f) => f.path === file);
+      return found ? new Response(found.body).json() : null;
+    },
+    SITE,
+    `views-${uuid}.json`,
+  );
+  assert.ok(kept, "the view's file goes with the site");
+  assert.equal(kept.total, live.body.total);
+  assert.deepEqual(
+    kept.records.map((r) => r.title),
+    live.body.records.map((r) => r.title),
+  );
+
+  // the person at the keyboard can edit the site, so a private view is theirs
+  const quiet = await request("POST", views, {
+    title: "Files",
+    source: "all-files",
+  });
+  assert.equal(quiet.status, 200, quiet.text);
+  assert.equal(quiet.body.view.private, true);
+  const own = await request("GET", `${views}/${quiet.body.view.uuid}/results`);
+  assert.equal(own.status, 200, own.text);
+  const gone = await request("DELETE", `${views}/${quiet.body.view.uuid}`);
+  assert.equal(gone.status, 200, gone.text);
+});
+
 test("a site goes out with its plugins' words, and Launch names them in the reader's language", async (t) => {
   const words = path.join(dist, "plugin-text", "locales", "plugins.es.json");
   if (!fs.existsSync(words) || !carried.has("comments")) {
